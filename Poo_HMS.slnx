@@ -1,3 +1,9 @@
 <Solution>
-  <Project Path="Poo_HMS/Poo_HMS.csproj" />
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+  </Folder>
+  <Project Path="Poo_HMS.Application/Poo_HMS.Application.csproj" />
+  <Project Path="Poo_HMS.Domain/Poo_HMS.Domain.csproj" />
+  <Project Path="Poo_HMS.Infrastructure/Poo_HMS.Infrastructure.csproj" />
+  <Project Path="Poo_HMS.API/Poo_HMS.API.csproj" />
 </Solution>

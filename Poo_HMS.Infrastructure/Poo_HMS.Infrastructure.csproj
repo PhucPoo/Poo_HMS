@@ -6,4 +6,20 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Poo_HMS.Application\Poo_HMS.Application.csproj" />
+    <ProjectReference Include="..\Poo_HMS.Domain\Poo_HMS.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Authentication\" />
+    <Folder Include="Email\" />
+    <Folder Include="ExternalServices\" />
+    <Folder Include="Persistence\Configurations\" />
+    <Folder Include="Persistence\Migrations\" />
+    <Folder Include="Persistence\Seed\" />
+    <Folder Include="Storage\" />
+    <Folder Include="Repositories\" />
+  </ItemGroup>
+
 </Project>

@@ -6,4 +6,26 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Poo_HMS.Domain\Poo_HMS.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Authentication\" />
+    <Folder Include="HealthProfiles\" />
+    <Folder Include="HealthRecords\" />
+    <Folder Include="Goals\" />
+    <Folder Include="Foods\" />
+    <Folder Include="MealPlans\" />
+    <Folder Include="Exercises\" />
+    <Folder Include="Dashboard\" />
+    <Folder Include="Common\" />
+    <Folder Include="Notifications\" />
+    <Folder Include="Recommendations\" />
+    <Folder Include="Progress\" />
+    <Folder Include="Workouts\" />
+    <Folder Include="Nutrition\" />
+    <Folder Include="Users\" />
+  </ItemGroup>
+
 </Project>
