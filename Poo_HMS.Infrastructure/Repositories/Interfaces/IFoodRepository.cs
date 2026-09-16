@@ -1,0 +1,18 @@
+using Poo_HMS.Domain.Entities;
+
+namespace Poo_HMS.Infrastructure.Repositories.Interfaces;
+
+public interface IFoodRepository : IRepository<Food>
+{
+    Task<Food?> GetByNameAsync(string foodName, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Food>> SearchByNameAsync(string keyword, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Food>> GetByCategoryIdAsync(int categoryId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Food>> GetActiveAsync(CancellationToken cancellationToken = default);
+
+    Task<Food?> GetWithIngredientsAsync(int foodId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<FavoriteFood>> GetFavoritesByUserIdAsync(int userId, CancellationToken cancellationToken = default);
+}
