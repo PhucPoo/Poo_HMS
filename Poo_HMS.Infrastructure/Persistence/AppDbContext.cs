@@ -54,6 +54,19 @@ public class AppDbContext : DbContext
     public DbSet<MealPlanDetail> MealPlanDetails { get; set; }
 
     // =========================
+    // Exercise & Workout
+    // =========================
+    public DbSet<Exercise> Exercises { get; set; }
+    public DbSet<Workout> Workouts { get; set; }
+    public DbSet<WorkoutDetail> WorkoutDetails { get; set; }
+
+    // =========================
+    // Recommendation & Notification
+    // =========================
+    public DbSet<Recommendation> Recommendations { get; set; }
+    public DbSet<Notification> Notifications { get; set; }
+
+    // =========================
     // Restaurant
     // =========================
     public DbSet<Restaurant> Restaurants { get; set; }
