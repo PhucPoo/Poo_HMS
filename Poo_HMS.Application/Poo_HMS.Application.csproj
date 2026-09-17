@@ -8,6 +8,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Poo_HMS.Domain\Poo_HMS.Domain.csproj" />
+    <ProjectReference Include="..\Poo_HMS.Infrastructure\Poo_HMS.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.0.2" />
   </ItemGroup>
 
   <ItemGroup>

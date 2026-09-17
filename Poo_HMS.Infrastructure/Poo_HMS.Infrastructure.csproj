@@ -7,7 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Poo_HMS.Application\Poo_HMS.Application.csproj" />
     <ProjectReference Include="..\Poo_HMS.Domain\Poo_HMS.Domain.csproj" />
   </ItemGroup>
 
