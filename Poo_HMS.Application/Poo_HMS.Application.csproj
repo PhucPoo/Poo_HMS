@@ -5,13 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Compile Remove="HealthProfiles\**" />
-    <EmbeddedResource Remove="HealthProfiles\**" />
-    <None Remove="HealthProfiles\**" />
-  </ItemGroup>
-
+	
   <ItemGroup>
     <ProjectReference Include="..\Poo_HMS.Domain\Poo_HMS.Domain.csproj" />
     <ProjectReference Include="..\Poo_HMS.Infrastructure\Poo_HMS.Infrastructure.csproj" />
