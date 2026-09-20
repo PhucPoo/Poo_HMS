@@ -1,0 +1,9 @@
+namespace Poo_HMS.Application.MealPlans.DTOs;
+
+public class MealPlanResultDto
+{
+    public bool Success { get; set; }
+    public string Message { get; set; } = null!;
+    public MealPlanDto? Data { get; set; }
+    public IReadOnlyList<MealPlanDto>? Items { get; set; }
+}
