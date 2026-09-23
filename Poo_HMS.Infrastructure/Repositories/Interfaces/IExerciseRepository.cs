@@ -11,4 +11,12 @@ public interface IExerciseRepository : IRepository<Exercise>
     Task<IReadOnlyList<Exercise>> GetByMuscleGroupAsync(string muscleGroup, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Exercise>> GetActiveAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Exercise>> GetFilteredAsync(
+        string? query = null,
+        string? muscleGroup = null,
+        string? difficulty = null,
+        decimal? minCaloriesPerMinute = null,
+        decimal? maxCaloriesPerMinute = null,
+        CancellationToken cancellationToken = default);
 }
