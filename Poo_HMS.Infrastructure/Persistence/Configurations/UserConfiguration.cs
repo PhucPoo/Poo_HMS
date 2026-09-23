@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using BCrypt.Net;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Poo_HMS.Domain.Entities;
 
@@ -52,5 +53,17 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .WithMany(r => r.Users)
             .HasForeignKey(u => u.RoleID)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasData(
+            new User
+            {
+                UserID = 1,
+                FullName = "Administrator",
+                Email = "admin@gmail.com",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin@123"),
+                RoleID = 2,
+                Status = "Active",
+                IsEmailVerified = true
+            }
+        );
     }
 }

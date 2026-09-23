@@ -21,5 +21,17 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
 
         builder.Property(r => r.CreatedAt)
             .HasDefaultValueSql("GETDATE()");
+        builder.HasData(
+             new Role
+             {
+                 RoleID = 1,
+                 RoleName = "User"
+             },
+             new Role
+             {
+                 RoleID = 2,
+                 RoleName = "Admin"
+             }
+        );
     }
 }

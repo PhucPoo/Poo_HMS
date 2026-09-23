@@ -611,6 +611,51 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.ToTable("HealthProfiles", (string)null);
                 });
 
+            modelBuilder.Entity("Poo_HMS.Domain.Entities.HealthRecord", b =>
+                {
+                    b.Property<int>("HealthRecordID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("HealthRecordID"));
+
+                    b.Property<decimal?>("BMI")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("DiastolicBP")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("Height")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("RecordDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("SystolicBP")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("Weight")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("HealthRecordID");
+
+                    b.HasIndex("UserID");
+
+                    b.ToTable("HealthRecords");
+                });
+
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Ingredient", b =>
                 {
                     b.Property<int>("IngredientID")
@@ -1275,6 +1320,20 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.HasKey("RoleID");
 
                     b.ToTable("Roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            RoleID = 1,
+                            CreatedAt = new DateTime(2026, 9, 23, 14, 37, 58, 506, DateTimeKind.Utc).AddTicks(5222),
+                            RoleName = "User"
+                        },
+                        new
+                        {
+                            RoleID = 2,
+                            CreatedAt = new DateTime(2026, 9, 23, 14, 37, 58, 506, DateTimeKind.Utc).AddTicks(5225),
+                            RoleName = "Admin"
+                        });
                 });
 
             modelBuilder.Entity("Poo_HMS.Domain.Entities.User", b =>
@@ -1343,6 +1402,19 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("RoleID");
 
                     b.ToTable("Users", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            UserID = 1,
+                            CreatedAt = new DateTime(2026, 9, 23, 14, 37, 58, 508, DateTimeKind.Utc).AddTicks(7615),
+                            Email = "admin@gmail.com",
+                            FullName = "Administrator",
+                            IsEmailVerified = true,
+                            PasswordHash = "$2a$11$EjCGUZvX11otYAGMIX5z6e1utChBwv//s0J8hmt42oPXjPs4zuvqK",
+                            RoleID = 2,
+                            Status = "Active"
+                        });
                 });
 
             modelBuilder.Entity("Poo_HMS.Domain.Entities.UserAllergy", b =>
@@ -1794,6 +1866,17 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.HasOne("Poo_HMS.Domain.Entities.User", "User")
                         .WithOne("HealthProfile")
                         .HasForeignKey("Poo_HMS.Domain.Entities.HealthProfile", "UserID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Poo_HMS.Domain.Entities.HealthRecord", b =>
+                {
+                    b.HasOne("Poo_HMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

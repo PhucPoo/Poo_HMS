@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     // Health
     // =========================
     public DbSet<HealthProfile> HealthProfiles { get; set; }
+    public DbSet<HealthRecord> HealthRecords { get; set; }
     public DbSet<ProgressTracking> ProgressTrackings { get; set; }
     public DbSet<WaterLog> WaterLogs { get; set; }
 
