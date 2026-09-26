@@ -211,7 +211,7 @@ public class UserService : IUserService
     // function ChangePasswordAsync - Change account password
     public async Task<UserResultDto> ChangePasswordAsync(
         int userId,
-        ChangePasswordRequestDto request,
+        ChangePasswordDto request,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.CurrentPassword) ||

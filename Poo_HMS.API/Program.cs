@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Poo_HMS.Application.Authentication.Interfaces;
 using Poo_HMS.Application.Authentication.Services;
+using Poo_HMS.Application.Users.Interfaces;
+using Poo_HMS.Application.Users.Services;
 using Poo_HMS.Infrastructure.Persistence;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
 using Poo_HMS.Infrastructure.Repositories.Repository;
@@ -21,7 +23,15 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();
+builder.Services.AddScoped<IMealPlanRepository, MealPlanRepository>();
+builder.Services.AddScoped<IProgressRepository, ProgressRepository>();
+builder.Services.AddScoped<IWaterLogRepository, WaterLogRepository>();
+builder.Services.AddScoped<IHealthProfileRepository, HealthProfileRepository>();
+
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is not configured.");

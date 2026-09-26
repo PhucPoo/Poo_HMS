@@ -26,3 +26,5 @@ TestResults/
 # Environment / secrets
 .env
 .env.*
+
+Migrations\
