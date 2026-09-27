@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Poo_HMS.Application.Authentication.Interfaces;
 using Poo_HMS.Application.Authentication.Services;
+using Poo_HMS.Application.Exercises.Interfaces;
+using Poo_HMS.Application.Exercises.Services;
 using Poo_HMS.Application.Foods.Interfaces;
 using Poo_HMS.Application.Foods.Services;
 using Poo_HMS.Application.HealthProfiles.Interfaces;
@@ -49,6 +51,7 @@ builder.Services.AddScoped<IAdminFoodService, AdminFoodService>();
 builder.Services.AddScoped<IHealthProfileService, HealthProfileService>();
 builder.Services.AddScoped<IHealthRecordService, HealthRecordService>();
 builder.Services.AddScoped<INutritionService, NutritionService>();
+builder.Services.AddScoped<IExerciseService, ExerciseService>();
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is not configured.");
