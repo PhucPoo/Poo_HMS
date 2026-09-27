@@ -7,6 +7,8 @@ using Poo_HMS.Application.Foods.Interfaces;
 using Poo_HMS.Application.Foods.Services;
 using Poo_HMS.Application.HealthProfiles.Interfaces;
 using Poo_HMS.Application.HealthProfiles.Services;
+using Poo_HMS.Application.HealthRecords.Interfaces;
+using Poo_HMS.Application.HealthRecords.Services;
 using Poo_HMS.Application.Users.Interfaces;
 using Poo_HMS.Application.Users.Services;
 using Poo_HMS.Domain.Entities;
@@ -33,6 +35,7 @@ builder.Services.AddScoped<IMealPlanRepository, MealPlanRepository>();
 builder.Services.AddScoped<IProgressRepository, ProgressRepository>();
 builder.Services.AddScoped<IWaterLogRepository, WaterLogRepository>();
 builder.Services.AddScoped<IHealthProfileRepository, HealthProfileRepository>();
+builder.Services.AddScoped<IHealthRecordRepository, HealthRecordRepository>();
 builder.Services.AddScoped<IFoodRepository, FoodRepository>();
 
 
@@ -42,7 +45,7 @@ builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IFoodService, FoodService>();
 builder.Services.AddScoped<IAdminFoodService, AdminFoodService>();
 builder.Services.AddScoped<IHealthProfileService, HealthProfileService>();
-
+builder.Services.AddScoped<IHealthRecordService, HealthRecordService>();
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is not configured.");

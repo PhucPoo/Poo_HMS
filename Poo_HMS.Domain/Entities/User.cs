@@ -38,4 +38,6 @@ public class User : AuditableEntity
     public ICollection<Like> Likes { get; set; } = new List<Like>();
     public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
     public ICollection<Recommendation> Recommendations { get; set; } = new List<Recommendation>();
+    public ICollection<HealthRecord> HealthRecords { get; set; } = new List<HealthRecord>();
+
 }
