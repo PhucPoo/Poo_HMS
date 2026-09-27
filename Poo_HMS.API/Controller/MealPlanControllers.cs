@@ -1,0 +1,73 @@
+﻿using Microsoft.AspNetCore.Mvc;
+using Poo_HMS.Application.MealPlans.DTOs;
+using Poo_HMS.Application.MealPlans.Interfaces;
+
+namespace Poo_HMS.API.Controllers;
+
+[ApiController]
+[Route("api/meal-plans")]
+public class MealPlanController : ControllerBase
+{
+    private readonly IMealPlanService _mealPlanService;
+
+    public MealPlanController(IMealPlanService mealPlanService)
+    {
+        _mealPlanService = mealPlanService;
+    }
+    private IActionResult HandleResult(MealPlanResultDto result)
+    {
+        if (result.Success)
+        {
+            return Ok(result);
+        }
+
+        return result.Message?.Contains("not found", StringComparison.OrdinalIgnoreCase) == true
+            ? NotFound(result)
+            : BadRequest(result);
+    }
+
+    [HttpGet("search")]
+    public async Task<IActionResult> Search([FromQuery] string keyword, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.SearchAsync(keyword, cancellationToken));
+
+    [HttpGet("{mealPlanId:int}")]
+    public async Task<IActionResult> GetMealPlanDetail(int mealPlanId, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.GetMealPlanDetailAsync(mealPlanId, cancellationToken));
+
+    [HttpPut("{mealPlanId:int}")]
+    public async Task<IActionResult> UpdateMealPlan(int mealPlanId, [FromBody] UpdateMealPlanRequestDto request, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.UpdateMealPlanAsync(mealPlanId, request, cancellationToken));
+
+    [HttpDelete("{mealPlanId:int}")]
+    public async Task<IActionResult> DeleteMealPlan(int mealPlanId, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.DeleteMealPlanAsync(mealPlanId, cancellationToken));
+
+    [HttpPost("{mealPlanId:int}/items")]
+    public async Task<IActionResult> AddFoodToPlan(int mealPlanId, [FromBody] AddMealPlanItemRequestDto request, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.AddFoodToPlanAsync(mealPlanId, request, cancellationToken));
+
+    [HttpPut("items/{mealPlanDetailId:int}")]
+    public async Task<IActionResult> UpdateFoodInPlan(int mealPlanDetailId, [FromBody] UpdateMealPlanItemRequestDto request, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.UpdateFoodInPlanAsync(mealPlanDetailId, request, cancellationToken));
+
+    [HttpDelete("items/{mealPlanDetailId:int}")]
+    public async Task<IActionResult> RemoveFoodFromPlan(int mealPlanDetailId, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.RemoveFoodFromPlanAsync(mealPlanDetailId, cancellationToken));
+
+    [HttpGet("user/{userId:int}/recommended")]
+    public async Task<IActionResult> GetRecommendedPlans(int userId, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.GetRecommendedPlansAsync(userId, cancellationToken));
+
+    [HttpGet("user/{userId:int}/date")]
+    public async Task<IActionResult> GetMealPlanByDate(int userId, [FromQuery] DateOnly date, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.GetMealPlanByDateAsync(userId, date, cancellationToken));
+
+    [HttpGet("user/{userId:int}/week")]
+    public async Task<IActionResult> GetPlansByWeek(int userId, [FromQuery] DateOnly weekStart, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.GetPlansByWeekAsync(userId, weekStart, cancellationToken));
+
+    [HttpPost("user/{userId:int}")]
+    public async Task<IActionResult> CreateMealPlan(int userId, [FromBody] CreateMealPlanRequestDto request, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.CreateMealPlanAsync(userId, request, cancellationToken));
+
+}
