@@ -5,6 +5,8 @@ using Poo_HMS.Application.Authentication.Interfaces;
 using Poo_HMS.Application.Authentication.Services;
 using Poo_HMS.Application.Foods.Interfaces;
 using Poo_HMS.Application.Foods.Services;
+using Poo_HMS.Application.HealthProfiles.Interfaces;
+using Poo_HMS.Application.HealthProfiles.Services;
 using Poo_HMS.Application.Users.Interfaces;
 using Poo_HMS.Application.Users.Services;
 using Poo_HMS.Domain.Entities;
@@ -39,6 +41,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IFoodService, FoodService>();
 builder.Services.AddScoped<IAdminFoodService, AdminFoodService>();
+builder.Services.AddScoped<IHealthProfileService, HealthProfileService>();
 
 
 var jwtKey = builder.Configuration["Jwt:Key"]
