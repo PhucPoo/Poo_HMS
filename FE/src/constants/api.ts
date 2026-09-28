@@ -1,0 +1,22 @@
+export const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api';
+
+export const API_ENDPOINTS = {
+  auth: {
+    login: '/auth/login',
+    register: '/auth/register',
+    refresh: '/auth/refresh',
+  },
+  users: '/users',
+  healthProfiles: '/health-profiles',
+  healthRecords: '/health-records',
+  goals: '/goals',
+  foods: '/foods',
+  nutrition: '/nutrition',
+  exercises: '/exercises',
+  workouts: '/workouts',
+  mealPlans: '/meal-plans',
+  progress: '/progress',
+  recommendations: '/recommendations',
+  notifications: '/notifications',
+  admin: '/admin',
+} as const;
