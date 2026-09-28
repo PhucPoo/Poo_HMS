@@ -17,7 +17,6 @@ using Poo_HMS.Application.Nutrition.Interfaces;
 using Poo_HMS.Application.Nutrition.Services;
 using Poo_HMS.Application.Users.Interfaces;
 using Poo_HMS.Application.Users.Services;
-using Poo_HMS.Domain.Entities;
 using Poo_HMS.Infrastructure.Persistence;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
 using Poo_HMS.Infrastructure.Repositories.Repository;
@@ -44,6 +43,7 @@ builder.Services.AddScoped<IHealthProfileRepository, HealthProfileRepository>();
 builder.Services.AddScoped<IHealthRecordRepository, HealthRecordRepository>();
 builder.Services.AddScoped<IFoodRepository, FoodRepository>();
 builder.Services.AddScoped<IMealPlanRepository, MealPlanRepository>();
+builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 
 
 builder.Services.AddScoped<IAuthService, AuthService>();
