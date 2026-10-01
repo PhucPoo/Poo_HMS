@@ -1,6 +1,7 @@
 import React from 'react';
 import SocialAuthButtons from './SocialAuthButtons';
 import PasswordInput from './PasswordInput';
+import TermsAgreement from './TermsAgreement';
 
 export interface RegisterFormData {
   lastName: string;
@@ -119,7 +120,13 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
           onChange={onChange}
         />
 
-        {/* Dynamic child slots (Terms, Submit Button, Validation) */}
+        {/* 6. Terms Agreement */}
+        <TermsAgreement
+          checked={formData.agreeTerms}
+          onChange={onChange}
+        />
+
+        {/* Dynamic child slots (Submit Button, Validation) */}
         {children}
       </div>
     </div>
