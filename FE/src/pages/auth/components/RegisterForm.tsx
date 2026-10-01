@@ -2,6 +2,7 @@ import React from 'react';
 import SocialAuthButtons from './SocialAuthButtons';
 import PasswordInput from './PasswordInput';
 import TermsAgreement from './TermsAgreement';
+import AuthSubmitButton from './AuthSubmitButton';
 
 export interface RegisterFormData {
   lastName: string;
@@ -14,20 +15,26 @@ export interface RegisterFormData {
 export interface RegisterFormProps {
   formData: RegisterFormData;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onSubmit?: (e: React.FormEvent) => void;
   onGoogleClick?: () => void;
   onAppleClick?: () => void;
+  loading?: boolean;
+  disabled?: boolean;
   children?: React.ReactNode;
 }
 
 export const RegisterForm: React.FC<RegisterFormProps> = ({
   formData,
   onChange,
+  onSubmit,
   onGoogleClick,
   onAppleClick,
+  loading = false,
+  disabled = false,
   children,
 }) => {
   return (
-    <div className="auth-form-card">
+    <form className="auth-form-card" onSubmit={onSubmit} noValidate>
       {/* Form Title & Subtitle */}
       <div className="auth-form-heading">
         <h1 className="auth-form-title">Tạo tài khoản của bạn</h1>
@@ -126,10 +133,16 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
           onChange={onChange}
         />
 
-        {/* Dynamic child slots (Submit Button, Validation) */}
+        {/* 7. Submit Button & Trust Badges */}
+        <AuthSubmitButton
+          loading={loading}
+          disabled={disabled}
+        />
+
+        {/* Dynamic child slots (Validation Errors, etc.) */}
         {children}
       </div>
-    </div>
+    </form>
   );
 };
 
