@@ -1,5 +1,6 @@
 import React from 'react';
 import SocialAuthButtons from './SocialAuthButtons';
+import PasswordInput from './PasswordInput';
 
 export interface RegisterFormData {
   lastName: string;
@@ -112,7 +113,13 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
           </div>
         </div>
 
-        {/* Dynamic child slots (Social Login, Password, Terms, Submit Button) */}
+        {/* 5. Password Input */}
+        <PasswordInput
+          value={formData.password}
+          onChange={onChange}
+        />
+
+        {/* Dynamic child slots (Terms, Submit Button, Validation) */}
         {children}
       </div>
     </div>

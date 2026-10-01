@@ -357,6 +357,35 @@
   padding-left: 2.5rem;
 }
 
+.auth-input.has-right-icon {
+  padding-right: 2.5rem;
+}
+
+.auth-input-toggle-btn {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  color: #9ca3af;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: color 0.2s ease;
+}
+
+.auth-input-toggle-btn:hover {
+  color: #4b5563;
+}
+
+.auth-input-hint {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  margin-top: 0.15rem;
+}
+
 .auth-input:focus {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
