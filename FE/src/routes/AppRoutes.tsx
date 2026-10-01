@@ -3,6 +3,7 @@ import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
 import { ROUTES } from '@/constants/routes';
 import UserDashboardPage from '@/pages/user/dashboard/UserDashboardPage';
+import RegisterPage from '@/pages/auth/RegisterPage';
 
 function AppRoutes() {
   return (
@@ -13,7 +14,7 @@ function AppRoutes() {
 
       {/* Auth Routes */}
       <Route path={ROUTES.login} element={<div>LoginPage</div>} />
-      <Route path={ROUTES.register} element={<div>RegisterPage</div>} />
+      <Route path={ROUTES.register} element={<RegisterPage />} />
       <Route path="/403" element={<div>Forbidden</div>} />
       <Route path="/404" element={<div>NotFound</div>} />
 
