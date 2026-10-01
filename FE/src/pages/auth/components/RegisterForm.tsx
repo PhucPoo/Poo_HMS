@@ -12,8 +12,17 @@ export interface RegisterFormData {
   agreeTerms?: boolean;
 }
 
+export interface RegisterFormErrors {
+  lastName?: string;
+  firstName?: string;
+  email?: string;
+  password?: string;
+  agreeTerms?: string;
+}
+
 export interface RegisterFormProps {
   formData: RegisterFormData;
+  errors?: RegisterFormErrors;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSubmit?: (e: React.FormEvent) => void;
   onGoogleClick?: () => void;
@@ -25,6 +34,7 @@ export interface RegisterFormProps {
 
 export const RegisterForm: React.FC<RegisterFormProps> = ({
   formData,
+  errors = {},
   onChange,
   onSubmit,
   onGoogleClick,
@@ -62,12 +72,13 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
                 id="lastName"
                 name="lastName"
                 type="text"
-                className="auth-input"
+                className={`auth-input ${errors.lastName ? 'has-error' : ''}`}
                 placeholder="Nguyễn"
                 value={formData.lastName}
                 onChange={onChange}
               />
             </div>
+            {errors.lastName && <span className="auth-field-error">{errors.lastName}</span>}
           </div>
 
           <div className="auth-form-group">
@@ -79,12 +90,13 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
                 id="firstName"
                 name="firstName"
                 type="text"
-                className="auth-input"
+                className={`auth-input ${errors.firstName ? 'has-error' : ''}`}
                 placeholder="Văn Anh"
                 value={formData.firstName}
                 onChange={onChange}
               />
             </div>
+            {errors.firstName && <span className="auth-field-error">{errors.firstName}</span>}
           </div>
         </div>
 
@@ -113,23 +125,26 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
               id="email"
               name="email"
               type="email"
-              className="auth-input has-left-icon"
+              className={`auth-input has-left-icon ${errors.email ? 'has-error' : ''}`}
               placeholder="vananh.nguyen@gmail.com"
               value={formData.email}
               onChange={onChange}
             />
           </div>
+          {errors.email && <span className="auth-field-error">{errors.email}</span>}
         </div>
 
         {/* 5. Password Input */}
         <PasswordInput
           value={formData.password}
+          error={errors.password}
           onChange={onChange}
         />
 
         {/* 6. Terms Agreement */}
         <TermsAgreement
           checked={formData.agreeTerms}
+          error={errors.agreeTerms}
           onChange={onChange}
         />
 
@@ -139,7 +154,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
           disabled={disabled}
         />
 
-        {/* Dynamic child slots (Validation Errors, etc.) */}
+        {/* Dynamic child slots */}
         {children}
       </div>
     </form>

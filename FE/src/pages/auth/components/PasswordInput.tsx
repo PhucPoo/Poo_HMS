@@ -7,6 +7,7 @@ export interface PasswordInputProps {
   value?: string;
   placeholder?: string;
   hint?: string;
+  error?: string;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -17,6 +18,7 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
   value = '',
   placeholder = '••••••••',
   hint = 'Tối thiểu 8 ký tự, gồm chữ hoa và số',
+  error,
   onChange,
 }) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -50,7 +52,7 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
           id={id}
           name={name}
           type={showPassword ? 'text' : 'password'}
-          className="auth-input has-left-icon has-right-icon"
+          className={`auth-input has-left-icon has-right-icon ${error ? 'has-error' : ''}`}
           placeholder={placeholder}
           value={value}
           onChange={onChange}
@@ -96,7 +98,11 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
         </button>
       </div>
 
-      {hint && <span className="auth-input-hint">{hint}</span>}
+      {error ? (
+        <span className="auth-field-error">{error}</span>
+      ) : (
+        hint && <span className="auth-input-hint">{hint}</span>
+      )}
     </div>
   );
 };
