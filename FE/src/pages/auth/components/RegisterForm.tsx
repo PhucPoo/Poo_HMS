@@ -1,4 +1,5 @@
 import React from 'react';
+import SocialAuthButtons from './SocialAuthButtons';
 
 export interface RegisterFormData {
   lastName: string;
@@ -11,12 +12,16 @@ export interface RegisterFormData {
 export interface RegisterFormProps {
   formData: RegisterFormData;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onGoogleClick?: () => void;
+  onAppleClick?: () => void;
   children?: React.ReactNode;
 }
 
 export const RegisterForm: React.FC<RegisterFormProps> = ({
   formData,
   onChange,
+  onGoogleClick,
+  onAppleClick,
   children,
 }) => {
   return (
@@ -28,6 +33,12 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
           Chỉ mất 2 phút để nhận thực đơn cá nhân hóa theo cơ thể và mục tiêu sức khỏe.
         </p>
       </div>
+
+      {/* 4. Social Auth Buttons & Divider */}
+      <SocialAuthButtons
+        onGoogleClick={onGoogleClick}
+        onAppleClick={onAppleClick}
+      />
 
       {/* Form Content / Inputs */}
       <div className="auth-form-body">
