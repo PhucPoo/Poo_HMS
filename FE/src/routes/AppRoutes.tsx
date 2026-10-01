@@ -2,17 +2,23 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
 import { ROUTES } from '@/constants/routes';
+import UserDashboardPage from '@/pages/user/dashboard/UserDashboardPage';
 
 function AppRoutes() {
   return (
     <Routes>
+      {/* Trang Chủ / Dashboard */}
+      <Route path="/" element={<UserDashboardPage />} />
+      <Route path={ROUTES.dashboard} element={<UserDashboardPage />} />
+
+      {/* Auth Routes */}
       <Route path={ROUTES.login} element={<div>LoginPage</div>} />
       <Route path={ROUTES.register} element={<div>RegisterPage</div>} />
       <Route path="/403" element={<div>Forbidden</div>} />
       <Route path="/404" element={<div>NotFound</div>} />
 
+      {/* Protected Routes */}
       <Route element={<ProtectedRoute />}>
-        <Route path={ROUTES.dashboard} element={<div>UserDashboardPage</div>} />
         <Route path={ROUTES.profile} element={<div>UserProfilePage</div>} />
 
         <Route element={<RoleRoute allowedRoles={['Admin']} />}>
@@ -21,7 +27,7 @@ function AppRoutes() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/404" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

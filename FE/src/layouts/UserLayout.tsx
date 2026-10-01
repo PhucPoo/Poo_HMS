@@ -1,15 +1,19 @@
-import type { ReactNode } from 'react';
+import React, { type ReactNode } from 'react';
+import Header from '@/components/common/Header/Header';
+import Footer from '@/components/common/Footer/Footer';
 
 interface UserLayoutProps {
-  children: ReactNode;
+  children?: ReactNode;
 }
 
-export default function UserLayout({ children }: UserLayoutProps) {
+export const UserLayout: React.FC<UserLayoutProps> = ({ children }) => {
   return (
-    <div>
-      <header>User Header</header>
-      <aside>User Sidebar</aside>
-      <main>{children}</main>
+    <div className="user-layout" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <Header />
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>{children}</main>
+      <Footer />
     </div>
   );
-}
+};
+
+export default UserLayout;
