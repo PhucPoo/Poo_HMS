@@ -562,33 +562,87 @@
   color: #9ca3af;
 }
 
-/* Responsive */
+/* ================= RESPONSIVE DESIGN ================= */
 @media (max-width: 1024px) {
   .auth-hero-pane {
     flex: 0 0 40%;
     max-width: 42%;
-    padding: 1.75rem;
+    padding: 2rem 1.5rem;
+  }
+
+  .auth-content-pane {
+    padding: 2rem 2.25rem;
   }
 
   .auth-hero-quote-text {
     font-size: 1rem;
   }
+
+  .auth-form-title {
+    font-size: 1.55rem;
+  }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 840px) {
   .auth-page-container {
     flex-direction: column;
+    min-height: 100vh;
   }
 
   .auth-hero-pane {
     flex: none;
+    width: 100%;
     max-width: 100%;
-    min-height: 280px;
-    padding: 1.5rem;
+    min-height: 240px;
+    padding: 1.5rem 1.25rem;
+    justify-content: space-between;
+  }
+
+  .auth-hero-quote-card {
+    display: none; /* Hide heavy quote card on tablet/mobile hero to give focus to form */
   }
 
   .auth-content-pane {
-    padding: 2rem 1.25rem;
-    max-width: 100%;
+    padding: 2rem 1.5rem 3rem;
+    max-width: 540px;
+  }
+
+  .auth-header-row {
+    margin-bottom: 1.5rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth-hero-pane {
+    min-height: 140px;
+    padding: 1.25rem 1rem;
+  }
+
+  .auth-content-pane {
+    padding: 1.5rem 1rem 2.5rem;
+  }
+
+  .auth-form-title {
+    font-size: 1.4rem;
+  }
+
+  .auth-form-subtitle {
+    font-size: 0.82rem;
+  }
+
+  .social-auth-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .auth-form-row {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  .auth-trust-badges {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
   }
 }
