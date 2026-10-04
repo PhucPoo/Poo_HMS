@@ -1,5 +1,6 @@
 import React, { useState, type ReactNode } from 'react';
 import AdminSidebar from '@/components/admin/AdminSidebar';
+import AdminHeader from '@/components/admin/AdminHeader';
 import '@/pages/admin/admin.css';
 
 export interface AdminLayoutProps {
@@ -19,6 +20,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
       {/* Main Content Area */}
       <div className="admin-main-wrapper">
+        <AdminHeader onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
         {children}
       </div>
     </div>
