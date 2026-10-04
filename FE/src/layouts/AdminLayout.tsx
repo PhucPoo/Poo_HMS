@@ -1,15 +1,28 @@
-import type { ReactNode } from 'react';
+import React, { useState, type ReactNode } from 'react';
+import AdminSidebar from '@/components/admin/AdminSidebar';
+import '@/pages/admin/admin.css';
 
-interface AdminLayoutProps {
-  children: ReactNode;
+export interface AdminLayoutProps {
+  children?: ReactNode;
 }
 
-export default function AdminLayout({ children }: AdminLayoutProps) {
+export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   return (
-    <div>
-      <header>Admin Header</header>
-      <aside>Admin Sidebar</aside>
-      <main>{children}</main>
+    <div className="admin-layout">
+      {/* Sidebar */}
+      <AdminSidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
+
+      {/* Main Content Area */}
+      <div className="admin-main-wrapper">
+        {children}
+      </div>
     </div>
   );
-}
+};
+
+export default AdminLayout;
