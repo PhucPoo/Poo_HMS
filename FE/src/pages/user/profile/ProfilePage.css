@@ -1,0 +1,121 @@
+/* src/pages/user/ProfilePage.module.css */
+.pageWrapper {
+  min-height: 100vh;
+  background: #f7faf7;
+  padding: 24px 0 40px;
+}
+
+.container {
+  max-width: 1250px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Top bar */
+.topBar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pageTitle {
+  font-size: 22px;
+  font-weight: 700;
+  color: #26352c;
+  margin: 0 0 4px;
+}
+
+.pageSubtitle {
+  font-size: 14px;
+  color: #718078;
+  margin: 0;
+}
+
+.topActions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.btnCancel {
+  padding: 9px 18px;
+  border: 1.5px solid #e1e9e2;
+  border-radius: 8px;
+  background: #fff;
+  color: #26352c;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.btnCancel:hover { border-color: #2e7d4f; background: #f7faf7; }
+
+.btnSave {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #2e7d4f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.btnSave:hover { background: #176b3a; }
+.btnSave:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.loadingDot { letter-spacing: 2px; }
+
+/* Success banner */
+.successBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #eaf6ec;
+  border: 1px solid #b7e4c7;
+  border-radius: 8px;
+  color: #2e7d4f;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 16px;
+  margin-bottom: 20px;
+}
+
+/* Layout */
+.layout {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .row { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .layout { flex-direction: column; }
+  .topBar { flex-direction: column; align-items: flex-start; }
+  .topActions { width: 100%; justify-content: flex-end; }
+}
