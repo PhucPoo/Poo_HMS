@@ -6,6 +6,7 @@ import UserDashboardPage from '@/pages/user/dashboard/UserDashboardPage';
 import RegisterPage from '@/pages/auth/RegisterPage';
 import AdminDashboardPage from '@/pages/admin/dashboard/AdminDashboardPage';
 import ProfilePage from '@/pages/user/profile/ProfilePage';
+import { LoginPage } from '@/pages/auth/LoginPage';
 
 function AppRoutes() {
   return (
@@ -19,7 +20,7 @@ function AppRoutes() {
       <Route path={ROUTES.admin.dashboard} element={<AdminDashboardPage />} />
 
       {/* Auth Routes */}
-      <Route path={ROUTES.login} element={<div>LoginPage</div>} />
+      <Route path={ROUTES.login} element={<LoginPage/>} />
       <Route path={ROUTES.register} element={<RegisterPage />} />
       <Route path="/403" element={<div>Forbidden</div>} />
       <Route path="/404" element={<div>NotFound</div>} />
