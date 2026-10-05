@@ -1,5 +1,5 @@
 // src/pages/user/components/ProfileSidebar.tsx
-import { UserProfile } from '../ProfilePage'
+import { UserProfile } from '../profile/ProfilePage'
 import styles from './ProfileSidebar.module.css'
 
 const menuItems = [

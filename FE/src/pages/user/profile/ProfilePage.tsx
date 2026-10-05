@@ -1,10 +1,10 @@
 // src/pages/user/ProfilePage.tsx
 import { useState } from 'react'
-import ProfileSidebar from './components/ProfileSidebar'
-import BasicInfoCard from './components/BasicInfoCard'
-import ChangePasswordCard from './components/ChangePasswordCard'
-import HealthGoalCard from './components/HealthGoalCard'
-import DietPreferenceCard from './components/DietPreferenceCard'
+import ProfileSidebar from '../components/ProfileSidebar'
+import BasicInfoCard from '../components/BasicInfoCard'
+import ChangePasswordCard from '../components/ChangePasswordCard'
+import HealthGoalCard from '../components/HealthGoalCard'
+import DietPreferenceCard from '../components/DietPreferenceCard'
 import styles from './ProfilePage.module.css'
 
 export interface UserProfile {
