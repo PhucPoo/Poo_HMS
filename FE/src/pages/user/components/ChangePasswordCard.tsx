@@ -1,0 +1,123 @@
+// src/pages/user/components/ChangePasswordCard.tsx
+import { useState } from 'react'
+import styles from './Card.module.css'
+
+interface PwFields {
+  current: string
+  newPw: string
+  confirm: string
+}
+interface PwErrors {
+  current?: string
+  newPw?: string
+  confirm?: string
+}
+
+const EyeIcon = ({ open }: { open: boolean }) =>
+  open ? (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+      <line x1="1" y1="1" x2="23" y2="23"/>
+    </svg>
+  ) : (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </svg>
+  )
+
+export default function ChangePasswordCard() {
+  const [fields, setFields] = useState<PwFields>({ current: '', newPw: '', confirm: '' })
+  const [show, setShow] = useState({ current: false, newPw: false, confirm: false })
+  const [errors, setErrors] = useState<PwErrors>({})
+  const [saved, setSaved] = useState(false)
+
+  const toggleShow = (f: keyof typeof show) => setShow(prev => ({ ...prev, [f]: !prev[f] }))
+
+  const setField = (f: keyof PwFields, v: string) => {
+    setFields(prev => ({ ...prev, [f]: v }))
+    setErrors(prev => ({ ...prev, [f]: '' }))
+  }
+
+  const handleUpdate = () => {
+    const newErrors: PwErrors = {}
+    if (!fields.current) newErrors.current = 'Vui lòng nhập mật khẩu hiện tại.'
+    if (fields.newPw.length < 8) newErrors.newPw = 'Mật khẩu mới phải ít nhất 8 ký tự.'
+    if (fields.confirm !== fields.newPw) newErrors.confirm = 'Xác nhận mật khẩu không khớp.'
+    setErrors(newErrors)
+    if (Object.keys(newErrors).length === 0) {
+      setSaved(true)
+      setFields({ current: '', newPw: '', confirm: '' })
+      setTimeout(() => setSaved(false), 3000)
+    }
+  }
+
+  const pwInput = (
+    field: keyof PwFields,
+    label: string,
+    placeholder = '••••••••'
+  ) => (
+    <div className={styles.formGroup}>
+      <label className={styles.label}>{label}</label>
+      <div className={styles.inputWrapper}>
+        <svg className={styles.inputIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <input
+          className={`${styles.input} ${styles.inputWithIcon} ${styles.inputWithIconRight} ${errors[field] ? styles.inputError : ''}`}
+          type={show[field] ? 'text' : 'password'}
+          value={fields[field]}
+          placeholder={placeholder}
+          onChange={e => setField(field, e.target.value)}
+        />
+        <button
+          type="button"
+          className={styles.eyeBtn}
+          onClick={() => toggleShow(field)}
+          tabIndex={-1}
+        >
+          <EyeIcon open={show[field]} />
+        </button>
+      </div>
+      {errors[field] && <span className={styles.errorText}>{errors[field]}</span>}
+    </div>
+  )
+
+  return (
+    <div className={styles.card}>
+      <div className={styles.cardHeader}>
+        <div className={styles.cardIconWrap}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2e7d4f" strokeWidth="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <div>
+          <h2 className={styles.cardTitle}>Đổi mật khẩu</h2>
+          <p className={styles.cardSubtitle}>Nên thay đổi mật khẩu định kỳ để bảo vệ tài khoản</p>
+        </div>
+      </div>
+
+      <div className={styles.cardBody}>
+        {saved && (
+          <div className={styles.successInline}>✓ Cập nhật mật khẩu thành công!</div>
+        )}
+
+        {pwInput('current', 'Mật khẩu hiện tại')}
+
+        <div className={styles.formRow}>
+          {pwInput('newPw', 'Mật khẩu mới', 'Ít nhất 8 ký tự')}
+          {pwInput('confirm', 'Xác nhận mật khẩu')}
+        </div>
+
+        <div className={styles.cardFooter}>
+          <button className={styles.btnPrimary} onClick={handleUpdate}>
+            Cập nhật mật khẩu
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
