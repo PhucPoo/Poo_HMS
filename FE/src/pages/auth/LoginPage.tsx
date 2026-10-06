@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import AuthHero from './components/AuthHero';
 
@@ -10,6 +11,9 @@ import LoginForm, {
 } from './components/LoginForm';
 
 import './auth.css';
+import { API_ENDPOINTS } from '@/constants/api';
+import { useAuth } from '@/hooks/useAuth';
+import apiClient from '@/services/api/apiClient';
 
 export const LoginPage: React.FC = () => {
   const [formData, setFormData] = useState<LoginFormData>({
@@ -17,37 +21,14 @@ export const LoginPage: React.FC = () => {
     password: '',
     rememberMe: false,
   });
+  const navigate = useNavigate(); 
+  const { login } = useAuth();
 
   const [errors, setErrors] = useState<LoginFormErrors>({});
 
   const [loading, setLoading] = useState(false);
 
   const [submitSuccess, setSubmitSuccess] = useState(false);
-
-  // Validate login form
-  const validateForm = (): boolean => {
-    const nextErrors: LoginFormErrors = {};
-
-    // 1. Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!formData.email.trim()) {
-      nextErrors.email = 'Vui lòng nhập email';
-    } else if (!emailRegex.test(formData.email.trim())) {
-      nextErrors.email = 'Địa chỉ email không hợp lệ';
-    }
-
-    // 2. Password validation
-    if (!formData.password) {
-      nextErrors.password = 'Vui lòng nhập mật khẩu';
-    } else if (formData.password.length < 8) {
-      nextErrors.password = 'Mật khẩu phải có tối thiểu 8 ký tự';
-    }
-
-    setErrors(nextErrors);
-
-    return Object.keys(nextErrors).length === 0;
-  };
 
   // Handle input change
   const handleInputChange = (
@@ -70,26 +51,47 @@ export const LoginPage: React.FC = () => {
   };
 
   // Handle login
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoading(true); 
+    setErrors({});
+    try { 
+      const response = await apiClient.post( 
+        API_ENDPOINTS.auth.login, 
+        { 
+          email: formData.email.trim(), 
+          password: formData.password, 
+        }, 
+      );
 
-    if (!validateForm()) return;
-
-    setLoading(true);
-
-    // Mock login process
-    setTimeout(() => {
-      setLoading(false);
-      setSubmitSuccess(true);
+      const result = response.data?.data ?? response.data;
+    const token = result.token;
+    const user = {
+      id: String(result.userID),
+      email: result.email,
+      fullName: result.fullName,
+      role: result.role,
+      avatar: result.avatarUrl ?? undefined,
+    };
+    if (!token) { 
+        throw new Error('Không nhận được access token từ máy chủ.'); 
+      }
+      login(token, user);
 
       alert(
         'Đăng nhập ĂN KHỎE thành công! Chào mừng bạn quay trở lại.'
       );
 
-      // Sau này có thể chuyển hướng:
-      // navigate('/');
+      navigate('/');
 
-    }, 1200);
+    } catch (error: any) {
+      console.error('Login error:', error);
+      const message = error.response?.data?.message || error.response?.data?.error || 'Email hoặc mật khẩu không chính xác. Vui lòng thử lại.';
+
+      alert(message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Handle Google / Apple login
@@ -99,7 +101,7 @@ export const LoginPage: React.FC = () => {
     alert(
       `Đăng nhập nhanh với ${
         provider === 'google' ? 'Google' : 'Apple'
-      } đang được kích hoạt.`
+      } đang được phát triển.`
     );
   };
 
@@ -117,7 +119,7 @@ export const LoginPage: React.FC = () => {
           badgeText="CHÀO MỪNG BẠN TRỞ LẠI"
           loginPromptText="Chưa có tài khoản?"
           loginLinkText="Đăng ký ngay"
-          loginPath="/register"
+          loginPath="/auth/register"
         />
 
         {/* 4. Login Form */}
