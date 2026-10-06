@@ -3,7 +3,9 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 type User = {
   id: string;
   email: string;
+  fullName: string;
   role: string;
+  avatar?: string;
 };
 
 type AuthContextType = {
