@@ -246,3 +246,147 @@
     font-size: 1.1rem;
   }
 }
+.user-profile-container {
+  position: relative;
+}
+
+.user-profile-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  border: none;
+  background: transparent;
+  cursor: pointer;
+
+  padding: 6px 8px;
+  border-radius: 10px;
+
+  transition: background 0.2s ease;
+}
+
+.user-profile-badge:hover {
+  background: #f5f7f6;
+}
+
+.profile-arrow {
+  transition: transform 0.2s ease;
+}
+
+.profile-arrow.open {
+  transform: rotate(180deg);
+}
+
+
+/* =========================
+   PROFILE DROPDOWN
+   ========================= */
+
+.profile-dropdown-menu {
+  position: absolute;
+
+  top: calc(100% + 10px);
+  right: 0;
+
+  width: 220px;
+
+  padding: 8px;
+
+  background: #ffffff;
+
+  border: 1px solid #eeeeee;
+  border-radius: 14px;
+
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.12),
+    0 3px 8px rgba(0, 0, 0, 0.05);
+
+  z-index: 9999;
+
+  animation: profileDropdown 0.18s ease-out;
+}
+
+
+/* Animation khi menu rơi xuống */
+
+@keyframes profileDropdown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* =========================
+   DROPDOWN ITEM
+   ========================= */
+
+.profile-dropdown-item {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 12px;
+
+  border: none;
+  border-radius: 9px;
+
+  background: transparent;
+
+  font-size: 14px;
+  font-weight: 500;
+
+  color: #333333;
+
+  text-align: left;
+
+  cursor: pointer;
+
+  transition: background 0.2s ease;
+}
+
+.profile-dropdown-item:hover {
+  background: #f5f7f6;
+}
+
+
+/* Icon */
+
+.dropdown-icon {
+  width: 22px;
+
+  display: flex;
+  justify-content: center;
+
+  font-size: 17px;
+}
+
+
+/* Đường kẻ giữa 2 option */
+
+.dropdown-divider {
+  height: 1px;
+
+  margin: 4px 6px;
+
+  background: #eeeeee;
+}
+
+
+/* Logout */
+
+.profile-dropdown-item.logout {
+  color: #dc3545;
+}
+
+.profile-dropdown-item.logout:hover {
+  background: #fff1f1;
+}
