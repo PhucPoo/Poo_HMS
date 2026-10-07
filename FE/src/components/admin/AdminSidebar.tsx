@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ADMIN_PROFILE_MOCK } from '@/constants/adminMockData';
-
+import { useAuth } from '@/contexts/AuthContext';
+import defaultAvatar from '@/assets/images/avatar_basic.png';
 export interface AdminSidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
@@ -12,7 +12,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   onClose,
 }) => {
   const location = useLocation();
-
+  const { user } = useAuth();
   const isDashboardActive =
     location.pathname === '/admin' || location.pathname === '/admin/dashboard';
 
@@ -239,11 +239,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         <div className="admin-user-card" title="Thông tin quản trị viên">
           <div className="admin-user-info">
             <div className="admin-user-avatar">
-              <img src={ADMIN_PROFILE_MOCK.avatar} alt={ADMIN_PROFILE_MOCK.name} />
+              <img 
+              src={user?.avatar || defaultAvatar} 
+              alt={user?.fullName || 'Admin'} />
             </div>
             <div className="admin-user-meta">
-              <span className="admin-user-name">{ADMIN_PROFILE_MOCK.name}</span>
-              <span className="admin-user-role">{ADMIN_PROFILE_MOCK.role}</span>
+              <span className="admin-user-name">{user?.fullName || 'Admin'}</span>
+              <span className="admin-user-role">{user?.role || 'Admin'}</span>
             </div>
           </div>
           <svg

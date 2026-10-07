@@ -81,9 +81,11 @@ export const LoginPage: React.FC = () => {
       alert(
         'Đăng nhập ĂN KHỎE thành công! Chào mừng bạn quay trở lại.'
       );
-
+      if(user.role === 'Admin') {
+        navigate('/admin');
+      }else {
       navigate('/');
-
+      }
     } catch (error: any) {
       console.error('Login error:', error);
       const message = error.response?.data?.message || error.response?.data?.error || 'Email hoặc mật khẩu không chính xác. Vui lòng thử lại.';

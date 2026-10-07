@@ -2,7 +2,11 @@ import apiClient from './apiClient';
 
 export const userApi = {
   getAll: () => apiClient.get('/users'),
-  getById: (id: string) => apiClient.get(`/users/${id}`),
-  update: (id: string, payload: unknown) => apiClient.put(`/users/${id}`, payload),
-  remove: (id: string) => apiClient.delete(`/users/${id}`),
+  getById: (id: string) => apiClient.get(`/user/${id}`),
+  update: (id: string, payload: unknown) => apiClient.put(`/user/${id}`, payload),
+  remove: (id: string) => apiClient.delete(`/user/${id}`),
+};
+export const userProfileApi = {
+  getProfile: (id: string) => apiClient.get(`/user/${id}/profile`),
+  updateProfile: (id: string, payload: unknown) => apiClient.put(`/user/${id}/profile`, payload),
 };

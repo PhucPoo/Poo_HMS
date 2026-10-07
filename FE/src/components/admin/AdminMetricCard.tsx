@@ -1,13 +1,18 @@
 import React from 'react';
-import type { MetricCardData } from '@/constants/adminMockData';
 
 export interface AdminMetricCardProps {
-  metric: MetricCardData;
+  id: string;
+  title: string;
+  value: string | number;
+  change: string;
+  changeType: 'positive' | 'negative' | 'neutral';
+  subtext: string;
+  icon: 'users' | 'recipes' | 'mealPlans' | 'retention';
 }
 
-export const AdminMetricCard: React.FC<AdminMetricCardProps> = ({ metric }) => {
+export const AdminMetricCard: React.FC<AdminMetricCardProps> = ({ id, title, value, change, changeType, subtext, icon }) => {
   const renderIcon = () => {
-    switch (metric.icon) {
+    switch (icon) {
       case 'users':
         return (
           <div className="admin-metric-icon-wrap admin-metric-icon-users">
@@ -55,17 +60,17 @@ export const AdminMetricCard: React.FC<AdminMetricCardProps> = ({ metric }) => {
   return (
     <div className="admin-metric-card">
       <div className="admin-metric-header">
-        <span className="admin-metric-title">{metric.title}</span>
+        <span className="admin-metric-title">{title}</span>
         {renderIcon()}
       </div>
 
       <div className="admin-metric-body">
-        <div className="admin-metric-value">{metric.value}</div>
+        <div className="admin-metric-value">{value}</div>
         <div className="admin-metric-meta">
-          <span className={`admin-metric-change ${metric.changeType}`}>
-            ↗ {metric.change}
+          <span className={`admin-metric-change ${changeType}`}>
+            ↗ {change}
           </span>
-          <span className="admin-metric-subtext">{metric.subtext}</span>
+          <span className="admin-metric-subtext">{subtext}</span>
         </div>
       </div>
     </div>

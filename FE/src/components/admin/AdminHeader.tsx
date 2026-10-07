@@ -65,7 +65,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             <span className="admin-notif-dot" />
           </button>
 
-          <span className="admin-header-date">01 tháng 10, 2026</span>
+          <span className="admin-header-date">{new Date().toLocaleDateString('vi-VN', {
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+          })}</span>
 
           {/* Mobile menu toggle */}
           <button
