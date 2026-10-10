@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/services/api/adminApi';
 import defaultAvatar from '@/assets/images/avatar_basic.png';
@@ -17,7 +17,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const { user } = useAuth();
   const isDashboardActive =
     location.pathname === '/admin' || location.pathname === '/admin/dashboard';
-
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const navigate = useNavigate();
+  const { logout } = useAuth();
   const [metrics, setMetrics] = useState<{ users?: number; foods?: number; mealPlans?: number }>({});
 
   useEffect(() => {
@@ -36,6 +38,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         console.error('Failed to load sidebar metrics:', err);
       });
   }, [location.pathname]);
+  const handleLogout = () => {
+    logout();
+    setShowUserMenu(false);
+    navigate('/login');
+  };
 
   return (
     <aside
@@ -212,9 +219,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         <div className="admin-user-card" title="Thông tin quản trị viên">
           <div className="admin-user-info">
             <div className="admin-user-avatar">
-              <img 
-              src={user?.avatar || defaultAvatar} 
-              alt={user?.fullName || 'Admin'} />
+              <img
+                src={user?.avatar || defaultAvatar}
+                alt={user?.fullName || 'Admin'} />
             </div>
             <div className="admin-user-meta">
               <span className="admin-user-name">{user?.fullName || 'Admin'}</span>
@@ -230,12 +237,27 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
+            style={{
+              transform: showUserMenu ? 'rotate(180deg)' : 'rotate(0deg)',
+              transition: 'transform 0.2s ease',
+            }}
           >
             <polyline points="7 15 12 20 17 15" />
             <polyline points="7 9 12 4 17 9" />
           </svg>
         </div>
       </div>
+      {showUserMenu && (
+        <div className="admin-user-dropdown">
+          <button
+            type="button"
+            className="admin-logout-button"
+            onClick={handleLogout}
+          >
+            <span>Đăng xuất</span>
+          </button>
+        </div>
+      )}
     </aside>
   );
 };

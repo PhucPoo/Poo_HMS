@@ -1,12 +1,32 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 
-export default function ProtectedRoute() {
-  const { isAuthenticated } = useAuth();
+interface ProtectedRouteProps {
+  requireAdmin?: boolean;
+}
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
+  requireAdmin = false,
+}) => {
+  const { user, isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  // Chưa đăng nhập
+  if (!isAuthenticated || !user) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location }}
+      />
+    );
+  }
+
+  if (requireAdmin && user.role?.toLowerCase() !== 'admin') {
+    return <Navigate to="/" replace />;
   }
 
   return <Outlet />;
-}
+};
+
+export default ProtectedRoute;

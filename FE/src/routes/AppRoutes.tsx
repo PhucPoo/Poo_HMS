@@ -19,14 +19,16 @@ function AppRoutes() {
       <Route path={ROUTES.dashboard} element={<UserDashboardPage />} />
 
       {/* Admin Dashboard & Management */}
-      <Route path="/admin" element={<AdminDashboardPage />} />
+      <Route element={<ProtectedRoute requireAdmin />}>
+        <Route path="/admin" element={<AdminDashboardPage />} />
+      </Route>
       <Route path={ROUTES.admin.dashboard} element={<AdminDashboardPage />} />
       <Route path={ROUTES.admin.users} element={<UserManagementPage />} />
       <Route path={ROUTES.admin.foods} element={<FoodManagementPage />} />
       <Route path={ROUTES.admin.mealPlans} element={<MealPlanManagementPage />} />
 
       {/* Auth Routes */}
-      <Route path={ROUTES.login} element={<LoginPage/>} />
+      <Route path={ROUTES.login} element={<LoginPage />} />
       <Route path={ROUTES.register} element={<RegisterPage />} />
       <Route path="/403" element={<div>Forbidden</div>} />
       <Route path="/404" element={<div>NotFound</div>} />
