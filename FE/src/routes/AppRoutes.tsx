@@ -6,6 +6,7 @@ import UserDashboardPage from '@/pages/user/dashboard/UserDashboardPage';
 import RegisterPage from '@/pages/auth/RegisterPage';
 import AdminDashboardPage from '@/pages/admin/dashboard/AdminDashboardPage';
 import UserManagementPage from '@/pages/admin/users/UserManagementPage';
+import FoodManagementPage from '@/pages/admin/foods/FoodManagementPage';
 import ProfilePage from '@/pages/user/profile/ProfilePage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 
@@ -20,6 +21,7 @@ function AppRoutes() {
       <Route path="/admin" element={<AdminDashboardPage />} />
       <Route path={ROUTES.admin.dashboard} element={<AdminDashboardPage />} />
       <Route path={ROUTES.admin.users} element={<UserManagementPage />} />
+      <Route path={ROUTES.admin.foods} element={<FoodManagementPage />} />
 
       {/* Auth Routes */}
       <Route path={ROUTES.login} element={<LoginPage/>} />
