@@ -1,7 +1,67 @@
 import apiClient from './apiClient';
+import {
+  AdminDashboardResponse,
+  AdminUserResultDto,
+  AdminFoodResultDto,
+  AdminMealPlanResultDto,
+} from '@/types/admin';
 
 export const adminApi = {
-  getDashboardSummary: () => apiClient.get('/admin/dashboard'),
-  getUsers: () => apiClient.get('/admin/users'),
-  getReports: () => apiClient.get('/admin/reports'),
+  // Dashboard
+  getDashboardMetrics: () =>
+    apiClient.get<AdminDashboardResponse>('/admin/dashboard/metrics'),
+  getTopUsedFoods: (count: number = 3) =>
+    apiClient.get<AdminDashboardResponse>(`/admin/dashboard/top-foods?count=${count}`),
+
+  // Users
+  getUsers: (params?: { keyword?: string; roleId?: number; status?: string; isEmailVerified?: boolean }) =>
+    apiClient.get<AdminUserResultDto>('/admin/users', { params }),
+  getUserDetail: (userId: number) =>
+    apiClient.get<AdminUserResultDto>(`/admin/users/${userId}`),
+  lockUser: (userId: number) =>
+    apiClient.patch<AdminUserResultDto>(`/admin/users/${userId}/lock`),
+  unlockUser: (userId: number) =>
+    apiClient.patch<AdminUserResultDto>(`/admin/users/${userId}/unlock`),
+  deactivateUser: (userId: number) =>
+    apiClient.patch<AdminUserResultDto>(`/admin/users/${userId}/deactivate`),
+  deleteUser: (userId: number) =>
+    apiClient.delete<AdminUserResultDto>(`/admin/users/${userId}`),
+  changeUserRole: (userId: number, roleId: number) =>
+    apiClient.patch<AdminUserResultDto>(`/admin/users/${userId}/role`, { roleID: roleId }),
+  getUserActivities: (userId: number) =>
+    apiClient.get<AdminUserResultDto>(`/admin/users/${userId}/activities`),
+
+  // Foods
+  getFoods: (params?: { keyword?: string; categoryId?: number; isActive?: boolean }) =>
+    apiClient.get<AdminFoodResultDto>('/admin/foods', { params }),
+  getFoodById: (foodId: number) =>
+    apiClient.get<AdminFoodResultDto>(`/admin/foods/${foodId}`),
+  createFood: (payload: unknown) =>
+    apiClient.post<AdminFoodResultDto>('/admin/foods', payload),
+  updateFood: (foodId: number, payload: unknown) =>
+    apiClient.put<AdminFoodResultDto>(`/admin/foods/${foodId}`, payload),
+  deleteFood: (foodId: number) =>
+    apiClient.delete<AdminFoodResultDto>(`/admin/foods/${foodId}`),
+  toggleFoodStatus: (foodId: number, isActive: boolean) =>
+    apiClient.patch<AdminFoodResultDto>(`/admin/foods/${foodId}/status`, { isActive }),
+  getCategories: () =>
+    apiClient.get<AdminFoodResultDto>('/admin/foods/categories'),
+  createCategory: (payload: { categoryName: string; description?: string }) =>
+    apiClient.post<AdminFoodResultDto>('/admin/foods/categories', payload),
+  deleteCategory: (categoryId: number) =>
+    apiClient.delete<AdminFoodResultDto>(`/admin/foods/categories/${categoryId}`),
+
+  // Meal Plans
+  getMealPlans: (params?: { keyword?: string }) =>
+    apiClient.get<AdminMealPlanResultDto>('/admin/meal-plans', { params }),
+  getMealPlanDetail: (mealPlanId: number) =>
+    apiClient.get<AdminMealPlanResultDto>(`/admin/meal-plans/${mealPlanId}`),
+  deleteMealPlan: (mealPlanId: number) =>
+    apiClient.delete<AdminMealPlanResultDto>(`/admin/meal-plans/${mealPlanId}`),
+  createMealPlan: (userId: number, payload: unknown) =>
+    apiClient.post<AdminMealPlanResultDto>(`/admin/meal-plans/user/${userId}`, payload),
+  updateMealPlan: (mealPlanId: number, payload: unknown) =>
+    apiClient.put<AdminMealPlanResultDto>(`/admin/meal-plans/${mealPlanId}`, payload),
 };
+
+export default adminApi;

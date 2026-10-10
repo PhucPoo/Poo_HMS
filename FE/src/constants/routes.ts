@@ -14,6 +14,7 @@ export const ROUTES = {
     dashboard: '/admin',
     users: '/admin/users',
     foods: '/admin/foods',
+    mealPlans: '/admin/meal-plans',
     reports: '/admin/reports',
   },
 } as const;

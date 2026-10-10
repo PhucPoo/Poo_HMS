@@ -19,15 +19,17 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem('poo_hms_token'),);
   const [user, setUser] = useState<User | null>(null);
 
   const login = (nextToken: string, nextUser: User) => {
+    localStorage.setItem('poo_hms_token', nextToken);
     setToken(nextToken);
     setUser(nextUser);
   };
 
   const logout = () => {
+     localStorage.removeItem('poo_hms_token');
     setToken(null);
     setUser(null);
   };
