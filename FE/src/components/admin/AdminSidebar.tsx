@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { adminApi } from '@/services/api/adminApi';
 import defaultAvatar from '@/assets/images/avatar_basic.png';
+
 export interface AdminSidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
@@ -15,6 +17,25 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const { user } = useAuth();
   const isDashboardActive =
     location.pathname === '/admin' || location.pathname === '/admin/dashboard';
+
+  const [metrics, setMetrics] = useState<{ users?: number; foods?: number; mealPlans?: number }>({});
+
+  useEffect(() => {
+    adminApi
+      .getDashboardMetrics()
+      .then((res) => {
+        if (res.data.success && res.data.metrics) {
+          setMetrics({
+            users: res.data.metrics.totalUsers,
+            foods: res.data.metrics.totalFoods,
+            mealPlans: res.data.metrics.totalMealPlans,
+          });
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load sidebar metrics:', err);
+      });
+  }, [location.pathname]);
 
   return (
     <aside
@@ -66,24 +87,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 </div>
               </Link>
             </li>
-            <li>
-              <Link
-                to="/admin/analytics"
-                className={`admin-nav-item ${location.pathname === '/admin/analytics' ? 'active' : ''}`}
-                onClick={onClose}
-              >
-                <div className="admin-nav-item-left">
-                  <span className="admin-nav-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <line x1="18" y1="20" x2="18" y2="10" />
-                      <line x1="12" y1="20" x2="12" y2="4" />
-                      <line x1="6" y1="20" x2="6" y2="14" />
-                    </svg>
-                  </span>
-                  <span>Thống kê</span>
-                </div>
-              </Link>
-            </li>
           </ul>
         </div>
 
@@ -108,7 +111,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   </span>
                   <span>Người dùng</span>
                 </div>
-                <span className="admin-nav-badge">25.8K</span>
+                {metrics.users !== undefined && (
+                  <span className="admin-nav-badge">{metrics.users}</span>
+                )}
               </Link>
             </li>
 
@@ -129,7 +134,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   </span>
                   <span>Món ăn & công thức</span>
                 </div>
-                <span className="admin-nav-badge">1.248</span>
+                {metrics.foods !== undefined && (
+                  <span className="admin-nav-badge">{metrics.foods}</span>
+                )}
               </Link>
             </li>
 
@@ -150,43 +157,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   </span>
                   <span>Thực đơn</span>
                 </div>
-              </Link>
-            </li>
-
-            <li>
-              <Link
-                to="/admin/community"
-                className={`admin-nav-item ${location.pathname === '/admin/community' ? 'active' : ''}`}
-                onClick={onClose}
-              >
-                <div className="admin-nav-item-left">
-                  <span className="admin-nav-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                    </svg>
-                  </span>
-                  <span>Cộng đồng</span>
-                </div>
-                <span className="admin-nav-badge">18</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link
-                to="/admin/reports"
-                className={`admin-nav-item ${location.pathname === '/admin/reports' ? 'active' : ''}`}
-                onClick={onClose}
-              >
-                <div className="admin-nav-item-left">
-                  <span className="admin-nav-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-                      <line x1="4" y1="22" x2="4" y2="15" />
-                    </svg>
-                  </span>
-                  <span>Báo cáo vi phạm</span>
-                </div>
-                <span className="admin-nav-badge">5</span>
+                {metrics.mealPlans !== undefined && (
+                  <span className="admin-nav-badge">{metrics.mealPlans}</span>
+                )}
               </Link>
             </li>
           </ul>
