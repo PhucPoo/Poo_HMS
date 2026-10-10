@@ -5,6 +5,7 @@ import { ROUTES } from '@/constants/routes';
 import UserDashboardPage from '@/pages/user/dashboard/UserDashboardPage';
 import RegisterPage from '@/pages/auth/RegisterPage';
 import AdminDashboardPage from '@/pages/admin/dashboard/AdminDashboardPage';
+import UserManagementPage from '@/pages/admin/users/UserManagementPage';
 import ProfilePage from '@/pages/user/profile/ProfilePage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 
@@ -15,9 +16,10 @@ function AppRoutes() {
       <Route path="/" element={<UserDashboardPage />} />
       <Route path={ROUTES.dashboard} element={<UserDashboardPage />} />
 
-      {/* Admin Dashboard */}
+      {/* Admin Dashboard & Management */}
       <Route path="/admin" element={<AdminDashboardPage />} />
       <Route path={ROUTES.admin.dashboard} element={<AdminDashboardPage />} />
+      <Route path={ROUTES.admin.users} element={<UserManagementPage />} />
 
       {/* Auth Routes */}
       <Route path={ROUTES.login} element={<LoginPage/>} />
@@ -30,7 +32,7 @@ function AppRoutes() {
         <Route path={ROUTES.profile} element={<ProfilePage />} />
 
         <Route element={<RoleRoute allowedRoles={['Admin']} />}>
-          <Route path={ROUTES.admin.users} element={<div>UserManagementPage</div>} />
+          <Route path="/admin/users-protected" element={<UserManagementPage />} />
         </Route>
       </Route>
 
