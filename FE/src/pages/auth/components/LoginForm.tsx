@@ -23,6 +23,8 @@ export interface LoginFormProps {
   onGoogleClick?: () => void;
   onAppleClick?: () => void;
   onForgotPassword?: () => void;
+  generalError?: string;
+  successMessage?: string;
   loading?: boolean;
   disabled?: boolean;
   children?: React.ReactNode;
@@ -36,6 +38,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   onGoogleClick,
   onAppleClick,
   onForgotPassword,
+  generalError,
+  successMessage,
   loading = false,
   disabled = false,
   children,
@@ -56,6 +60,55 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           Đăng nhập để tiếp tục hành trình sống khỏe cùng ĂN KHỎE.
         </p>
       </div>
+
+      {successMessage && (
+        <div
+          role="status"
+          style={{
+            padding: '0.75rem 1rem',
+            marginBottom: '1rem',
+            borderRadius: '0.5rem',
+            backgroundColor: '#f0fdf4',
+            border: '1px solid #bbf7d0',
+            color: '#15803d',
+            fontSize: '0.875rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+            <polyline points="22 4 12 14.01 9 11.01" />
+          </svg>
+          <span>{successMessage}</span>
+        </div>
+      )}
+
+      {generalError && (
+        <div
+          role="alert"
+          style={{
+            padding: '0.75rem 1rem',
+            marginBottom: '1rem',
+            borderRadius: '0.5rem',
+            backgroundColor: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#b91c1c',
+            fontSize: '0.875rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>{generalError}</span>
+        </div>
+      )}
 
       {/* Social Login */}
       <SocialAuthButtons
