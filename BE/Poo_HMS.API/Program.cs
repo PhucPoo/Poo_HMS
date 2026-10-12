@@ -19,6 +19,7 @@ using Poo_HMS.Application.Nutrition.Interfaces;
 using Poo_HMS.Application.Nutrition.Services;
 using Poo_HMS.Application.Users.Interfaces;
 using Poo_HMS.Application.Users.Services;
+using Poo_HMS.Infrastructure.Email;
 using Poo_HMS.Infrastructure.Persistence;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
 using Poo_HMS.Infrastructure.Repositories.Repository;
@@ -31,6 +32,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));

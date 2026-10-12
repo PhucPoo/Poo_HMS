@@ -2,10 +2,12 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Poo_HMS.Application.Authentication.DTOs;
 using Poo_HMS.Application.Authentication.Interfaces;
 using Poo_HMS.Domain.Entities;
+using Poo_HMS.Infrastructure.Email;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
 
 namespace Poo_HMS.Application.Authentication.Services;
@@ -21,18 +23,24 @@ public class AuthService : IAuthService
     private readonly IUserRepository _userRepository;
     private readonly IRepository<Role> _roleRepository;
     private readonly IRepository<OTPVerification> _otpRepository;
+    private readonly IEmailService _emailService;
     private readonly IConfiguration _configuration;
+    private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         IUserRepository userRepository,
         IRepository<Role> roleRepository,
         IRepository<OTPVerification> otpRepository,
-        IConfiguration configuration)
+        IEmailService emailService,
+        IConfiguration configuration,
+        ILogger<AuthService> logger)
     {
         _userRepository = userRepository;
         _roleRepository = roleRepository;
         _otpRepository = otpRepository;
+        _emailService = emailService;
         _configuration = configuration;
+        _logger = logger;
     }
 
     // function RegisterAsync - Create a new user account and generate an email OTP
@@ -95,11 +103,68 @@ public class AuthService : IAuthService
         await _userRepository.AddAsync(user, cancellationToken);
         await _userRepository.SaveChangesAsync(cancellationToken);
 
+        try
+        {
+            await _emailService.SendOtpEmailAsync(user.Email, otpCode, OtpExpireMinutes, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to send registration OTP email to {Email}", user.Email);
+            return Fail("Không thể gửi email xác thực OTP. Vui lòng kiểm tra lại dịch vụ email hoặc thử lại sau.");
+        }
+
         return new AuthResultDto
         {
             Success = true,
-            Message = "Registration successful. Please verify the OTP sent to your email.",
-            OtpCode = otpCode
+            Message = "Đăng ký thành công. Vui lòng kiểm tra mã OTP đã được gửi đến email của bạn."
+        };
+    }
+
+    // function ResendOtpAsync - Resend email verification OTP with rate limiting / freshness
+    public async Task<AuthResultDto> ResendOtpAsync(ResendOtpRequestDto request, CancellationToken cancellationToken = default)
+    {
+        var email = NormalizeEmail(request.Email);
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return Fail("Email is required.");
+        }
+
+        var user = await _userRepository.GetByEmailAsync(email, cancellationToken);
+        if (user is null)
+        {
+            return Fail("User was not found.");
+        }
+
+        if (user.IsEmailVerified)
+        {
+            return Fail("Tài khoản này đã được xác thực email.");
+        }
+
+        var otpCode = GenerateOtp();
+        await _otpRepository.AddAsync(new OTPVerification
+        {
+            UserID = user.UserID,
+            OTPCode = otpCode,
+            Purpose = EmailVerificationPurpose,
+            ExpiredAt = DateTime.UtcNow.AddMinutes(OtpExpireMinutes),
+            IsUsed = false
+        }, cancellationToken);
+        await _otpRepository.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await _emailService.SendOtpEmailAsync(user.Email, otpCode, OtpExpireMinutes, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to resend OTP email to {Email}", user.Email);
+            return Fail("Không thể gửi lại email xác thực. Vui lòng thử lại sau.");
+        }
+
+        return new AuthResultDto
+        {
+            Success = true,
+            Message = "Mã OTP mới đã được gửi thành công đến email của bạn."
         };
     }
 
@@ -195,11 +260,44 @@ public class AuthService : IAuthService
         }, cancellationToken);
         await _otpRepository.SaveChangesAsync(cancellationToken);
 
+        try
+        {
+            var subject = "Mã xác thực đặt lại mật khẩu - ĂN KHỎE (Poo HMS)";
+            var htmlBody = $@"
+<div style=""font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff; color: #1e293b;"">
+    <div style=""text-align: center; margin-bottom: 24px;"">
+        <h1 style=""color: #134e38; margin: 0; font-size: 24px; font-weight: 700;"">ĂN KHỎE - Poo HMS</h1>
+    </div>
+    <div style=""padding: 20px; background-color: #f8fafc; border-radius: 8px; border-left: 4px solid #134e38; margin-bottom: 24px;"">
+        <h2 style=""color: #0f172a; margin-top: 0; font-size: 18px;"">Yêu cầu đặt lại mật khẩu</h2>
+        <p style=""font-size: 15px; line-height: 1.6; color: #334155;"">
+            Bạn vừa yêu cầu đặt lại mật khẩu tài khoản. Vui lòng sử dụng mã OTP dưới đây để hoàn tất:
+        </p>
+        <div style=""text-align: center; margin: 28px 0;"">
+            <span style=""display: inline-block; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #134e38; background-color: #e6f4ea; padding: 12px 28px; border-radius: 8px; border: 1px dashed #134e38;"">
+                {otpCode}
+            </span>
+        </div>
+        <p style=""font-size: 14px; color: #e11d48; margin-bottom: 0; text-align: center; font-weight: 600;"">
+            ⏰ Mã này có hiệu lực trong vòng <strong>{OtpExpireMinutes} phút</strong>.
+        </p>
+    </div>
+    <p style=""font-size: 13px; color: #64748b; line-height: 1.5;"">
+        Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email.
+    </p>
+</div>";
+            await _emailService.SendEmailAsync(user.Email, subject, htmlBody, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to send reset password OTP email to {Email}", user.Email);
+            return Fail("Không thể gửi email đặt lại mật khẩu. Vui lòng thử lại sau.");
+        }
+
         return new AuthResultDto
         {
             Success = true,
-            Message = "OTP has been created for password reset.",
-            OtpCode = otpCode
+            Message = "Mã xác thực OTP đặt lại mật khẩu đã được gửi đến email của bạn."
         };
     }
 

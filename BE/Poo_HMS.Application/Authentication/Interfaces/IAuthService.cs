@@ -10,6 +10,8 @@ public interface IAuthService
 
     Task<AuthResultDto> VerifyEmailAsync(VerifyOtpRequestDto request, CancellationToken cancellationToken = default);
 
+    Task<AuthResultDto> ResendOtpAsync(ResendOtpRequestDto request, CancellationToken cancellationToken = default);
+
     Task<AuthResultDto> ForgotPasswordAsync(ForgotPasswordRequestDto request, CancellationToken cancellationToken = default);
 
     Task<AuthResultDto> ResetPasswordAsync(ResetPasswordRequestDto request, CancellationToken cancellationToken = default);

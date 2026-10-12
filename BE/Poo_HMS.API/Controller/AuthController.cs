@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Poo_HMS.Application.Authentication.DTOs;
 using Poo_HMS.Application.Authentication.Interfaces;
 
@@ -36,6 +36,10 @@ public class AuthController : ControllerBase
     [HttpPost("verify-email")]
     public async Task<IActionResult> VerifyEmail([FromBody] VerifyOtpRequestDto request,CancellationToken cancellationToken)
         => HandleResult(await _authService.VerifyEmailAsync(request,cancellationToken));
+
+    [HttpPost("resend-otp")]
+    public async Task<IActionResult> ResendOtp([FromBody] ResendOtpRequestDto request, CancellationToken cancellationToken)
+        => HandleResult(await _authService.ResendOtpAsync(request, cancellationToken));
 
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request,CancellationToken cancellationToken)
