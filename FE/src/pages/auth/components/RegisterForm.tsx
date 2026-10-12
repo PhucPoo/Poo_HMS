@@ -27,6 +27,7 @@ export interface RegisterFormProps {
   onSubmit?: (e: React.FormEvent) => void;
   onGoogleClick?: () => void;
   onAppleClick?: () => void;
+  generalError?: string;
   loading?: boolean;
   disabled?: boolean;
   children?: React.ReactNode;
@@ -39,6 +40,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   onSubmit,
   onGoogleClick,
   onAppleClick,
+  generalError,
   loading = false,
   disabled = false,
   children,
@@ -52,6 +54,31 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
           Chỉ mất 2 phút để nhận thực đơn cá nhân hóa theo cơ thể và mục tiêu sức khỏe.
         </p>
       </div>
+
+      {generalError && (
+        <div
+          role="alert"
+          style={{
+            padding: '0.75rem 1rem',
+            marginBottom: '1rem',
+            borderRadius: '0.5rem',
+            backgroundColor: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#b91c1c',
+            fontSize: '0.875rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>{generalError}</span>
+        </div>
+      )}
 
       {/* 4. Social Auth Buttons & Divider */}
       <SocialAuthButtons

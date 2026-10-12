@@ -1,17 +1,22 @@
 import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import AuthHero from './components/AuthHero';
 import AuthHeader from './components/AuthHeader';
 import RegisterForm, {
   type RegisterFormData,
   type RegisterFormErrors,
 } from './components/RegisterForm';
-import apiClient from '@/services/api/apiClient'; 
-import { API_ENDPOINTS } from '@/constants/api';
+import { authApi } from '@/services/api/authApi';
+import { ROUTES } from '@/constants/routes';
 import './auth.css';
-import { useNavigate } from 'react-router-dom';
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Notification passed via React Router state (e.g., from 60s timeout in verify-email)
+  const initialAlert = (location.state as { alertMessage?: string } | null)?.alertMessage;
+
   const [formData, setFormData] = useState<RegisterFormData>({
     lastName: '',
     firstName: '',
@@ -21,6 +26,7 @@ export const RegisterPage: React.FC = () => {
   });
 
   const [errors, setErrors] = useState<RegisterFormErrors>({});
+  const [generalError, setGeneralError] = useState<string | undefined>(initialAlert);
   const [loading, setLoading] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
@@ -31,6 +37,10 @@ export const RegisterPage: React.FC = () => {
       [name]: type === 'checkbox' ? checked : value,
     }));
 
+    if (generalError) {
+      setGeneralError(undefined);
+    }
+
     // Clear single field error on change
     if (errors[name as keyof RegisterFormErrors]) {
       setErrors((prev) => ({
@@ -40,29 +50,66 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
+  const validateForm = (): boolean => {
+    const newErrors: RegisterFormErrors = {};
+    if (!formData.lastName.trim()) {
+      newErrors.lastName = 'Vui lòng nhập họ.';
+    }
+    if (!formData.firstName.trim()) {
+      newErrors.firstName = 'Vui lòng nhập tên.';
+    }
+    if (!formData.email.trim()) {
+      newErrors.email = 'Vui lòng nhập email.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      newErrors.email = 'Email không đúng định dạng.';
+    }
+    if (!formData.password) {
+      newErrors.password = 'Vui lòng nhập mật khẩu.';
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Mật khẩu phải có ít nhất 6 ký tự.';
+    }
+    if (!formData.agreeTerms) {
+      newErrors.agreeTerms = 'Bạn cần đồng ý với Điều khoản và Chính sách.';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setGeneralError(undefined);
+
+    if (!validateForm()) {
+      return;
+    }
+
     setLoading(true);
-    setErrors({});
     try {
       const fullName = `${formData.lastName.trim()} ${formData.firstName.trim()}`.trim();
-      const response = await apiClient.post(
-        API_ENDPOINTS.auth.register,
-        {
-          fullName,
-          email: formData.email,
-          password: formData.password,
-        },
-      );
+      const email = formData.email.trim();
+
+      const response = await authApi.register({
+        fullName,
+        email,
+        password: formData.password,
+      });
+
       console.log('Register response:', response.data);
-      alert( 
-        'Đăng ký tài khoản ĂN KHỎE thành công! Vui lòng kiểm tra email để xác thực tài khoản.', 
-      );
-      navigate('/login');
+      setSubmitSuccess(true);
+
+      // Chuyển sang trang chờ xác thực email, truyền email qua router state
+      navigate(ROUTES.verifyEmail, {
+        state: { email },
+        replace: true,
+      });
     } catch (error: any) {
       console.error('Register error:', error);
-      const message = error.response?.data?.message || error.response?.data?.error || 'Đăng ký tài khoản thất bại. Vui lòng thử lại.';
-      alert(message);
+      const message =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        'Đăng ký tài khoản thất bại. Vui lòng thử lại.';
+      setGeneralError(message);
     } finally {
       setLoading(false);
     }
@@ -84,13 +131,14 @@ export const RegisterPage: React.FC = () => {
           badgeText="BẮT ĐẦU HÀNH TRÌNH KHỎE"
           loginPromptText="Đã có tài khoản?"
           loginLinkText="Đăng nhập"
-          loginPath="/login"
+          loginPath={ROUTES.login}
         />
 
         {/* 3-8. Register Form with Validation */}
         <RegisterForm
           formData={formData}
           errors={errors}
+          generalError={generalError}
           loading={loading}
           disabled={loading || submitSuccess}
           onChange={handleInputChange}

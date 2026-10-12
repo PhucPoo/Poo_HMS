@@ -12,6 +12,7 @@ import LoginForm, {
 
 import './auth.css';
 import { API_ENDPOINTS } from '@/constants/api';
+import { ROUTES } from '@/constants/routes';
 import { useAuth } from '@/hooks/useAuth';
 import apiClient from '@/services/api/apiClient';
 
@@ -121,7 +122,7 @@ export const LoginPage: React.FC = () => {
           badgeText="CHÀO MỪNG BẠN TRỞ LẠI"
           loginPromptText="Chưa có tài khoản?"
           loginLinkText="Đăng ký ngay"
-          loginPath="/auth/register"
+          loginPath={ROUTES.register}
         />
 
         {/* 4. Login Form */}

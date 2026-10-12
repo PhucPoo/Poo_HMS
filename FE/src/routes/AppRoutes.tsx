@@ -29,7 +29,9 @@ function AppRoutes() {
 
       {/* Auth Routes */}
       <Route path={ROUTES.login} element={<LoginPage />} />
+      <Route path={ROUTES.loginAlias} element={<Navigate to={ROUTES.login} replace />} />
       <Route path={ROUTES.register} element={<RegisterPage />} />
+      <Route path={ROUTES.registerAlias} element={<Navigate to={ROUTES.register} replace />} />
       <Route path="/403" element={<div>Forbidden</div>} />
       <Route path="/404" element={<div>NotFound</div>} />
 
