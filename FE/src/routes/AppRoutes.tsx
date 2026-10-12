@@ -10,6 +10,7 @@ import FoodManagementPage from '@/pages/admin/foods/FoodManagementPage';
 import MealPlanManagementPage from '@/pages/admin/meal-plans/MealPlanManagementPage';
 import ProfilePage from '@/pages/user/profile/ProfilePage';
 import { LoginPage } from '@/pages/auth/LoginPage';
+import { VerifyEmailWaitingPage } from '@/pages/auth/VerifyEmailWaitingPage';
 
 function AppRoutes() {
   return (
@@ -32,6 +33,7 @@ function AppRoutes() {
       <Route path={ROUTES.loginAlias} element={<Navigate to={ROUTES.login} replace />} />
       <Route path={ROUTES.register} element={<RegisterPage />} />
       <Route path={ROUTES.registerAlias} element={<Navigate to={ROUTES.register} replace />} />
+      <Route path={ROUTES.verifyEmail} element={<VerifyEmailWaitingPage />} />
       <Route path="/403" element={<div>Forbidden</div>} />
       <Route path="/404" element={<div>NotFound</div>} />
 

@@ -10,6 +10,7 @@ export type RouteConfig = {
 export const routeConfig: RouteConfig[] = [
   { path: ROUTES.login, element: 'LoginPage' },
   { path: ROUTES.register, element: 'RegisterPage' },
+  { path: ROUTES.verifyEmail, element: 'VerifyEmailWaitingPage' },
   { path: ROUTES.dashboard, element: 'UserDashboardPage', protected: true },
   { path: ROUTES.admin.dashboard, element: 'AdminDashboardPage', protected: true, roles: ['Admin'] },
 ];
