@@ -1,7 +1,7 @@
-using System.Net;
-using System.Net.Mail;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using System.Net;
+using System.Net.Mail;
 
 namespace Poo_HMS.Infrastructure.Email;
 
@@ -96,6 +96,13 @@ public class EmailService : IEmailService
 
         try
         {
+            _logger.LogInformation(
+    "SMTP SenderEmail: [{SenderEmail}]",
+    _emailSettings.SenderEmail);
+
+            _logger.LogInformation(
+                "SMTP SenderName: [{SenderName}]",
+                _emailSettings.SenderName);
             using var message = new MailMessage
             {
                 From = new MailAddress(_emailSettings.SenderEmail, _emailSettings.SenderName),
@@ -106,17 +113,21 @@ public class EmailService : IEmailService
 
             message.To.Add(toEmail);
 
+            // Initialize SmtpClient with timeout and credential validation
             using var client = new SmtpClient(_emailSettings.Host, _emailSettings.Port)
             {
                 EnableSsl = _emailSettings.EnableSsl,
                 DeliveryMethod = SmtpDeliveryMethod.Network,
-                UseDefaultCredentials = false
+                UseDefaultCredentials = false,
+                Timeout = 20000 // 20 seconds
             };
 
-            if (!string.IsNullOrWhiteSpace(_emailSettings.UserName) && !string.IsNullOrWhiteSpace(_emailSettings.Password))
+            if (string.IsNullOrWhiteSpace(_emailSettings.UserName) || string.IsNullOrWhiteSpace(_emailSettings.Password))
             {
-                client.Credentials = new NetworkCredential(_emailSettings.UserName, _emailSettings.Password);
+                _logger.LogError("SMTP credentials are not configured. Cannot send email to {Recipient}", toEmail);
+                throw new InvalidOperationException("SMTP credentials missing.");
             }
+            client.Credentials = new NetworkCredential(_emailSettings.UserName, _emailSettings.Password);
 
             cancellationToken.ThrowIfCancellationRequested();
             await client.SendMailAsync(message, cancellationToken);
