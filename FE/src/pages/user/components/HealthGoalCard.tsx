@@ -13,7 +13,7 @@ const ACTIVITY_LEVELS = [
   { value: 'light',     label: 'Nhẹ nhàng' },
   { value: 'moderate',  label: 'Vừa phải' },
   { value: 'active',    label: 'Năng động' },
-  { value: 'very_active', label: 'Rất năng động' },
+  { value: 'extra', label: 'Rất năng động' },
 ]
 
 interface Props {
@@ -45,7 +45,7 @@ export default function HealthGoalCard({ profile, onChange }: Props) {
             <button
               key={g.key}
               className={`${styles.goalItem} ${profile.healthGoal === g.key ? styles.goalActive : ''}`}
-              onClick={() => onChange('healthGoal', g.key)}
+              disabled
             >
               <span className={styles.goalIcon}>{g.icon}</span>
               <div className={styles.goalText}>
@@ -72,8 +72,8 @@ export default function HealthGoalCard({ profile, onChange }: Props) {
                 className={`${styles.input} ${styles.inputUnit}`}
                 type="number"
                 value={profile.targetWeight}
-                onChange={e => onChange('targetWeight', e.target.value === '' ? '' : Number(e.target.value))}
-                placeholder="52"
+                disabled
+                placeholder=""
               />
               <span className={styles.unit}>kg</span>
             </div>
@@ -85,6 +85,7 @@ export default function HealthGoalCard({ profile, onChange }: Props) {
               value={profile.activityLevel}
               onChange={e => onChange('activityLevel', e.target.value)}
             >
+              <option value="">Chưa cập nhật</option>
               {ACTIVITY_LEVELS.map(a => (
                 <option key={a.value} value={a.value}>{a.label}</option>
               ))}

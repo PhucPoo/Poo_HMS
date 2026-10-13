@@ -50,17 +50,6 @@
   line-height: 1.4;
 }
 
-.badge {
-  background: #eaf6ec;
-  color: #2e7d4f;
-  border: 1px solid #b7e4c7;
-  border-radius: 20px;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 3px 10px;
-  letter-spacing: 0.5px;
-}
-
 /* Menu */
 .menu {
   background: #fff;

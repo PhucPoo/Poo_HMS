@@ -8,375 +8,298 @@ import styles from './ProfilePage.module.css'
 
 import { useAuth } from '@/contexts/AuthContext'
 import { userProfileApi } from '@/services/api/userApi'
-import { healthProfileApi } from '@/services/api/healthProfileApi'
+import { healthProfileApi, type HealthProfilePayload } from '@/services/api/healthProfileApi'
 
 export interface UserProfile {
   firstName: string
   lastName: string
   email: string
+  phone: string
   gender: string
   dateOfBirth: string
   height: number | ''
   weight: number | ''
-  targetWeight: number | ''
   activityLevel: string
+  targetWeight: number | ''
   healthGoal: string
   dietType: string
   foodPreferences: string[]
   allergies: string[]
 }
 
+interface UserProfileData {
+  fullName?: string
+  email?: string
+  phone?: string | null
+}
+
+interface HealthProfileData {
+  gender?: string
+  height?: number
+  weight?: number
+  activityLevel?: string
+}
+
+function isNotFound(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'response' in error &&
+    typeof error.response === 'object' &&
+    error.response !== null &&
+    'status' in error.response &&
+    error.response.status === 404
+  )
+}
+
+function getErrorMessage(error: unknown): string {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'response' in error &&
+    typeof error.response === 'object' &&
+    error.response !== null &&
+    'data' in error.response &&
+    typeof error.response.data === 'object' &&
+    error.response.data !== null &&
+    'message' in error.response.data &&
+    typeof error.response.data.message === 'string'
+  ) {
+    return error.response.data.message
+  }
+  return 'Vui lòng thử lại sau.'
+}
+
 export default function ProfilePage() {
   const { user, isAuthenticated } = useAuth()
-
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [originalProfile, setOriginalProfile] = useState<UserProfile | null>(null)
-
+  const [hasHealthProfile, setHasHealthProfile] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
 
-  // =========================
-  // GET PROFILE
-  // =========================
-
   useEffect(() => {
+    let active = true
+
     const loadProfile = async () => {
       if (!isAuthenticated || !user) {
         setLoading(false)
         return
       }
 
+      if (!/^\d+$/.test(user.id)) {
+        setErrorMsg('Không xác định được tài khoản để tải hồ sơ.')
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+      setErrorMsg('')
+
       try {
-        setLoading(true)
-        setErrorMsg('')
+        const userResponse = await userProfileApi.getProfile(user.id)
+        const userData = userResponse.data?.data as UserProfileData | undefined
 
-        const userId = user.id
+        if (!userData) {
+          throw new Error('API không trả về thông tin người dùng.')
+        }
 
-        const [userResponse, healthResponse] = await Promise.all([
-          userProfileApi.getProfile(userId),
-          healthProfileApi.getById(userId),
-          ])
+        let healthData: HealthProfileData = {}
+        let healthProfileExists = false
 
-        const userData = userResponse.data.data
-        const healthData = healthResponse.data.data
+        try {
+          const healthResponse = await healthProfileApi.getById(user.id)
+          healthData = (healthResponse.data?.data ?? {}) as HealthProfileData
+          healthProfileExists = true
+        } catch (error) {
+          if (!isNotFound(error)) {
+            throw error
+          }
+        }
+
+        if (!active) return
 
         const profileData: UserProfile = {
-          firstName: userData.firstName ?? '',
-          lastName: userData.lastName ?? '',
-          email: userData.email ?? '',
-          gender: userData.gender ?? '',
-          dateOfBirth: userData.dateOfBirth
-            ? userData.dateOfBirth.substring(0, 10)
-            : '',
-
-          height: userData.height ?? '',
-          weight: userData.weight ?? '',
-          targetWeight: userData.targetWeight ?? '',
-
-          activityLevel: healthData.activityLevel ?? '',
-          healthGoal: healthData.healthGoal ?? '',
-          dietType: healthData.dietType ?? '',
-
-          foodPreferences: healthData.foodPreferences ?? [],
-          allergies: healthData.allergies ?? [],
+          firstName: (userData.fullName ?? user.fullName).trim().split(/\s+/)[0] ?? '',
+          lastName: (userData.fullName ?? user.fullName).trim().split(/\s+/).slice(1).join(' '),
+          email: userData.email ?? user.email,
+          phone: userData.phone ?? '',
+          gender: healthData.gender?.toLowerCase() ?? '',
+          dateOfBirth: '',
+          height: healthData.height ?? '',
+          weight: healthData.weight ?? '',
+          activityLevel: healthData.activityLevel?.toLowerCase() ?? '',
+          targetWeight: '',
+          healthGoal: '',
+          dietType: '',
+          foodPreferences: [],
+          allergies: [],
         }
 
         setProfile(profileData)
         setOriginalProfile(profileData)
+        setHasHealthProfile(healthProfileExists)
       } catch (error) {
+        if (!active) return
         console.error('Failed to load profile:', error)
-        setErrorMsg('Không thể tải thông tin hồ sơ.')
+        setErrorMsg(`Không thể tải thông tin hồ sơ. ${getErrorMessage(error)}`)
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
-    loadProfile()
+    void loadProfile()
+    return () => {
+      active = false
+    }
   }, [user, isAuthenticated])
-
-  // =========================
-  // CHANGE PROFILE
-  // =========================
 
   const handleChange = (
     field: keyof UserProfile,
     value: UserProfile[keyof UserProfile]
   ) => {
-    setProfile(prev => {
-      if (!prev) return prev
-
-      return {
-        ...prev,
-        [field]: value,
-      }
-    })
+    setProfile(prev => prev ? { ...prev, [field]: value } : prev)
+    setSuccessMsg('')
+    setErrorMsg('')
   }
-
-  // =========================
-  // CANCEL
-  // =========================
 
   const handleCancel = () => {
     if (!originalProfile) return
-
     setProfile(originalProfile)
     setSuccessMsg('')
     setErrorMsg('')
   }
 
-  // =========================
-  // SAVE PROFILE
-  // =========================
-
   const handleSave = async () => {
     if (!profile || !user) return
 
+    const fullName = `${profile.firstName.trim()} ${profile.lastName.trim()}`.trim()
+    if (!fullName) {
+      setErrorMsg('Vui lòng nhập họ tên.')
+      return
+    }
+    if (
+      profile.height !== '' &&
+      (!Number.isFinite(profile.height) || profile.height < 80 || profile.height > 250)
+    ) {
+      setErrorMsg('Chiều cao cần nằm trong khoảng từ 80 đến 250 cm.')
+      return
+    }
+    if (
+      profile.weight !== '' &&
+      (!Number.isFinite(profile.weight) || profile.weight < 20 || profile.weight > 300)
+    ) {
+      setErrorMsg('Cân nặng cần nằm trong khoảng từ 20 đến 300 kg.')
+      return
+    }
     try {
       setSaving(true)
       setSuccessMsg('')
       setErrorMsg('')
 
-      const userId = user.id
-
-      const payload = {
-        firstName: profile.firstName,
-        lastName: profile.lastName,
-        email: profile.email,
-        gender: profile.gender,
-        dateOfBirth: profile.dateOfBirth || null,
-        height: profile.height === '' ? null : profile.height,
-        weight: profile.weight === '' ? null : profile.weight,
-        targetWeight:
-          profile.targetWeight === ''
-            ? null
-            : profile.targetWeight,
-        activityLevel: profile.activityLevel,
-        healthGoal: profile.healthGoal,
-        dietType: profile.dietType,
-        foodPreferences: profile.foodPreferences,
-        allergies: profile.allergies,
+      const healthPayload: HealthProfilePayload = {
+        gender: profile.gender || undefined,
+        height: profile.height === '' ? undefined : profile.height,
+        weight: profile.weight === '' ? undefined : profile.weight,
+        activityLevel: profile.activityLevel || undefined,
       }
 
-      const response = await userProfileApi.updateProfile(
-        String(userId),
-        payload
+      if (hasHealthProfile) {
+        await healthProfileApi.update(user.id, healthPayload)
+      }
+
+      await userProfileApi.updateProfile(user.id, {
+        fullName,
+        phone: profile.phone.trim() || null,
+      })
+
+      const savedProfile = {
+        ...profile,
+        firstName: profile.firstName.trim(),
+        lastName: profile.lastName.trim(),
+      }
+      setProfile(savedProfile)
+      setOriginalProfile(savedProfile)
+      setSuccessMsg(
+        hasHealthProfile
+          ? 'Cập nhật hồ sơ thành công!'
+          : 'Thông tin cá nhân đã được lưu. Hồ sơ sức khỏe chưa được tạo.'
       )
-
-      const updatedData = response.data
-
-      const updatedProfile: UserProfile = {
-        firstName: updatedData.firstName ?? profile.firstName,
-        lastName: updatedData.lastName ?? profile.lastName,
-        email: updatedData.email ?? profile.email,
-        gender: updatedData.gender ?? profile.gender,
-
-        dateOfBirth: updatedData.dateOfBirth
-          ? updatedData.dateOfBirth.substring(0, 10)
-          : profile.dateOfBirth,
-
-        height: updatedData.height ?? profile.height,
-        weight: updatedData.weight ?? profile.weight,
-        targetWeight:
-          updatedData.targetWeight ?? profile.targetWeight,
-
-        activityLevel:
-          updatedData.activityLevel ?? profile.activityLevel,
-
-        healthGoal:
-          updatedData.healthGoal ?? profile.healthGoal,
-
-        dietType:
-          updatedData.dietType ?? profile.dietType,
-
-        foodPreferences:
-          updatedData.foodPreferences ?? profile.foodPreferences,
-
-        allergies:
-          updatedData.allergies ?? profile.allergies,
-      }
-
-      setProfile(updatedProfile)
-      setOriginalProfile(updatedProfile)
-
-      setSuccessMsg('Cập nhật hồ sơ thành công!')
-
-      setTimeout(() => {
-        setSuccessMsg('')
-      }, 3000)
     } catch (error) {
       console.error('Failed to update profile:', error)
-      setErrorMsg('Cập nhật hồ sơ thất bại. Vui lòng thử lại.')
+      setErrorMsg(`Cập nhật hồ sơ thất bại. ${getErrorMessage(error)}`)
     } finally {
       setSaving(false)
     }
   }
 
-  // =========================
-  // NOT AUTHENTICATED
-  // =========================
-
   if (!isAuthenticated || !user) {
     return (
       <div className={styles.pageWrapper}>
         <div className={styles.container}>
-          <div className={styles.successBanner}>
-            Vui lòng đăng nhập để xem hồ sơ.
-          </div>
+          <div className={styles.successBanner}>Vui lòng đăng nhập để xem hồ sơ.</div>
         </div>
       </div>
     )
   }
-
-  // =========================
-  // LOADING
-  // =========================
 
   if (loading) {
     return (
       <div className={styles.pageWrapper}>
         <div className={styles.container}>
-          <div className={styles.successBanner}>
-            Đang tải thông tin hồ sơ...
-          </div>
+          <div className={styles.successBanner}>Đang tải thông tin hồ sơ...</div>
         </div>
       </div>
     )
   }
-
-  // =========================
-  // ERROR / NO PROFILE
-  // =========================
 
   if (!profile) {
     return (
       <div className={styles.pageWrapper}>
         <div className={styles.container}>
-          <div className={styles.successBanner}>
-            {errorMsg || 'Không tìm thấy thông tin hồ sơ.'}
-          </div>
+          <div className={styles.successBanner}>{errorMsg || 'Không tìm thấy thông tin hồ sơ.'}</div>
         </div>
       </div>
     )
   }
 
-  // =========================
-  // UI
-  // =========================
-
   return (
     <div className={styles.pageWrapper}>
       <div className={styles.container}>
-
-        {/* Header actions */}
         <div className={styles.topBar}>
           <div>
-            <h1 className={styles.pageTitle}>
-              Chỉnh sửa hồ sơ
-            </h1>
-
+            <h1 className={styles.pageTitle}>Chỉnh sửa hồ sơ</h1>
             <p className={styles.pageSubtitle}>
-              Cập nhật thông tin để{' '}
-              <strong>ĂN KHỎE</strong>{' '}
-              cá nhân hóa hơn cho bạn.
+              Cập nhật thông tin cá nhân và sức khỏe của bạn.
             </p>
           </div>
 
           <div className={styles.topActions}>
-            <button
-              className={styles.btnCancel}
-              onClick={handleCancel}
-              disabled={saving}
-            >
+            <button className={styles.btnCancel} onClick={handleCancel} disabled={saving}>
               Hủy thay đổi
             </button>
-
-            <button
-              className={styles.btnSave}
-              onClick={handleSave}
-              disabled={saving}
-            >
-              {saving ? (
-                <span className={styles.loadingDot}>
-                  ...
-                </span>
-              ) : (
-                <>
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-
-                  Lưu thay đổi
-                </>
-              )}
+            <button className={styles.btnSave} onClick={handleSave} disabled={saving}>
+              {saving ? <span className={styles.loadingDot}>...</span> : 'Lưu thay đổi'}
             </button>
           </div>
         </div>
 
-        {/* Success */}
-        {successMsg && (
-          <div className={styles.successBanner}>
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
+        {successMsg && <div className={styles.successBanner}>{successMsg}</div>}
+        {errorMsg && <div className={styles.errorBanner} role="alert">{errorMsg}</div>}
 
-            {successMsg}
-          </div>
-        )}
-
-        {/* Error */}
-        {errorMsg && (
-          <div className={styles.successBanner}>
-            {errorMsg}
-          </div>
-        )}
-
-        {/* Layout */}
         <div className={styles.layout}>
-
-          {/* Sidebar */}
           <ProfileSidebar profile={profile} />
-
-          {/* Main */}
           <div className={styles.main}>
-
             <div className={styles.row}>
-              <BasicInfoCard
-                profile={profile}
-                onChange={handleChange}
-              />
-
-              <HealthGoalCard
-                profile={profile}
-                onChange={handleChange}
-              />
+              <BasicInfoCard profile={profile} onChange={handleChange} />
+              <HealthGoalCard profile={profile} onChange={handleChange} />
             </div>
-
             <div className={styles.row}>
               <ChangePasswordCard />
-
-              <DietPreferenceCard
-                profile={profile}
-                onChange={handleChange}
-              />
+              <DietPreferenceCard profile={profile} />
             </div>
-
           </div>
         </div>
       </div>
