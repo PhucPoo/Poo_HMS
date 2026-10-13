@@ -12,7 +12,9 @@ type AuthContextType = {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
+  healthProfileComplete: boolean | null;
   login: (token: string, user: User) => void;
+  setHealthProfileComplete: (complete: boolean) => void;
   logout: () => void;
 };
 
@@ -21,17 +23,20 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('poo_hms_token'),);
   const [user, setUser] = useState<User | null>(null);
+  const [healthProfileComplete, setHealthProfileComplete] = useState<boolean | null>(null);
 
   const login = (nextToken: string, nextUser: User) => {
     localStorage.setItem('poo_hms_token', nextToken);
     setToken(nextToken);
     setUser(nextUser);
+    setHealthProfileComplete(null);
   };
 
   const logout = () => {
      localStorage.removeItem('poo_hms_token');
     setToken(null);
     setUser(null);
+    setHealthProfileComplete(null);
   };
 
   const value = useMemo(
@@ -39,10 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       token,
       isAuthenticated: !!token && !!user,
+      healthProfileComplete,
       login,
+      setHealthProfileComplete,
       logout,
     }),
-    [token, user],
+    [token, user, healthProfileComplete],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

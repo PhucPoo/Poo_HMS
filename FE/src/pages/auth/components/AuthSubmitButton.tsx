@@ -2,6 +2,8 @@ import React from 'react';
 
 export interface AuthSubmitButtonProps {
   label?: string;
+  label2?: string;
+  isRegister?: boolean;
   loading?: boolean;
   disabled?: boolean;
   onClick?: () => void;
@@ -9,7 +11,9 @@ export interface AuthSubmitButtonProps {
 }
 
 export const AuthSubmitButton: React.FC<AuthSubmitButtonProps> = ({
-  label = 'Tạo tài khoản miễn phí',
+  label = 'Tạo tài khoản ',
+  label2 = 'Đăng nhập',
+  isRegister = true,
   loading = false,
   disabled = false,
   onClick,
@@ -42,7 +46,7 @@ export const AuthSubmitButton: React.FC<AuthSubmitButtonProps> = ({
                 <polyline points="12 5 19 12 12 19" />
               </svg>
             </span>
-            <span>{label}</span>
+            <span>{isRegister ? label : label2}</span>
           </>
         )}
       </button>

@@ -15,11 +15,12 @@ import { API_ENDPOINTS } from '@/constants/api';
 import { ROUTES } from '@/constants/routes';
 import { useAuth } from '@/hooks/useAuth';
 import apiClient from '@/services/api/apiClient';
+import { healthProfileApi } from '@/services/api/healthProfileApi';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const { login, setHealthProfileComplete } = useAuth();
 
   const initialAlert = (location.state as { alertMessage?: string } | null)?.alertMessage;
 
@@ -90,7 +91,33 @@ export const LoginPage: React.FC = () => {
       if (user.role === 'Admin') {
         navigate('/admin');
       } else {
-        navigate('/');
+        try {
+          const healthResponse = await healthProfileApi.getById(user.id);
+          const healthProfile = healthResponse.data?.data;
+          const profileComplete =
+            Number(healthProfile?.height) > 0 &&
+            Number(healthProfile?.weight) > 0;
+
+          setHealthProfileComplete(profileComplete);
+          navigate(profileComplete ? '/' : ROUTES.health, { replace: true });
+        } catch (healthError) {
+          const status =
+            typeof healthError === 'object' &&
+            healthError !== null &&
+            'response' in healthError &&
+            typeof healthError.response === 'object' &&
+            healthError.response !== null &&
+            'status' in healthError.response
+              ? healthError.response.status
+              : undefined;
+
+          if (status !== 404) {
+            console.error('Failed to check health profile after login:', healthError);
+          }
+
+          setHealthProfileComplete(false);
+          navigate(ROUTES.health, { replace: true });
+        }
       }
     } catch (error: any) {
       console.error('Login error:', error);
@@ -165,4 +192,3 @@ export const LoginPage: React.FC = () => {
 };
 
 export default LoginPage;
-

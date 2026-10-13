@@ -1,8 +1,18 @@
 import apiClient from './apiClient';
 
+export interface HealthProfilePayload {
+  age?: number;
+  gender?: string;
+  height?: number;
+  weight?: number;
+  activityLevel?: string;
+}
+
 export const healthProfileApi = {
   getAll: () => apiClient.get('/health-profiles'),
   getById: (id: string) => apiClient.get(`/health-profiles/${id}`),
-  create: (payload: unknown) => apiClient.post('/health-profiles', payload),
-  update: (id: string, payload: unknown) => apiClient.put(`/health-profiles/${id}`, payload),
+  create: (userId: string, payload: HealthProfilePayload) =>
+    apiClient.post(`/health-profiles/${userId}`, payload),
+  update: (userId: string, payload: HealthProfilePayload) =>
+    apiClient.put(`/health-profiles/${userId}`, payload),
 };

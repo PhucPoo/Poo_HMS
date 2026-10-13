@@ -177,6 +177,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
 
         {/* 7. Submit Button & Trust Badges */}
         <AuthSubmitButton
+          isRegister={true}
           loading={loading}
           disabled={disabled}
         />

@@ -8,7 +8,7 @@ interface ProtectedRouteProps {
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   requireAdmin = false,
 }) => {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, healthProfileComplete } = useAuth();
   const location = useLocation();
 
   // Chưa đăng nhập
@@ -24,6 +24,15 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   if (requireAdmin && user.role?.toLowerCase() !== 'admin') {
     return <Navigate to="/" replace />;
+  }
+
+  if (
+    !requireAdmin &&
+    user.role?.toLowerCase() !== 'admin' &&
+    healthProfileComplete === false &&
+    location.pathname !== '/health'
+  ) {
+    return <Navigate to="/health" replace />;
   }
 
   return <Outlet />;

@@ -231,6 +231,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
         {/* Submit */}
         <AuthSubmitButton
+          isRegister={false}
           loading={loading}
           disabled={disabled}
         />

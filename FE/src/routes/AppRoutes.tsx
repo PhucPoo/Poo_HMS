@@ -9,6 +9,7 @@ import UserManagementPage from '@/pages/admin/users/UserManagementPage';
 import FoodManagementPage from '@/pages/admin/foods/FoodManagementPage';
 import MealPlanManagementPage from '@/pages/admin/meal-plans/MealPlanManagementPage';
 import ProfilePage from '@/pages/user/profile/ProfilePage';
+import HealthProfilePage from '@/pages/user/health/HealthProfilePage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { VerifyEmailWaitingPage } from '@/pages/auth/VerifyEmailWaitingPage';
 
@@ -40,6 +41,7 @@ function AppRoutes() {
       {/* Protected Routes */}
       <Route element={<ProtectedRoute />}>
         <Route path={ROUTES.profile} element={<ProfilePage />} />
+        <Route path={ROUTES.health} element={<HealthProfilePage />} />
 
         <Route element={<RoleRoute allowedRoles={['Admin']} />}>
           <Route path="/admin/users-protected" element={<UserManagementPage />} />
