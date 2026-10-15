@@ -23,7 +23,6 @@
     <Folder Include="Authentication\" />
     <Folder Include="HealthProfiles\" />
     <Folder Include="HealthRecords\" />
-    <Folder Include="Goals\" />
     <Folder Include="Foods\" />
     <Folder Include="MealPlans\" />
     <Folder Include="Exercises\" />

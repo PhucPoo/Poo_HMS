@@ -9,6 +9,8 @@ using Poo_HMS.Application.Exercises.Interfaces;
 using Poo_HMS.Application.Exercises.Services;
 using Poo_HMS.Application.Foods.Interfaces;
 using Poo_HMS.Application.Foods.Services;
+using Poo_HMS.Application.Goals.Interfaces;
+using Poo_HMS.Application.Goals.Services;
 using Poo_HMS.Application.HealthProfiles.Interfaces;
 using Poo_HMS.Application.HealthProfiles.Services;
 using Poo_HMS.Application.HealthRecords.Interfaces;
@@ -62,6 +64,9 @@ builder.Services.AddScoped<IHealthRecordService, HealthRecordService>();
 builder.Services.AddScoped<INutritionService, NutritionService>();
 builder.Services.AddScoped<IExerciseService, ExerciseService>();
 builder.Services.AddScoped<IMealPlanService, MealPlanService>();
+builder.Services.AddScoped<IGoalService, GoalService>();
+builder.Services.AddScoped<INutritionRecommendationService, NutritionRecommendationService>();
+
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is not configured.");
@@ -94,7 +99,7 @@ builder.Services.AddCors(options =>
 });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-
+builder.Services.AddHttpClient();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
