@@ -1,0 +1,437 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isAxiosError } from 'axios';
+import UserLayout from '@/layouts/UserLayout';
+import { useAuth } from '@/contexts/AuthContext';
+import { foodApi } from '@/services/api/foodApi';
+import { mealPlanApi } from '@/services/api/mealPlanApi';
+import type {
+  FoodRecommendationDto,
+  MealPlanDto,
+  MealPlanItemPayload,
+} from '@/types/mealPlan';
+import './weekly-meal-plan.css';
+
+const MEALS: { value: MealPlanItemPayload['mealType']; label: string }[] = [
+  { value: 'Breakfast', label: 'Bữa sáng' },
+  { value: 'Lunch', label: 'Bữa trưa' },
+  { value: 'Dinner', label: 'Bữa tối' },
+];
+
+const WEEKDAY_LABELS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
+
+function toDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function dateFromKey(value: string) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function getMonday(date: Date) {
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return monday;
+}
+
+function addDays(date: Date, days: number) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  if (isAxiosError<{ message?: string }>(error)) {
+    return error.response?.data?.message || error.message || fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
+function formatNumber(value: number | null | undefined) {
+  return Math.round(value ?? 0).toLocaleString('vi-VN');
+}
+
+function formatShortDate(date: Date) {
+  return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(date);
+}
+
+function normalizeMealType(value: string) {
+  const mealType = value.toLowerCase();
+  if (mealType === 'breakfast' || mealType === 'bữa sáng') return 'Breakfast';
+  if (mealType === 'lunch' || mealType === 'bữa trưa') return 'Lunch';
+  if (mealType === 'dinner' || mealType === 'bữa tối') return 'Dinner';
+  return null;
+}
+
+export default function WeeklyMealPlanPage() {
+  const { user } = useAuth();
+  const userId = Number(user?.id);
+  const [weekStart, setWeekStart] = useState(() => getMonday(new Date()));
+  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
+  const [plans, setPlans] = useState<MealPlanDto[]>([]);
+  const [foods, setFoods] = useState<FoodRecommendationDto[]>([]);
+  const [mealType, setMealType] = useState<MealPlanItemPayload['mealType']>('Breakfast');
+  const [loadingPlans, setLoadingPlans] = useState(true);
+  const [loadingFoods, setLoadingFoods] = useState(true);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const [foodError, setFoodError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const weekDates = useMemo(
+    () => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
+    [weekStart],
+  );
+  const plansByDate = useMemo(
+    () => new Map(plans.map((plan) => [plan.planDate.slice(0, 10), plan])),
+    [plans],
+  );
+  const totalCalories = useMemo(
+    () => plans.reduce((total, plan) => total + plan.totalCalories, 0),
+    [plans],
+  );
+  const totalMeals = useMemo(
+    () => plans.reduce((total, plan) => total + (plan.details?.length ?? 0), 0),
+    [plans],
+  );
+  const selectedPlan = plansByDate.get(selectedDate);
+
+  const loadPlans = useCallback(async () => {
+    if (!Number.isInteger(userId) || userId <= 0) {
+      setPageError('Không xác định được tài khoản hiện tại. Vui lòng đăng nhập lại.');
+      setLoadingPlans(false);
+      return;
+    }
+
+    setLoadingPlans(true);
+    setPageError(null);
+    try {
+      const response = await mealPlanApi.getByWeek(userId, toDateKey(weekStart));
+      if (!response.data.success) {
+        throw new Error(response.data.message || 'Máy chủ không thể tải kế hoạch tuần.');
+      }
+      setPlans(response.data.items ?? []);
+    } catch (error) {
+      setPageError(getErrorMessage(error, 'Không thể tải kế hoạch tuần từ máy chủ.'));
+    } finally {
+      setLoadingPlans(false);
+    }
+  }, [userId, weekStart]);
+
+  useEffect(() => {
+    void loadPlans();
+  }, [loadPlans]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadRecommendations() {
+      if (!Number.isInteger(userId) || userId <= 0) {
+        setFoodError('Không xác định được tài khoản hiện tại. Vui lòng đăng nhập lại.');
+        setLoadingFoods(false);
+        return;
+      }
+
+      setLoadingFoods(true);
+      setFoodError(null);
+      try {
+        const response = await foodApi.getRecommended(userId);
+        if (!response.data.success) {
+          throw new Error(response.data.message || 'Máy chủ không thể tải món ăn gợi ý.');
+        }
+        if (active) setFoods(response.data.foods ?? []);
+      } catch (error) {
+        if (active) setFoodError(getErrorMessage(error, 'Không thể tải món ăn gợi ý từ máy chủ.'));
+      } finally {
+        if (active) setLoadingFoods(false);
+      }
+    }
+
+    void loadRecommendations();
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  const changeWeek = (offset: number) => {
+    const nextWeek = addDays(weekStart, offset * 7);
+    setWeekStart(nextWeek);
+    setSelectedDate(toDateKey(nextWeek));
+  };
+
+  const selectToday = () => {
+    const today = new Date();
+    setWeekStart(getMonday(today));
+    setSelectedDate(toDateKey(today));
+  };
+
+  const createEmptyPlan = async () => {
+    if (!Number.isInteger(userId) || userId <= 0) return;
+    setActionLoading(true);
+    setActionError(null);
+    setFeedback(null);
+    try {
+      const response = await mealPlanApi.createForUser(userId, { planDate: selectedDate });
+      if (!response.data.success) {
+        throw new Error(response.data.message || 'Không thể tạo kế hoạch.');
+      }
+      setFeedback('Đã tạo kế hoạch cho ngày đã chọn.');
+      await loadPlans();
+    } catch (error) {
+      setActionError(getErrorMessage(error, 'Không thể tạo kế hoạch.'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const addFoodToSelectedPlan = async (food: FoodRecommendationDto) => {
+    if (!Number.isInteger(userId) || userId <= 0) return;
+    setActionLoading(true);
+    setActionError(null);
+    setFeedback(null);
+    const payload: MealPlanItemPayload = { foodID: food.foodID, mealType, quantity: 1 };
+    try {
+      const result = selectedPlan
+        ? await mealPlanApi.addFood(selectedPlan.mealPlanID, payload)
+        : await mealPlanApi.createForUser(userId, {
+            planDate: selectedDate,
+            items: [payload],
+          });
+      if (!result.data.success) {
+        throw new Error(result.data.message || 'Không thể thêm món vào kế hoạch.');
+      }
+      setFeedback(`Đã thêm "${food.foodName}" vào ${MEALS.find((meal) => meal.value === mealType)?.label.toLowerCase()}.`);
+      await loadPlans();
+    } catch (error) {
+      setActionError(getErrorMessage(error, 'Không thể thêm món vào kế hoạch.'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const removeFood = async (mealPlanDetailId: number) => {
+    setActionLoading(true);
+    setActionError(null);
+    setFeedback(null);
+    try {
+      const response = await mealPlanApi.removeFood(mealPlanDetailId);
+      if (!response.data.success) {
+        throw new Error(response.data.message || 'Không thể xóa món khỏi kế hoạch.');
+      }
+      setFeedback('Đã xóa món khỏi kế hoạch.');
+      await loadPlans();
+    } catch (error) {
+      setActionError(getErrorMessage(error, 'Không thể xóa món khỏi kế hoạch.'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const weekRange = `${formatShortDate(weekDates[0])} – ${formatShortDate(weekDates[6])} – ${weekDates[6].getFullYear()}`;
+  const weekProtein = plans.reduce((total, plan) => total + plan.totalProtein, 0);
+  const weekCarbs = plans.reduce((total, plan) => total + plan.totalCarb, 0);
+  const weekFat = plans.reduce((total, plan) => total + plan.totalFat, 0);
+
+  return (
+    <UserLayout>
+      <main className="weekly-plan-page">
+        <div className="weekly-plan-heading">
+          <div>
+            <h1>Lập kế hoạch bữa ăn tuần</h1>
+            <p>Chọn món ăn gợi ý và sắp xếp thực đơn theo ngày.</p>
+          </div>
+          <div className="weekly-plan-heading-actions">
+            <button type="button" className="weekly-plan-secondary-button" onClick={() => window.print()}>
+              In kế hoạch
+            </button>
+            <button
+              type="button"
+              className="weekly-plan-primary-button"
+              onClick={() => void createEmptyPlan()}
+              disabled={actionLoading || !!selectedPlan}
+              title={selectedPlan ? 'Ngày này đã có kế hoạch' : undefined}
+            >
+              + Tạo thực đơn
+            </button>
+          </div>
+        </div>
+
+        {(actionError || feedback) && (
+          <div className={`weekly-plan-alert ${actionError ? 'is-error' : 'is-success'}`} role={actionError ? 'alert' : 'status'}>
+            <span>{actionError || feedback}</span>
+            <button type="button" onClick={() => { setActionError(null); setFeedback(null); }} aria-label="Đóng thông báo">×</button>
+          </div>
+        )}
+
+        <div className="weekly-plan-layout">
+          <aside className="weekly-plan-sidebar">
+            <section className="weekly-summary-card">
+              <h2>Tổng quan tuần</h2>
+              <p className="weekly-summary-calories">{formatNumber(totalCalories)} <span>kcal</span></p>
+              <p className="weekly-summary-caption">{plans.length} ngày có kế hoạch · {totalMeals} món ăn</p>
+              <div className="weekly-summary-macros">
+                <div><strong>{formatNumber(weekProtein)}g</strong><span>Protein</span></div>
+                <div><strong>{formatNumber(weekCarbs)}g</strong><span>Carb</span></div>
+                <div><strong>{formatNumber(weekFat)}g</strong><span>Chất béo</span></div>
+              </div>
+              <p className="weekly-summary-note">Số liệu được tổng hợp từ các kế hoạch đã lưu.</p>
+            </section>
+          </aside>
+
+          <section className="weekly-plan-content" aria-label="Lịch thực đơn tuần">
+            <div className="weekly-calendar-toolbar">
+              <div className="weekly-calendar-controls">
+                <button type="button" onClick={() => changeWeek(-1)} aria-label="Tuần trước">‹</button>
+                <h2>{weekRange}</h2>
+                <button type="button" onClick={() => changeWeek(1)} aria-label="Tuần sau">›</button>
+              </div>
+              <button type="button" className="weekly-today-button" onClick={selectToday}>Hôm nay</button>
+            </div>
+
+            {pageError ? (
+              <div className="weekly-plan-state is-error" role="alert">
+                <p>{pageError}</p>
+                <button type="button" onClick={() => void loadPlans()}>Thử tải lại</button>
+              </div>
+            ) : loadingPlans ? (
+              <div className="weekly-plan-state" role="status">Đang tải kế hoạch từ máy chủ…</div>
+            ) : (
+              <div className="weekly-calendar-scroll">
+                <div className="weekly-calendar-grid">
+                  {weekDates.map((date, index) => {
+                    const dateKey = toDateKey(date);
+                    const plan = plansByDate.get(dateKey);
+                    const details = plan?.details ?? [];
+                    const isSelected = dateKey === selectedDate;
+                    const isToday = dateKey === toDateKey(new Date());
+
+                    return (
+                      <article className={`weekly-day-column ${isSelected ? 'is-selected' : ''}`} key={dateKey}>
+                        <button
+                          type="button"
+                          className={`weekly-day-heading ${isToday ? 'is-today' : ''}`}
+                          onClick={() => setSelectedDate(dateKey)}
+                        >
+                          <strong>{WEEKDAY_LABELS[index]}</strong>
+                          <span>{formatShortDate(date)}</span>
+                          {isToday && <small>Hôm nay</small>}
+                        </button>
+                        {MEALS.map((meal) => {
+                          const mealDetails = details.filter((detail) => normalizeMealType(detail.mealType) === meal.value);
+                          return (
+                            <section className="weekly-meal-slot" key={meal.value}>
+                              <h3>{meal.label}</h3>
+                              {mealDetails.length ? mealDetails.map((detail) => (
+                                <div className="weekly-meal-item" key={detail.mealPlanDetailID}>
+                                  <div>
+                                    <strong>{detail.foodName || `Món #${detail.foodID}`}</strong>
+                                    <span>{formatNumber((detail.calories ?? 0) * detail.quantity)} kcal · {detail.quantity} phần</span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => void removeFood(detail.mealPlanDetailID)}
+                                    disabled={actionLoading}
+                                    aria-label={`Xóa ${detail.foodName || `món #${detail.foodID}`}`}
+                                    title="Xóa món"
+                                  >×</button>
+                                </div>
+                              )) : (
+                                <p className="weekly-empty-meal">Chưa có món</p>
+                              )}
+                            </section>
+                          );
+                        })}
+                        {details.some((detail) => !normalizeMealType(detail.mealType)) && (
+                          <section className="weekly-meal-slot">
+                            <h3>Khác</h3>
+                            {details.filter((detail) => !normalizeMealType(detail.mealType)).map((detail) => (
+                              <div className="weekly-meal-item" key={detail.mealPlanDetailID}>
+                                <div>
+                                  <strong>{detail.foodName || `Món #${detail.foodID}`}</strong>
+                                  <span>{formatNumber((detail.calories ?? 0) * detail.quantity)} kcal · {detail.quantity} phần</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => void removeFood(detail.mealPlanDetailID)}
+                                  disabled={actionLoading}
+                                  aria-label={`Xóa ${detail.foodName || `món #${detail.foodID}`}`}
+                                  title="Xóa món"
+                                >×</button>
+                              </div>
+                            ))}
+                          </section>
+                        )}
+                        <p className="weekly-day-total">{formatNumber(plan?.totalCalories ?? 0)} kcal</p>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            <p className="weekly-plan-hint">
+              Đang chọn: <strong>{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(dateFromKey(selectedDate))}</strong>.
+              Thêm món gợi ý bên dưới để lưu vào ngày này.
+            </p>
+          </section>
+        </div>
+
+        <section className="weekly-recommendations" aria-labelledby="weekly-recommendations-title">
+          <div className="weekly-recommendations-heading">
+            <div>
+              <h2 id="weekly-recommendations-title">Món ăn gợi ý</h2>
+              <p>Dữ liệu được tải từ danh sách gợi ý của máy chủ.</p>
+            </div>
+            <label className="weekly-meal-selector">
+              Thêm vào
+              <select value={mealType} onChange={(event) => setMealType(event.target.value as MealPlanItemPayload['mealType'])}>
+                {MEALS.map((meal) => <option value={meal.value} key={meal.value}>{meal.label}</option>)}
+              </select>
+            </label>
+          </div>
+
+          {foodError ? (
+            <div className="weekly-plan-state is-error" role="alert">
+              <p>{foodError}</p>
+              <button type="button" onClick={() => window.location.reload()}>Thử tải lại</button>
+            </div>
+          ) : loadingFoods ? (
+            <div className="weekly-plan-state" role="status">Đang tải món gợi ý từ máy chủ…</div>
+          ) : foods.length === 0 ? (
+            <div className="weekly-plan-state">Máy chủ hiện chưa có món ăn gợi ý.</div>
+          ) : (
+            <div className="weekly-food-grid">
+              {foods.map((food) => (
+                <article className="weekly-food-card" key={food.foodID}>
+                  {food.image ? (
+                    <img className="weekly-food-image" src={food.image} alt={food.foodName} />
+                  ) : (
+                    <div className="weekly-food-image weekly-food-image-empty" aria-hidden="true">
+                      <svg viewBox="0 0 48 48" fill="none">
+                        <path d="M8 25h32a16 16 0 0 1-32 0Z" />
+                        <path d="M13 18c2-4 5 3 7-1s5-4 7 0 5 2 8-1" />
+                        <path d="M24 13V8m-5 7-3-4m13 4 3-4" />
+                      </svg>
+                    </div>
+                  )}
+                  <div className="weekly-food-card-content">
+                    <span className="weekly-food-category">{food.categoryName}</span>
+                    <h3>{food.foodName}</h3>
+                    <p>{formatNumber(food.calories)} kcal · P {formatNumber(food.protein)}g · C {formatNumber(food.carb)}g · F {formatNumber(food.fat)}g</p>
+                    {food.cookingTime != null && <span className="weekly-food-time">{food.cookingTime} phút</span>}
+                    <button type="button" onClick={() => void addFoodToSelectedPlan(food)} disabled={actionLoading}>
+                      {actionLoading ? 'Đang lưu…' : '+ Thêm vào thực đơn'}
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+    </UserLayout>
+  );
+}

@@ -1,7 +1,20 @@
 import apiClient from './apiClient';
+import type {
+  CreateMealPlanPayload,
+  MealPlanItemPayload,
+  MealPlanResultDto,
+} from '@/types/mealPlan';
 
 export const mealPlanApi = {
-  getAll: () => apiClient.get('/meal-plans'),
-  getById: (id: string) => apiClient.get(`/meal-plans/${id}`),
-  create: (payload: unknown) => apiClient.post('/meal-plans', payload),
+  getById: (id: number) => apiClient.get<MealPlanResultDto>(`/meal-plans/${id}`),
+  getByWeek: (userId: number, weekStart: string) =>
+    apiClient.get<MealPlanResultDto>(`/meal-plans/user/${userId}/week`, {
+      params: { weekStart },
+    }),
+  createForUser: (userId: number, payload: CreateMealPlanPayload) =>
+    apiClient.post<MealPlanResultDto>(`/meal-plans/user/${userId}`, payload),
+  addFood: (mealPlanId: number, payload: MealPlanItemPayload) =>
+    apiClient.post<MealPlanResultDto>(`/meal-plans/${mealPlanId}/items`, payload),
+  removeFood: (mealPlanDetailId: number) =>
+    apiClient.delete<MealPlanResultDto>(`/meal-plans/items/${mealPlanDetailId}`),
 };

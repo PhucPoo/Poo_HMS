@@ -15,7 +15,7 @@ export const Header: React.FC = () => {
 
   const navItems = [
     { label: 'Trang chủ', path: '/' },
-    { label: 'Thực đơn', path: '/foods' },
+    { label: 'Thực đơn', path: '/meal-plans' },
     { label: 'Dinh dưỡng', path: '/nutrition' },
     { label: 'Tiến độ', path: '/progress' },
     { label: 'Cộng đồng', path: '/community' },
