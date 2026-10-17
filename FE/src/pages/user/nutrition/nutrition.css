@@ -1,0 +1,473 @@
+.nutrition-page {
+  width: min(100% - 3rem, 1080px);
+  margin: 0 auto;
+  padding: 1.5rem 0 2rem;
+  color: #24382c;
+}
+
+.nutrition-breadcrumb {
+  margin-bottom: 1rem;
+  color: #9aa79e;
+  font-size: 0.75rem;
+}
+
+.nutrition-heading,
+.nutrition-heading-actions,
+.nutrition-card-heading,
+.nutrition-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nutrition-heading {
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.nutrition-heading h1 {
+  font-size: 1.6rem;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.nutrition-heading p,
+.nutrition-section-heading p {
+  margin-top: 0.2rem;
+  color: #819087;
+  font-size: 0.8rem;
+}
+
+.nutrition-heading-actions {
+  gap: 0.55rem;
+}
+
+.nutrition-date,
+.nutrition-primary-action {
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid #e4ece5;
+  border-radius: 0.65rem;
+  background: #fff;
+  color: #2f6845;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.nutrition-date {
+  padding: 0 0.7rem;
+}
+
+.nutrition-date input {
+  width: 8.4rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.nutrition-primary-action {
+  padding: 0 0.85rem;
+  border-color: #287b49;
+  background: #287b49;
+  color: white;
+  transition: background 0.2s ease;
+}
+
+.nutrition-primary-action:hover {
+  background: #20683c;
+}
+
+.nutrition-main-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.78fr) minmax(0, 1.45fr);
+  gap: 1rem;
+}
+
+.nutrition-card {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #edf1ed;
+  border-radius: 1.15rem;
+  background: #fff;
+  box-shadow: 0 8px 26px rgba(34, 64, 42, 0.045);
+}
+
+.nutrition-card-heading {
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.nutrition-card-heading h2,
+.nutrition-section-heading h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.nutrition-flame {
+  color: #287b49;
+  font-size: 1.3rem;
+}
+
+.nutrition-calorie-count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
+}
+
+.nutrition-calorie-count strong {
+  color: #286e42;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.nutrition-calorie-count span,
+.nutrition-meal-calories {
+  color: #78887e;
+  font-size: 0.75rem;
+}
+
+.nutrition-progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+  color: #75867a;
+  font-size: 0.7rem;
+}
+
+.nutrition-progress-label strong {
+  color: #287b49;
+}
+
+.nutrition-progress-track {
+  height: 0.42rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #edf2ee;
+}
+
+.nutrition-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #2e8050;
+  transition: width 0.25s ease;
+}
+
+.nutrition-calorie-caption {
+  margin-top: 0.45rem;
+  color: #92a097;
+  font-size: 0.65rem;
+}
+
+.nutrition-macro-rings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #eef2ef;
+}
+
+.nutrition-macro {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 0.2rem;
+  text-align: center;
+}
+
+.nutrition-macro-ring {
+  width: 3.65rem;
+  height: 3.65rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  position: relative;
+}
+
+.nutrition-macro-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0.25rem;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.nutrition-macro-ring span {
+  z-index: 1;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.nutrition-macro strong {
+  font-size: 0.68rem;
+}
+
+.nutrition-macro small {
+  color: #97a49b;
+  font-size: 0.62rem;
+}
+
+.nutrition-date-caption {
+  color: #84938a;
+  font-size: 0.68rem;
+  text-align: right;
+}
+
+.nutrition-meal-list {
+  display: grid;
+  gap: 0.65rem;
+  list-style: none;
+}
+
+.nutrition-meal-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.75rem 0.8rem;
+  border-radius: 0.75rem;
+  background: #f7faf7;
+}
+
+.nutrition-meal-item > div {
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.nutrition-meal-type,
+.nutrition-food-category {
+  color: #287b49;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.nutrition-meal-item strong {
+  overflow: hidden;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nutrition-meal-item small {
+  color: #84938a;
+  font-size: 0.65rem;
+}
+
+.nutrition-meal-calories {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.nutrition-empty-meals {
+  min-height: 10rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.8rem;
+  color: #7d8d82;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.nutrition-empty-meals a,
+.nutrition-section-heading > a,
+.nutrition-food-content > a {
+  color: #287b49;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.nutrition-recommendations {
+  margin-top: 1.6rem;
+}
+
+.nutrition-section-heading {
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.nutrition-section-heading h2 {
+  font-size: 1.05rem;
+}
+
+.nutrition-food-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.nutrition-food-card {
+  min-width: 0;
+  min-height: 9.3rem;
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #edf1ed;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(34, 64, 42, 0.04);
+}
+
+.nutrition-food-image {
+  width: 100%;
+  height: 100%;
+  min-height: 9.3rem;
+  object-fit: cover;
+}
+
+.nutrition-food-image-empty {
+  display: grid;
+  place-items: center;
+  background: #edf5eb;
+  color: #568163;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.nutrition-food-content {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  padding: 0.8rem;
+}
+
+.nutrition-food-content h3 {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.nutrition-food-content > p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 0.3rem;
+  color: #84938a;
+  font-size: 0.66rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.nutrition-food-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  margin: 0.55rem 0;
+  color: #74837a;
+  font-size: 0.62rem;
+}
+
+.nutrition-food-meta strong {
+  color: #293e30;
+}
+
+.nutrition-food-content > a {
+  margin-top: auto;
+}
+
+.nutrition-disclaimer {
+  margin-top: 1rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #e2eddf;
+  border-radius: 0.7rem;
+  background: #f0f7ed;
+  color: #819087;
+  font-size: 0.67rem;
+}
+
+.nutrition-state {
+  padding: 1rem 0.25rem;
+  color: #819087;
+  font-size: 0.78rem;
+}
+
+.nutrition-no-plan {
+  min-height: 9rem;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+}
+
+.nutrition-no-plan p {
+  color: #a63c2d;
+  font-size: 0.75rem;
+}
+
+.nutrition-alert,
+.nutrition-inline-error {
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.7rem;
+  background: #fff3f0;
+  color: #a63c2d;
+  font-size: 0.78rem;
+}
+
+.nutrition-alert {
+  margin-bottom: 1rem;
+}
+
+.nutrition-inline-error {
+  margin-top: 0.65rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 760px) {
+  .nutrition-page {
+    width: min(100% - 2rem, 580px);
+    padding-top: 1rem;
+  }
+
+  .nutrition-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nutrition-food-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .nutrition-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .nutrition-heading-actions {
+    width: 100%;
+  }
+
+  .nutrition-date {
+    flex: 1;
+  }
+
+  .nutrition-date input {
+    width: 100%;
+  }
+
+  .nutrition-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .nutrition-food-card {
+    grid-template-columns: 31% minmax(0, 1fr);
+  }
+}

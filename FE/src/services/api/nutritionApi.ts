@@ -1,6 +1,19 @@
 import apiClient from './apiClient';
 
+export interface NutritionNeedsDto {
+  calories: number;
+  proteinGrams: number;
+  carbGrams: number;
+  fatGrams: number;
+}
+
+export interface NutritionResultDto {
+  success: boolean;
+  message: string;
+  dailyNeeds: NutritionNeedsDto | null;
+}
+
 export const nutritionApi = {
-  getSummary: () => apiClient.get('/nutrition/summary'),
-  getByDate: (date: string) => apiClient.get(`/nutrition/date/${date}`),
+  getDailyNeeds: (userId: number) =>
+    apiClient.get<NutritionResultDto>(`/nutrition/daily-needs/${userId}`),
 };

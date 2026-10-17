@@ -99,7 +99,7 @@ export const LoginPage: React.FC = () => {
             Number(healthProfile?.weight) > 0;
 
           setHealthProfileComplete(profileComplete);
-          navigate(profileComplete ? '/' : ROUTES.health, { replace: true });
+          navigate(profileComplete ? '/dashboard' : ROUTES.health, { replace: true });
         } catch (healthError) {
           const status =
             typeof healthError === 'object' &&

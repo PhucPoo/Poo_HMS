@@ -10,6 +10,7 @@ export const ROUTES = {
   dashboard: '/dashboard',
   profile: '/profile',
   health: '/health',
+  nutrition: '/nutrition',
   foods: '/foods',
   mealPlans: '/meal-plans',
   workouts: '/workouts',

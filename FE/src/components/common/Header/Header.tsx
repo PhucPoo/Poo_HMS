@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { ROUTES } from '@/constants/routes';
 import defaultAvatar from '../../../assets/images/avatar_basic.png';
 import './Header.css';
 
@@ -14,7 +15,7 @@ export const Header: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
 
   const navItems = [
-    { label: 'Trang chủ', path: '/' },
+    { label: 'Trang chủ', path: ROUTES.dashboard },
     { label: 'Thực đơn', path: '/meal-plans' },
     { label: 'Dinh dưỡng', path: '/nutrition' },
     { label: 'Tiến độ', path: '/progress' },
@@ -22,7 +23,7 @@ export const Header: React.FC = () => {
   ];
 
   const isHomeActive =
-    location.pathname === '/' || location.pathname === '/dashboard';
+    location.pathname === ROUTES.home || location.pathname === ROUTES.dashboard;
 
   return (
     <header className="site-header">
@@ -30,7 +31,7 @@ export const Header: React.FC = () => {
 
         {/* Logo */}
         <Link
-          to="/"
+          to={ROUTES.dashboard}
           className="header-logo"
           aria-label="Ăn Khỏe Trang Chủ"
         >
@@ -57,7 +58,7 @@ export const Header: React.FC = () => {
         <nav className="header-nav" aria-label="Main Navigation">
           {navItems.map((item) => {
             const isActive =
-              item.path === '/'
+              item.path === ROUTES.dashboard
                 ? isHomeActive
                 : location.pathname.startsWith(item.path);
 
@@ -172,6 +173,7 @@ export const Header: React.FC = () => {
                     onClick={() => {
                       setIsProfileMenuOpen(false);
                       logout();
+                      navigate('/login', { replace: true });
                     }}
                   >
                     <span className="dropdown-icon">🚪</span>

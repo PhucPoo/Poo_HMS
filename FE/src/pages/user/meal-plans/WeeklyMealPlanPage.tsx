@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
+import { useSearchParams } from 'react-router-dom';
 import UserLayout from '@/layouts/UserLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { foodApi } from '@/services/api/foodApi';
@@ -29,6 +30,12 @@ function toDateKey(date: Date) {
 function dateFromKey(value: string) {
   const [year, month, day] = value.split('-').map(Number);
   return new Date(year, month - 1, day);
+}
+
+function getInitialSelectedDate(value: string | null) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date();
+  const date = dateFromKey(value);
+  return toDateKey(date) === value ? date : new Date();
 }
 
 function getMonday(date: Date) {
@@ -68,9 +75,11 @@ function normalizeMealType(value: string) {
 
 export default function WeeklyMealPlanPage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const userId = Number(user?.id);
-  const [weekStart, setWeekStart] = useState(() => getMonday(new Date()));
-  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
+  const [initialSelectedDate] = useState(() => getInitialSelectedDate(searchParams.get('date')));
+  const [weekStart, setWeekStart] = useState(() => getMonday(initialSelectedDate));
+  const [selectedDate, setSelectedDate] = useState(() => toDateKey(initialSelectedDate));
   const [plans, setPlans] = useState<MealPlanDto[]>([]);
   const [foods, setFoods] = useState<FoodRecommendationDto[]>([]);
   const [mealType, setMealType] = useState<MealPlanItemPayload['mealType']>('Breakfast');

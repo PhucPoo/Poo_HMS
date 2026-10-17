@@ -11,6 +11,7 @@ import MealPlanManagementPage from '@/pages/admin/meal-plans/MealPlanManagementP
 import ProfilePage from '@/pages/user/profile/ProfilePage';
 import HealthProfilePage from '@/pages/user/health/HealthProfilePage';
 import WeeklyMealPlanPage from '@/pages/user/meal-plans/WeeklyMealPlanPage';
+import NutritionPage from '@/pages/user/nutrition/NutritionPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { VerifyEmailWaitingPage } from '@/pages/auth/VerifyEmailWaitingPage';
 
@@ -18,7 +19,7 @@ function AppRoutes() {
   return (
     <Routes>
       {/* Trang Chủ / Dashboard */}
-      <Route path="/" element={<UserDashboardPage />} />
+      <Route path={ROUTES.home} element={<Navigate to={ROUTES.login} replace />} />
       <Route path={ROUTES.dashboard} element={<UserDashboardPage />} />
 
       {/* Admin Dashboard & Management */}
@@ -44,6 +45,7 @@ function AppRoutes() {
         <Route path={ROUTES.profile} element={<ProfilePage />} />
         <Route path={ROUTES.health} element={<HealthProfilePage />} />
         <Route path={ROUTES.mealPlans} element={<WeeklyMealPlanPage />} />
+        <Route path={ROUTES.nutrition} element={<NutritionPage />} />
 
         <Route element={<RoleRoute allowedRoles={['Admin']} />}>
           <Route path="/admin/users-protected" element={<UserManagementPage />} />
