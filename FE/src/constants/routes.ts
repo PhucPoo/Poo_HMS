@@ -15,6 +15,7 @@ export const ROUTES = {
   mealPlans: '/meal-plans',
   workouts: '/workouts',
   notifications: '/notifications',
+  community: '/community',
   admin: {
     dashboard: '/admin',
     users: '/admin/users',

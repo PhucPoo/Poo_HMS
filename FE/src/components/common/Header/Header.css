@@ -390,3 +390,62 @@
 .profile-dropdown-item.logout:hover {
   background: #fff1f1;
 }
+
+.community-layout .site-header {
+  background: linear-gradient(105deg, #14532d, #287a3c);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 16px rgba(20, 83, 45, 0.16);
+}
+
+.community-layout .logo-text {
+  color: #ffffff;
+}
+
+.community-layout .nav-link {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.community-layout .nav-link:hover,
+.community-layout .nav-link.active {
+  color: #ffffff;
+}
+
+.community-layout .nav-link.active::after {
+  background-color: #d9f99d;
+}
+
+.community-layout .notification-btn {
+  border-color: rgba(255, 255, 255, 0.24);
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.community-layout .notification-btn:hover {
+  border-color: rgba(255, 255, 255, 0.55);
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.community-layout .notification-dot {
+  border-color: #287a3c;
+}
+
+.community-layout .user-profile-badge {
+  color: #ffffff;
+}
+
+.community-layout .user-profile-badge:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.community-layout .user-name {
+  color: #ffffff;
+}
+
+.community-layout .user-role {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.community-layout .profile-arrow {
+  stroke: #ffffff;
+}

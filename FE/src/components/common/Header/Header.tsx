@@ -19,7 +19,7 @@ export const Header: React.FC = () => {
     { label: 'Thực đơn', path: '/meal-plans' },
     { label: 'Dinh dưỡng', path: '/nutrition' },
     { label: 'Tiến độ', path: '/progress' },
-    { label: 'Cộng đồng', path: '/community' },
+    { label: 'Cộng đồng', path: ROUTES.community },
   ];
 
   const isHomeActive =
