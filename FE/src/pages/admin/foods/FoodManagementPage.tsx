@@ -4,6 +4,7 @@ import AdminTitleBar from '@/components/admin/AdminTitleBar';
 import { adminApi } from '@/services/api/adminApi';
 import { AdminFoodDto, FoodCategoryDto } from '@/types/admin';
 import '@/pages/admin/admin.css';
+import './food-management.css';
 
 interface FoodFormState {
   foodID?: number;
@@ -15,6 +16,13 @@ interface FoodFormState {
   carb: number;
   fat: number;
   fiber: number;
+  vitaminA: number;
+  vitaminC: number;
+  vitaminD: number;
+  calcium: number;
+  iron: number;
+  zinc: number;
+  magnesium: number;
   image: string;
   cookingTime: number;
   difficulty: string;
@@ -30,11 +38,37 @@ const initialFormState: FoodFormState = {
   carb: 0,
   fat: 0,
   fiber: 0,
+  vitaminA: 0,
+  vitaminC: 0,
+  vitaminD: 0,
+  calcium: 0,
+  iron: 0,
+  zinc: 0,
+  magnesium: 0,
   image: '',
   cookingTime: 20,
   difficulty: 'Dễ',
   isActive: true,
 };
+
+const nutritionFields: {
+  key: 'calories' | 'protein' | 'carb' | 'fat' | 'fiber' | 'vitaminA' | 'vitaminC' | 'vitaminD' | 'calcium' | 'iron' | 'zinc' | 'magnesium';
+  label: string;
+  unit: string;
+}[] = [
+  { key: 'calories', label: 'Calories', unit: 'kcal' },
+  { key: 'protein', label: 'Protein', unit: 'g' },
+  { key: 'carb', label: 'Carbohydrate', unit: 'g' },
+  { key: 'fat', label: 'Chất béo', unit: 'g' },
+  { key: 'fiber', label: 'Chất xơ', unit: 'g' },
+  { key: 'vitaminA', label: 'Vitamin A', unit: 'µg' },
+  { key: 'vitaminC', label: 'Vitamin C', unit: 'mg' },
+  { key: 'vitaminD', label: 'Vitamin D', unit: 'µg' },
+  { key: 'calcium', label: 'Canxi', unit: 'mg' },
+  { key: 'iron', label: 'Sắt', unit: 'mg' },
+  { key: 'zinc', label: 'Kẽm', unit: 'mg' },
+  { key: 'magnesium', label: 'Magie', unit: 'mg' },
+];
 
 export const FoodManagementPage: React.FC = () => {
   const [foods, setFoods] = useState<AdminFoodDto[]>([]);
@@ -138,7 +172,14 @@ export const FoodManagementPage: React.FC = () => {
       protein: food.protein,
       carb: food.carb,
       fat: food.fat,
-      fiber: food.fiber || 0,
+      fiber: food.fiber ?? 0,
+      vitaminA: food.vitaminA ?? 0,
+      vitaminC: food.vitaminC ?? 0,
+      vitaminD: food.vitaminD ?? 0,
+      calcium: food.calcium ?? 0,
+      iron: food.iron ?? 0,
+      zinc: food.zinc ?? 0,
+      magnesium: food.magnesium ?? 0,
       image: food.image || '',
       cookingTime: food.cookingTime || 20,
       difficulty: food.difficulty || 'Dễ',
@@ -532,7 +573,7 @@ export const FoodManagementPage: React.FC = () => {
         {/* Modal: Create / Edit Food */}
         {isFormModalOpen && (
           <div className="admin-modal-overlay" onClick={() => setIsFormModalOpen(false)}>
-            <div className="admin-modal" style={{ maxWidth: 680 }} onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal food-form-modal" onClick={(e) => e.stopPropagation()}>
               <form onSubmit={handleSubmitForm}>
                 <div className="admin-modal-header">
                   <h3 className="admin-modal-title">
@@ -560,7 +601,7 @@ export const FoodManagementPage: React.FC = () => {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="food-form-meta-grid">
                     <div className="admin-form-group">
                       <label className="admin-form-label">Danh mục *</label>
                       <select
@@ -590,68 +631,38 @@ export const FoodManagementPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Nutrition Fields */}
-                  <div>
-                    <h5 style={{ fontSize: '0.85rem', fontWeight: 800, color: '#15803d', marginBottom: '0.5rem' }}>
-                      Giá trị dinh dưỡng (mỗi khẩu phần)
-                    </h5>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.75rem' }}>
-                      <div className="admin-form-group">
-                        <label className="admin-form-label">Calories (kcal)</label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          className="admin-form-input"
-                          value={formData.calories}
-                          onChange={(e) =>
-                            setFormData({ ...formData, calories: parseFloat(e.target.value) || 0 })
-                          }
-                        />
-                      </div>
-
-                      <div className="admin-form-group">
-                        <label className="admin-form-label">Protein (g)</label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          className="admin-form-input"
-                          value={formData.protein}
-                          onChange={(e) =>
-                            setFormData({ ...formData, protein: parseFloat(e.target.value) || 0 })
-                          }
-                        />
-                      </div>
-
-                      <div className="admin-form-group">
-                        <label className="admin-form-label">Carb (g)</label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          className="admin-form-input"
-                          value={formData.carb}
-                          onChange={(e) =>
-                            setFormData({ ...formData, carb: parseFloat(e.target.value) || 0 })
-                          }
-                        />
-                      </div>
-
-                      <div className="admin-form-group">
-                        <label className="admin-form-label">Fat (g)</label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          className="admin-form-input"
-                          value={formData.fat}
-                          onChange={(e) =>
-                            setFormData({ ...formData, fat: parseFloat(e.target.value) || 0 })
-                          }
-                        />
-                      </div>
+                  <section className="food-nutrition-section" aria-labelledby="food-nutrition-heading">
+                    <div className="food-nutrition-heading">
+                      <h5 id="food-nutrition-heading">Giá trị dinh dưỡng</h5>
+                      <span>Trên mỗi khẩu phần</span>
                     </div>
-                  </div>
+                    <div className="food-nutrition-grid">
+                      {nutritionFields.map(({ key, label, unit }) => (
+                        <div className="admin-form-group" key={key}>
+                          <label className="admin-form-label" htmlFor={`food-${key}`}>
+                            {label} <span>({unit})</span>
+                          </label>
+                          <input
+                            id={`food-${key}`}
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            className="admin-form-input"
+                            value={formData[key]}
+                            onChange={(event) =>
+                              setFormData({
+                                ...formData,
+                                [key]: parseFloat(event.target.value) || 0,
+                              })
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </section>
 
                   {/* Cooking & Difficulty */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="food-form-meta-grid">
                     <div className="admin-form-group">
                       <label className="admin-form-label">Thời gian nấu (phút)</label>
                       <input
