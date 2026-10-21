@@ -1,5 +1,6 @@
 using Poo_HMS.Application.Nutrition.DTOs;
 using Poo_HMS.Application.Nutrition.Interfaces;
+using Poo_HMS.Domain.Entities;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
 
 namespace Poo_HMS.Application.Nutrition.Services;
@@ -27,7 +28,15 @@ public class NutritionService : INutritionService
             Calories = f.Calories,
             Protein = f.Protein,
             Carb = f.Carb,
-            Fat = f.Fat
+            Fat = f.Fat,
+            Fiber = f.Fiber,
+            VitaminA = f.VitaminA,
+            VitaminC = f.VitaminC,
+            VitaminD = f.VitaminD,
+            Calcium = f.Calcium,
+            Iron = f.Iron,
+            Zinc = f.Zinc,
+            Magnesium = f.Magnesium
         };
 
         return new NutritionResultDto { Success = true, Message = "Food nutrition retrieved.", Food = dto };
@@ -65,23 +74,28 @@ public class NutritionService : INutritionService
             FatGrams = Math.Max(0m, (needsResult.DailyNeeds?.FatGrams ?? 0m) - consumed.Fat)
         };
 
-        var consumedDto = new FoodNutritionDto { FoodID = 0, FoodName = "Consumed total", Calories = consumed.Calories, Protein = consumed.Protein, Carb = consumed.Carb, Fat = consumed.Fat };
-
-        return new NutritionResultDto { Success = true, Message = "Daily summary.", DailyNeeds = needsResult.DailyNeeds, ConsumedTotals = consumedDto, Remaining = remaining };
+        return new NutritionResultDto
+        {
+            Success = true,
+            Message = "Daily summary.",
+            DailyNeeds = needsResult.DailyNeeds,
+            ConsumedTotals = consumed,
+            Remaining = remaining
+        };
     }
 
     public async Task<NutritionResultDto> CalculateMealNutritionAsync(IEnumerable<ConsumptionItemDto> items, CancellationToken cancellationToken = default)
     {
         var consumed = await CalculateConsumedTotalsAsync(items, cancellationToken);
-        var dto = new FoodNutritionDto { FoodID = 0, FoodName = "Meal totals", Calories = consumed.Calories, Protein = consumed.Protein, Carb = consumed.Carb, Fat = consumed.Fat };
-        return new NutritionResultDto { Success = true, Message = "Meal nutrition calculated.", Food = dto };
+        consumed.FoodName = "Meal totals";
+        return new NutritionResultDto { Success = true, Message = "Meal nutrition calculated.", Food = consumed };
     }
 
-    private async Task<(decimal Calories, decimal Protein, decimal Carb, decimal Fat)> CalculateConsumedTotalsAsync(IEnumerable<ConsumptionItemDto> items, CancellationToken cancellationToken)
+    private async Task<FoodNutritionDto> CalculateConsumedTotalsAsync(IEnumerable<ConsumptionItemDto> items, CancellationToken cancellationToken)
     {
-        decimal cal = 0m, p = 0m, c = 0m, f = 0m;
+        var totals = new FoodNutritionDto { FoodID = 0, FoodName = "Consumed total" };
         var ids = items.Select(i => i.FoodID).Distinct().ToList();
-        var foods = new Dictionary<int, dynamic?>();
+        var foods = new Dictionary<int, Food?>();
         foreach (var id in ids)
         {
             var food = await _foodRepository.GetByIdAsync(id, cancellationToken);
@@ -92,13 +106,33 @@ public class NutritionService : INutritionService
         {
             if (!foods.TryGetValue(it.FoodID, out var food) || food == null) continue;
             var qty = it.Quantity <= 0 ? 1m : it.Quantity;
-            cal += (food.Calories ?? 0m) * qty;
-            p += (food.Protein ?? 0m) * qty;
-            c += (food.Carb ?? 0m) * qty;
-            f += (food.Fat ?? 0m) * qty;
+            totals.Calories += food.Calories * qty;
+            totals.Protein += food.Protein * qty;
+            totals.Carb += food.Carb * qty;
+            totals.Fat += food.Fat * qty;
+            totals.Fiber = (totals.Fiber ?? 0m) + (food.Fiber ?? 0m) * qty;
+            totals.VitaminA = (totals.VitaminA ?? 0m) + (food.VitaminA ?? 0m) * qty;
+            totals.VitaminC = (totals.VitaminC ?? 0m) + (food.VitaminC ?? 0m) * qty;
+            totals.VitaminD = (totals.VitaminD ?? 0m) + (food.VitaminD ?? 0m) * qty;
+            totals.Calcium = (totals.Calcium ?? 0m) + (food.Calcium ?? 0m) * qty;
+            totals.Iron = (totals.Iron ?? 0m) + (food.Iron ?? 0m) * qty;
+            totals.Zinc = (totals.Zinc ?? 0m) + (food.Zinc ?? 0m) * qty;
+            totals.Magnesium = (totals.Magnesium ?? 0m) + (food.Magnesium ?? 0m) * qty;
         }
 
-        return (Math.Round(cal, 1), Math.Round(p, 1), Math.Round(c, 1), Math.Round(f, 1));
+        totals.Calories = Math.Round(totals.Calories, 1);
+        totals.Protein = Math.Round(totals.Protein, 1);
+        totals.Carb = Math.Round(totals.Carb, 1);
+        totals.Fat = Math.Round(totals.Fat, 1);
+        totals.Fiber = Math.Round(totals.Fiber ?? 0m, 1);
+        totals.VitaminA = Math.Round(totals.VitaminA ?? 0m, 1);
+        totals.VitaminC = Math.Round(totals.VitaminC ?? 0m, 1);
+        totals.VitaminD = Math.Round(totals.VitaminD ?? 0m, 1);
+        totals.Calcium = Math.Round(totals.Calcium ?? 0m, 1);
+        totals.Iron = Math.Round(totals.Iron ?? 0m, 1);
+        totals.Zinc = Math.Round(totals.Zinc ?? 0m, 1);
+        totals.Magnesium = Math.Round(totals.Magnesium ?? 0m, 1);
+        return totals;
     }
 
     private static NutritionResultDto Fail(string message) => new() { Success = false, Message = message };
