@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Poo_HMS.Application.Exercises.DTOs;
 using Poo_HMS.Application.Exercises.Interfaces;
 
@@ -34,6 +35,7 @@ public class ExerciseController : ControllerBase
         => Ok(await _exerciseService.SuggestByBmiAsync(bmi, goal, fitnessLevel, cancellationToken));
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create([FromBody] ExerciseCreateDto dto, CancellationToken cancellationToken)
     {
         var result = await _exerciseService.CreateAsync(dto, cancellationToken);
@@ -41,6 +43,7 @@ public class ExerciseController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(int id, [FromBody] ExerciseUpdateDto dto, CancellationToken cancellationToken)
     {
         dto.Id = id;
@@ -48,6 +51,7 @@ public class ExerciseController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
         => HandleResult(await _exerciseService.DeleteAsync(id, cancellationToken));
 

@@ -149,6 +149,25 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
             <li>
               <Link
+                to="/admin/exercises"
+                className={`admin-nav-item ${location.pathname === '/admin/exercises' ? 'active' : ''}`}
+                onClick={onClose}
+              >
+                <div className="admin-nav-item-left">
+                  <span className="admin-nav-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M6.5 6.5h11v11h-11z" />
+                      <path d="M4 9V5h4m8 0h4v4m0 6v4h-4m-8 0H4v-4" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                  </span>
+                  <span>Bài tập</span>
+                </div>
+              </Link>
+            </li>
+
+            <li>
+              <Link
                 to="/admin/meal-plans"
                 className={`admin-nav-item ${location.pathname === '/admin/meal-plans' ? 'active' : ''}`}
                 onClick={onClose}

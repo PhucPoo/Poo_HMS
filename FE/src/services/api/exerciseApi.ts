@@ -1,8 +1,11 @@
 import apiClient from './apiClient';
-import type { ExerciseDto } from '@/types/exercise';
+import type { ExerciseDto, ExercisePayload } from '@/types/exercise';
 
 export const exerciseApi = {
   getAll: () => apiClient.get<ExerciseDto[]>('/exercises'),
   getById: (id: number) => apiClient.get<ExerciseDto>(`/exercises/${id}`),
-  create: (payload: unknown) => apiClient.post('/exercises', payload),
+  create: (payload: ExercisePayload) => apiClient.post<ExerciseDto>('/exercises', payload),
+  update: (id: number, payload: ExercisePayload) =>
+    apiClient.put<ExerciseDto>(`/exercises/${id}`, payload),
+  delete: (id: number) => apiClient.delete<void>(`/exercises/${id}`),
 };

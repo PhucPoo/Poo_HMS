@@ -20,6 +20,7 @@ export const ROUTES = {
     dashboard: '/admin',
     users: '/admin/users',
     foods: '/admin/foods',
+    exercises: '/admin/exercises',
     mealPlans: '/admin/meal-plans',
     reports: '/admin/reports',
   },
