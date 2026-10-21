@@ -20,7 +20,6 @@ export const API_ENDPOINTS = {
   exercises: '/exercises',
   workouts: '/workouts',
   mealPlans: '/meal-plans',
-  progress: '/progress',
   recommendations: '/recommendations',
   notifications: '/notifications',
   admin: '/admin',

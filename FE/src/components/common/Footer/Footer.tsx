@@ -59,8 +59,8 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/progress" className="footer-link">
-                  Theo dõi tiến độ
+                <Link to="/workouts" className="footer-link">
+                  Bài tập
                 </Link>
               </li>
             </ul>

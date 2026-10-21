@@ -12,6 +12,7 @@ import ProfilePage from '@/pages/user/profile/ProfilePage';
 import HealthProfilePage from '@/pages/user/health/HealthProfilePage';
 import WeeklyMealPlanPage from '@/pages/user/meal-plans/WeeklyMealPlanPage';
 import NutritionPage from '@/pages/user/nutrition/NutritionPage';
+import WorkoutPage from '@/pages/user/workouts/WorkoutPage';
 import CommunityPage from '@/pages/user/community/CommunityPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { VerifyEmailWaitingPage } from '@/pages/auth/VerifyEmailWaitingPage';
@@ -47,6 +48,7 @@ function AppRoutes() {
         <Route path={ROUTES.health} element={<HealthProfilePage />} />
         <Route path={ROUTES.mealPlans} element={<WeeklyMealPlanPage />} />
         <Route path={ROUTES.nutrition} element={<NutritionPage />} />
+        <Route path={ROUTES.workouts} element={<WorkoutPage />} />
         <Route path={ROUTES.community} element={<CommunityPage />} />
 
         <Route element={<RoleRoute allowedRoles={['Admin']} />}>

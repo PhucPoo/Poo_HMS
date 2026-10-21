@@ -18,7 +18,7 @@ export const Header: React.FC = () => {
     { label: 'Trang chủ', path: ROUTES.dashboard },
     { label: 'Thực đơn', path: '/meal-plans' },
     { label: 'Dinh dưỡng', path: '/nutrition' },
-    { label: 'Tiến độ', path: '/progress' },
+    { label: 'Bài tập', path: ROUTES.workouts },
     { label: 'Cộng đồng', path: ROUTES.community },
   ];
 

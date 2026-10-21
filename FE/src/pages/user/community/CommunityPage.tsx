@@ -122,11 +122,13 @@ function getArticleImageUrl(article: NewsArticle): string | null {
 function isHealthyFoodArticle(article: NewsArticle): boolean {
   const title = article.title.toLocaleLowerCase('vi');
   const matchesHealthyFoodTopic =
-    /dinh dưỡng|thực phẩm|món ăn|ăn uống|bữa ăn|ăn sáng|rau|củ|quả|trái cây|cá|thịt|trứng|sữa|đậu|hạt|lạc|vitamin|protein|chất xơ|đường huyết|tim mạch|gan|lợi ích|tốt cho|chế độ ăn|calo|muối|thức uống/.test(
+    /dinh dưỡng|thực phẩm|món ăn|ăn uống|bữa ăn|ăn sáng|trái cây|vitamin|protein|chất xơ|đường huyết|tim mạch|lợi ích|tốt cho|chế độ ăn|calo|muối|thức uống|(?:^|[^\p{L}\p{M}])(?:rau|củ|quả|cá|thịt|trứng|sữa|đậu|hạt|lạc|gan)(?=$|[^\p{L}\p{M}])/iu.test(
       title,
     );
   const isFoodSafetyIncident =
-    /ngộ độc|vi phạm an toàn thực phẩm|không rõ nguồn gốc|bị xử phạt/.test(title);
+    /ngộ độc|vi phạm an toàn thực phẩm|không rõ nguồn gốc|bị xử phạt|ra mắt|thương hiệu|sự nghiệp/.test(
+      title,
+    );
 
   return matchesHealthyFoodTopic && !isFoodSafetyIncident;
 }
