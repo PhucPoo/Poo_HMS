@@ -324,6 +324,10 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<string>("Link")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
                     b.Property<string>("MuscleGroup")
                         .IsRequired()
                         .HasMaxLength(50)

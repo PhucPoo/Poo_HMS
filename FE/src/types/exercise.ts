@@ -6,6 +6,7 @@ export interface ExerciseDto {
   difficulty: string | null;
   description: string | null;
   image: string | null;
+  link: string | null;
   isActive: boolean;
 }
 
@@ -16,5 +17,6 @@ export interface ExercisePayload {
   difficulty: string | null;
   description: string | null;
   image: string | null;
+  link: string | null;
   isActive: boolean;
 }

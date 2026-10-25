@@ -39,6 +39,15 @@ namespace Poo_HMS.Application.Exercises.Services
             return exercises.Select(MapToDto).ToList();
         }
 
+        public async Task<IEnumerable<ExerciseDto>> GetAllForAdminAsync(CancellationToken cancellationToken = default)
+        {
+            var exercises = await _exerciseRepository.GetAllAsync(cancellationToken);
+            return exercises
+                .OrderBy(exercise => exercise.ExerciseName)
+                .Select(MapToDto)
+                .ToList();
+        }
+
         public async Task<ExerciseDto> CreateAsync(ExerciseCreateDto dto, CancellationToken cancellationToken = default)
         {
             var entity = new Exercise
@@ -49,6 +58,7 @@ namespace Poo_HMS.Application.Exercises.Services
                 Description = dto.Description,
                 CaloriesPerMinute = dto.CaloriesPerMinute,
                 Image = dto.Image,
+                Link = dto.Link,
                 IsActive = dto.IsActive
             };
 
@@ -69,6 +79,7 @@ namespace Poo_HMS.Application.Exercises.Services
             existing.Description = dto.Description;
             existing.CaloriesPerMinute = dto.CaloriesPerMinute;
             existing.Image = dto.Image;
+            existing.Link = dto.Link;
             existing.IsActive = dto.IsActive;
 
             _exerciseRepository.Update(existing);
@@ -123,6 +134,7 @@ namespace Poo_HMS.Application.Exercises.Services
                 Difficulty = e.Difficulty,
                 Description = e.Description,
                 Image = e.Image,
+                Link = e.Link,
                 IsActive = e.IsActive
             };
         }

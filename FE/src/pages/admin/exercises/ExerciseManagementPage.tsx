@@ -14,12 +14,22 @@ const emptyForm: ExercisePayload = {
   difficulty: '',
   description: '',
   image: '',
+  link: '',
   isActive: true,
 };
 
 function getErrorMessage(error: unknown, fallback: string) {
   if (isAxiosError<{ message?: string }>(error)) {
-    return error.response?.data?.message || error.message || fallback;
+    const responseMessage = error.response?.data?.message;
+    if (responseMessage) return responseMessage;
+
+    if (error.response?.status === 500) {
+      return `${fallback} Máy chủ gặp lỗi nội bộ. Nếu lỗi xảy ra khi lưu bài tập có link, hãy cập nhật database bằng migration AddExerciseLink rồi khởi động lại API.`;
+    }
+
+    return error.response?.status
+      ? `${fallback} (HTTP ${error.response.status})`
+      : error.message || fallback;
   }
   return error instanceof Error ? error.message : fallback;
 }
@@ -85,6 +95,7 @@ export default function ExerciseManagementPage() {
       difficulty: exercise.difficulty ?? '',
       description: exercise.description ?? '',
       image: exercise.image ?? '',
+      link: exercise.link ?? '',
       isActive: exercise.isActive,
     });
     setFormError(null);
@@ -103,6 +114,7 @@ export default function ExerciseManagementPage() {
       difficulty: form.difficulty?.trim() || null,
       description: form.description?.trim() || null,
       image: form.image?.trim() || null,
+      link: form.link?.trim() || null,
     };
 
     try {
@@ -132,6 +144,7 @@ export default function ExerciseManagementPage() {
       difficulty: exercise.difficulty,
       description: exercise.description,
       image: exercise.image,
+      link: exercise.link,
       isActive: !exercise.isActive,
     };
     try {
@@ -242,6 +255,7 @@ export default function ExerciseManagementPage() {
                     <th>Nhóm cơ</th>
                     <th>Độ khó</th>
                     <th>Kcal / phút</th>
+                    <th>Link bài tập</th>
                     <th>Trạng thái</th>
                     <th className="exercise-actions-heading">Thao tác</th>
                   </tr>
@@ -259,6 +273,18 @@ export default function ExerciseManagementPage() {
                       <td>{exercise.muscleGroup}</td>
                       <td>{exercise.difficulty || '—'}</td>
                       <td>{exercise.caloriesPerMinute}</td>
+                      <td>
+                        {exercise.link ? (
+                          <a
+                            className="exercise-link"
+                            href={exercise.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Xem link
+                          </a>
+                        ) : '—'}
+                      </td>
                       <td>
                         <span className={`exercise-status ${exercise.isActive ? 'is-active' : 'is-inactive'}`}>
                           {exercise.isActive ? 'Đang hoạt động' : 'Đang tạm ẩn'}
@@ -327,7 +353,9 @@ export default function ExerciseManagementPage() {
             </div>
             <form className="exercise-form" onSubmit={saveExercise}>
               <label>
-                Tên bài tập <span aria-hidden="true">*</span>
+                <span className="exercise-field-label">
+                  Tên bài tập <span className="exercise-required-marker" aria-hidden="true">*</span>
+                </span>
                 <input
                   required
                   maxLength={150}
@@ -337,7 +365,9 @@ export default function ExerciseManagementPage() {
               </label>
               <div className="exercise-form-row">
                 <label>
-                  Nhóm cơ <span aria-hidden="true">*</span>
+                  <span className="exercise-field-label">
+                    Nhóm cơ <span className="exercise-required-marker" aria-hidden="true">*</span>
+                  </span>
                   <input
                     required
                     maxLength={100}
@@ -386,6 +416,15 @@ export default function ExerciseManagementPage() {
                   type="url"
                   value={form.image ?? ''}
                   onChange={(event) => setForm({ ...form, image: event.target.value })}
+                  placeholder="https://..."
+                />
+              </label>
+              <label>
+                Link bài tập
+                <input
+                  type="url"
+                  value={form.link ?? ''}
+                  onChange={(event) => setForm({ ...form, link: event.target.value })}
                   placeholder="https://..."
                 />
               </label>

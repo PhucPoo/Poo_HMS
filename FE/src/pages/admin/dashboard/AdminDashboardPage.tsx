@@ -127,6 +127,35 @@ export const AdminDashboardPage: React.FC = () => {
                 </div>
                 <span>→</span>
               </Link>
+
+              <Link
+                to={ROUTES.admin.exercises}
+                className="admin-nav-item"
+                style={{
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  color: '#1e293b',
+                  padding: '0.85rem 1rem',
+                }}
+              >
+                <div className="admin-nav-item-left">
+                  <span
+                    className="admin-metric-icon-wrap"
+                    style={{ width: 32, height: 32, background: '#f0fdf4', color: '#15803d' }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M6.5 6.5h11v11h-11z" />
+                      <path d="M4 9V5h4m8 0h4v4m0 6v4h-4m-8 0H4v-4" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                  </span>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Quản lý Bài tập</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Thêm, sửa, ẩn và quản lý bài tập</div>
+                  </div>
+                </div>
+                <span>→</span>
+              </Link>
             </div>
           </div>
         </div>

@@ -26,6 +26,11 @@ public class ExerciseController : ControllerBase
     public async Task<IActionResult> GetList([FromQuery] ExerciseFilterDto filter, CancellationToken cancellationToken)
         => Ok(await _exerciseService.GetListAsync(filter, cancellationToken));
 
+    [HttpGet("admin")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAllForAdmin(CancellationToken cancellationToken)
+        => Ok(await _exerciseService.GetAllForAdminAsync(cancellationToken));
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         => HandleResult(await _exerciseService.GetByIdAsync(id, cancellationToken));

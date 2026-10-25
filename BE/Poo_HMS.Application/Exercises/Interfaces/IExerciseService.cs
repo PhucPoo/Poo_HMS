@@ -10,6 +10,7 @@ namespace Poo_HMS.Application.Exercises.Interfaces
     {
         Task<ExerciseDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
         Task<IEnumerable<ExerciseDto>> GetListAsync(ExerciseFilterDto filter, CancellationToken cancellationToken = default);
+        Task<IEnumerable<ExerciseDto>> GetAllForAdminAsync(CancellationToken cancellationToken = default);
         Task<ExerciseDto> CreateAsync(ExerciseCreateDto dto, CancellationToken cancellationToken = default);
         Task<ExerciseDto?> UpdateAsync(ExerciseUpdateDto dto, CancellationToken cancellationToken = default);
         Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);

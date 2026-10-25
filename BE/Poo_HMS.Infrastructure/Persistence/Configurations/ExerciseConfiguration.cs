@@ -32,6 +32,9 @@ public class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
             .HasMaxLength(255)
             .IsUnicode(false);
 
+        builder.Property(e => e.Link)
+            .HasMaxLength(2048);
+
         builder.Property(e => e.IsActive)
             .HasDefaultValue(true);
 

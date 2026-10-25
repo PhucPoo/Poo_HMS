@@ -15,7 +15,7 @@
 }
 
 .exercise-admin-table {
-  min-width: 850px;
+  min-width: 950px;
 }
 
 .exercise-admin-table th,
@@ -198,6 +198,26 @@
 
 .exercise-form label > span {
   color: #dc2626;
+}
+
+.exercise-form .exercise-field-label {
+  color: #334155;
+}
+
+.exercise-form .exercise-required-marker {
+  color: #dc2626;
+  white-space: nowrap;
+}
+
+.exercise-link {
+  color: #15803d;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.exercise-link:hover {
+  color: #166534;
 }
 
 .exercise-form input:not([type='checkbox']),
