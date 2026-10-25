@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
 import { adminApi } from '@/services/api/adminApi';
-import { AdminFoodDto, FoodCategoryDto } from '@/types/admin';
+import { AdminFoodDetailDto, AdminFoodDto, FoodCategoryDto } from '@/types/admin';
 import '@/pages/admin/admin.css';
 import './food-management.css';
 
@@ -90,7 +90,9 @@ export const FoodManagementPage: React.FC = () => {
   const [editingFood, setEditingFood] = useState<AdminFoodDto | null>(null);
   const [formData, setFormData] = useState<FoodFormState>(initialFormState);
   const [deleteConfirmFood, setDeleteConfirmFood] = useState<AdminFoodDto | null>(null);
-  const [detailFood, setDetailFood] = useState<AdminFoodDto | null>(null);
+  const [detailFood, setDetailFood] = useState<AdminFoodDto | AdminFoodDetailDto | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -186,6 +188,32 @@ export const FoodManagementPage: React.FC = () => {
       isActive: food.isActive,
     });
     setIsFormModalOpen(true);
+  };
+
+  const handleViewDetails = async (food: AdminFoodDto) => {
+    setDetailFood(food);
+    setDetailLoading(true);
+    setDetailError(null);
+    try {
+      const response = await adminApi.getFoodById(food.foodID);
+      if (!response.data.success || !response.data.foodDetail) {
+        throw new Error(response.data.message || 'Không tải được chi tiết món ăn.');
+      }
+      setDetailFood(response.data.foodDetail);
+    } catch (err) {
+      console.error('Failed to load food details:', err);
+      const message =
+        typeof err === 'object' && err !== null &&
+        'response' in err && typeof err.response === 'object' && err.response !== null &&
+        'data' in err.response && typeof err.response.data === 'object' &&
+        err.response.data !== null && 'message' in err.response.data &&
+        typeof err.response.data.message === 'string'
+          ? err.response.data.message
+          : err instanceof Error ? err.message : 'Không thể tải toàn bộ dữ liệu món ăn.';
+      setDetailError(message);
+    } finally {
+      setDetailLoading(false);
+    }
   };
 
   // Save Food (Create / Update)
@@ -416,7 +444,6 @@ export const FoodManagementPage: React.FC = () => {
                     <th>Món ăn</th>
                     <th>Danh mục</th>
                     <th>Calories</th>
-                    <th>Macros (P / C / F)</th>
                     <th>Nấu / Độ khó</th>
                     <th>Trạng thái</th>
                     <th>Ngày tạo</th>
@@ -468,11 +495,6 @@ export const FoodManagementPage: React.FC = () => {
                       <td style={{ fontWeight: 700, color: '#15803d' }}>
                         {Math.round(food.calories)} kcal
                       </td>
-                      <td style={{ fontSize: '0.8rem', color: '#475569' }}>
-                        <strong>{Math.round(food.protein)}g</strong> P ·{' '}
-                        <strong>{Math.round(food.carb)}g</strong> C ·{' '}
-                        <strong>{Math.round(food.fat)}g</strong> F
-                      </td>
                       <td style={{ color: '#64748b', fontSize: '0.82rem' }}>
                         {food.cookingTime ? `${food.cookingTime}p` : '—'} · {food.difficulty || 'Dễ'}
                       </td>
@@ -487,7 +509,7 @@ export const FoodManagementPage: React.FC = () => {
                       <td>
                         <div className="admin-actions-cell" style={{ justifyContent: 'flex-end' }}>
                           <button
-                            onClick={() => setDetailFood(food)}
+                            onClick={() => void handleViewDetails(food)}
                             className="admin-action-btn"
                             title="Xem chi tiết"
                           >
@@ -735,7 +757,7 @@ export const FoodManagementPage: React.FC = () => {
         {/* Modal: View Food Detail */}
         {detailFood && (
           <div className="admin-modal-overlay" onClick={() => setDetailFood(null)}>
-            <div className="admin-modal" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
+            <div className="admin-modal food-detail-modal" onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
                 <h3 className="admin-modal-title">Chi tiết món ăn #{detailFood.foodID}</h3>
                 <button className="admin-modal-close-btn" onClick={() => setDetailFood(null)}>
@@ -744,54 +766,87 @@ export const FoodManagementPage: React.FC = () => {
               </div>
 
               <div className="admin-modal-body">
-                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                {detailError && <div className="food-detail-error" role="alert">{detailError}</div>}
+                <div className="food-detail-hero">
                   <img
                     src={detailFood.image || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300&auto=format&fit=crop&q=80'}
                     alt={detailFood.foodName}
-                    style={{ width: 80, height: 80, borderRadius: 10, objectFit: 'cover' }}
+                    className="food-detail-image"
                   />
-                  <div>
-                    <h4 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>{detailFood.foodName}</h4>
-                    <span className="top-food-category" style={{ marginTop: '0.35rem', display: 'inline-block' }}>
-                      {detailFood.categoryName || 'Chung'}
+                  <div className="food-detail-title">
+                    <h4>{detailFood.foodName}</h4>
+                    <span className="top-food-category">{detailFood.categoryName || 'Chung'}</span>
+                    <span className={`admin-badge ${detailFood.isActive ? 'badge-active' : 'badge-inactive'}`}>
+                      {detailFood.isActive ? 'Đang hiển thị' : 'Đang ẩn'}
                     </span>
                   </div>
                 </div>
 
-                {detailFood.description && (
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', lineHeight: 1.5 }}>
-                    {detailFood.description}
-                  </p>
-                )}
+                {detailLoading && <p className="food-detail-loading">Đang tải đầy đủ dữ liệu...</p>}
 
-                <div className="admin-detail-grid">
-                  <div className="admin-detail-field">
-                    <span className="admin-detail-label">Tổng Calories</span>
-                    <span className="admin-detail-value" style={{ color: '#15803d' }}>
-                      {Math.round(detailFood.calories)} kcal
-                    </span>
+                <section className="food-detail-section">
+                  <h4>Mô tả / Hướng dẫn chế biến</h4>
+                  <p>{detailFood.description || 'Chưa có mô tả hoặc hướng dẫn chế biến.'}</p>
+                </section>
+
+                <section className="food-detail-section">
+                  <h4>Thông tin công thức</h4>
+                  <div className="admin-detail-grid">
+                    <div className="admin-detail-field">
+                      <span className="admin-detail-label">Mã món ăn</span>
+                      <span className="admin-detail-value">{detailFood.foodID}</span>
+                    </div>
+                    <div className="admin-detail-field">
+                      <span className="admin-detail-label">Mã danh mục</span>
+                      <span className="admin-detail-value">{detailFood.categoryID}</span>
+                    </div>
+                    <div className="admin-detail-field">
+                      <span className="admin-detail-label">Thời gian nấu</span>
+                      <span className="admin-detail-value">{detailFood.cookingTime != null ? `${detailFood.cookingTime} phút` : 'Chưa cập nhật'}</span>
+                    </div>
+                    <div className="admin-detail-field">
+                      <span className="admin-detail-label">Độ khó</span>
+                      <span className="admin-detail-value">{detailFood.difficulty || 'Chưa cập nhật'}</span>
+                    </div>
+                    <div className="admin-detail-field">
+                      <span className="admin-detail-label">Đánh giá trung bình</span>
+                      <span className="admin-detail-value">
+                        {'averageRating' in detailFood ? `${detailFood.averageRating} / 5` : 'Đang tải...'}
+                      </span>
+                    </div>
+                    <div className="admin-detail-field">
+                      <span className="admin-detail-label">Số lượt đánh giá</span>
+                      <span className="admin-detail-value">
+                        {'reviewCount' in detailFood ? detailFood.reviewCount : 'Đang tải...'}
+                      </span>
+                    </div>
+                    <div className="admin-detail-field">
+                      <span className="admin-detail-label">Ngày tạo</span>
+                      <span className="admin-detail-value">{new Date(detailFood.createdAt).toLocaleString('vi-VN')}</span>
+                    </div>
+                    <div className="admin-detail-field">
+                      <span className="admin-detail-label">Cập nhật lần cuối</span>
+                      <span className="admin-detail-value">
+                        {detailFood.updatedAt ? new Date(detailFood.updatedAt).toLocaleString('vi-VN') : 'Chưa cập nhật'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="admin-detail-field">
-                    <span className="admin-detail-label">Protein</span>
-                    <span className="admin-detail-value">{detailFood.protein} g</span>
+                </section>
+
+                <section className="food-detail-section">
+                  <h4>Thành phần dinh dưỡng trên mỗi khẩu phần</h4>
+                  <div className="food-detail-nutrition">
+                    {nutritionFields.map(({ key, label, unit }) => (
+                      <div className="admin-detail-field" key={key}>
+                        <span className="admin-detail-label">{label}</span>
+                        <span className="admin-detail-value">
+                          {detailFood[key] == null ? 'Chưa cập nhật' : `${detailFood[key]} ${unit}`}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  <div className="admin-detail-field">
-                    <span className="admin-detail-label">Carbohydrate</span>
-                    <span className="admin-detail-value">{detailFood.carb} g</span>
-                  </div>
-                  <div className="admin-detail-field">
-                    <span className="admin-detail-label">Chất béo (Fat)</span>
-                    <span className="admin-detail-value">{detailFood.fat} g</span>
-                  </div>
-                  <div className="admin-detail-field">
-                    <span className="admin-detail-label">Thời gian nấu</span>
-                    <span className="admin-detail-value">{detailFood.cookingTime ? `${detailFood.cookingTime} phút` : '—'}</span>
-                  </div>
-                  <div className="admin-detail-field">
-                    <span className="admin-detail-label">Độ khó</span>
-                    <span className="admin-detail-value">{detailFood.difficulty || 'Dễ'}</span>
-                  </div>
-                </div>
+                </section>
+
               </div>
 
               <div className="admin-modal-footer">

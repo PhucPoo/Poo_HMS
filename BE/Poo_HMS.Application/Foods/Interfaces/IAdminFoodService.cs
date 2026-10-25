@@ -12,6 +12,8 @@ public interface IAdminFoodService
 
     Task<FoodResultDto> GetAllFoodsAsync(CancellationToken cancellationToken = default);
 
+    Task<FoodResultDto> GetFoodDetailAsync(int foodId, CancellationToken cancellationToken = default);
+
     Task<FoodResultDto> SearchFoodsAsync(string keyword, CancellationToken cancellationToken = default);
 
     Task<FoodResultDto> FilterFoodsAsync(FoodFilterDto filter, CancellationToken cancellationToken = default);

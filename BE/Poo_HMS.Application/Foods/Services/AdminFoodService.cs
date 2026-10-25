@@ -204,6 +204,80 @@ public class AdminFoodService : IAdminFoodService
         };
     }
 
+    public async Task<FoodResultDto> GetFoodDetailAsync(int foodId, CancellationToken cancellationToken = default)
+    {
+        var food = await _foodRepository.GetByIdAsync(foodId, cancellationToken);
+        if (food is null)
+        {
+            return Fail("Food was not found.");
+        }
+
+        var category = await _categoryRepository.GetByIdAsync(food.CategoryID, cancellationToken);
+        var foodIngredients = await _foodIngredientRepository.FindAsync(
+            ingredient => ingredient.FoodID == foodId,
+            cancellationToken);
+        var ingredientIds = foodIngredients.Select(ingredient => ingredient.IngredientID).Distinct().ToList();
+        IReadOnlyList<Ingredient> ingredients = ingredientIds.Count == 0
+            ? Array.Empty<Ingredient>()
+            : await _ingredientRepository.FindAsync(
+                ingredient => ingredientIds.Contains(ingredient.IngredientID),
+                cancellationToken);
+        var ingredientNames = ingredients.ToDictionary(
+            ingredient => ingredient.IngredientID,
+            ingredient => ingredient.IngredientName);
+        var reviews = await _reviewRepository.FindAsync(
+            review => review.FoodID == foodId && review.Status == "Visible",
+            cancellationToken);
+
+        var detail = new FoodDetailDto
+        {
+            FoodID = food.FoodID,
+            CategoryID = food.CategoryID,
+            CategoryName = category?.CategoryName ?? "Unknown",
+            FoodName = food.FoodName,
+            Description = food.Description,
+            Calories = food.Calories,
+            Protein = food.Protein,
+            Carb = food.Carb,
+            Fat = food.Fat,
+            Fiber = food.Fiber,
+            VitaminA = food.VitaminA,
+            VitaminC = food.VitaminC,
+            VitaminD = food.VitaminD,
+            Calcium = food.Calcium,
+            Iron = food.Iron,
+            Zinc = food.Zinc,
+            Magnesium = food.Magnesium,
+            Image = food.Image,
+            CookingTime = food.CookingTime,
+            Difficulty = food.Difficulty,
+            IsActive = food.IsActive,
+            CreatedAt = food.CreatedAt,
+            UpdatedAt = food.UpdatedAt,
+            Ingredients = foodIngredients.Select(ingredient => new FoodIngredientDto
+            {
+                FoodIngredientID = ingredient.FoodIngredientID,
+                FoodID = ingredient.FoodID,
+                IngredientID = ingredient.IngredientID,
+                IngredientName = ingredientNames.TryGetValue(ingredient.IngredientID, out var name)
+                    ? name
+                    : "Unknown",
+                Quantity = ingredient.Quantity,
+                Unit = ingredient.Unit
+            }).ToList(),
+            AverageRating = reviews.Count > 0 ? Math.Round((decimal)reviews.Average(review => review.Rating), 1) : 0,
+            ReviewCount = reviews.Count,
+            IsFavorite = false
+        };
+
+        return new FoodResultDto
+        {
+            Success = true,
+            Message = "Food details retrieved successfully.",
+            FoodDetail = detail
+        };
+    }
+
     // function SearchFoodsAsync - Admin: Search all foods by keyword
     public async Task<FoodResultDto> SearchFoodsAsync(string keyword, CancellationToken cancellationToken = default)
     {

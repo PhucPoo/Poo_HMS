@@ -93,6 +93,22 @@ export interface AdminFoodDto {
   updatedAt?: string;
 }
 
+export interface AdminFoodIngredientDto {
+  foodIngredientID: number;
+  foodID: number;
+  ingredientID: number;
+  ingredientName: string;
+  quantity: number;
+  unit?: string;
+}
+
+export interface AdminFoodDetailDto extends AdminFoodDto {
+  ingredients: AdminFoodIngredientDto[];
+  averageRating: number;
+  reviewCount: number;
+  isFavorite: boolean;
+}
+
 export interface FoodCategoryDto {
   categoryID: number;
   categoryName: string;
@@ -105,6 +121,7 @@ export interface AdminFoodResultDto {
   message: string;
   foods?: AdminFoodDto[];
   data?: AdminFoodDto;
+  foodDetail?: AdminFoodDetailDto;
   categories?: FoodCategoryDto[];
   category?: FoodCategoryDto;
 }

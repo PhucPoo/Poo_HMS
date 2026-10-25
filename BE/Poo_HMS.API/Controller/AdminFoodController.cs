@@ -9,12 +9,10 @@ namespace Poo_HMS.API.Controllers;
 public class AdminFoodController : ControllerBase
 {
     private readonly IAdminFoodService _adminFoodService;
-    private readonly IFoodService _foodService;
 
-    public AdminFoodController(IAdminFoodService adminFoodService, IFoodService foodService)
+    public AdminFoodController(IAdminFoodService adminFoodService)
     {
         _adminFoodService = adminFoodService;
-        _foodService = foodService;
     }
 
     private IActionResult HandleResult(FoodResultDto result)
@@ -35,7 +33,7 @@ public class AdminFoodController : ControllerBase
 
     [HttpGet("{foodId:int}")]
     public async Task<IActionResult> GetFoodDetail(int foodId, CancellationToken cancellationToken)
-        => HandleResult(await _foodService.GetFoodDetailAsync(foodId, null, cancellationToken));
+        => HandleResult(await _adminFoodService.GetFoodDetailAsync(foodId, cancellationToken));
 
     [HttpPost]
     public async Task<IActionResult> CreateFood([FromBody] CreateFoodRequestDto request, CancellationToken cancellationToken)

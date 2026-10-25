@@ -72,6 +72,88 @@
   min-height: 76px;
 }
 
+.food-detail-modal {
+  width: min(760px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+}
+
+.food-detail-modal .admin-modal-body {
+  gap: 1rem;
+  overflow-y: auto;
+}
+
+.food-detail-hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.food-detail-image {
+  width: 96px;
+  height: 96px;
+  flex: 0 0 96px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #f1f5f9;
+}
+
+.food-detail-title {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.food-detail-title h4 {
+  margin: 0;
+  color: #111827;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.food-detail-section {
+  padding: 0.9rem;
+  border: 1px solid #e2eee5;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.food-detail-section > h4 {
+  margin: 0 0 0.75rem;
+  color: #166534;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.food-detail-section > p {
+  margin: 0;
+  color: #475569;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.food-detail-nutrition {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.food-detail-loading {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.food-detail-error {
+  padding: 0.75rem;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+
 @media (max-width: 700px) {
   .food-form-modal .admin-modal-body {
     padding: 1rem;
@@ -80,6 +162,10 @@
   .food-nutrition-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.65rem;
+  }
+
+  .food-detail-nutrition {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -106,5 +192,25 @@
 
   .food-nutrition-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .food-detail-modal {
+    max-height: calc(100vh - 1rem);
+    border-radius: 10px;
+  }
+
+  .food-detail-modal .admin-modal-header,
+  .food-detail-modal .admin-modal-footer {
+    padding: 0.9rem 1rem;
+  }
+
+  .food-detail-image {
+    width: 72px;
+    height: 72px;
+    flex-basis: 72px;
+  }
+
+  .food-detail-nutrition {
+    grid-template-columns: 1fr;
   }
 }
