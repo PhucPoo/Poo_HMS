@@ -83,7 +83,7 @@ export const FoodManagementPage: React.FC = () => {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const pageSize = 6;
 
   // Modals
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -594,7 +594,7 @@ export const FoodManagementPage: React.FC = () => {
 
         {/* Modal: Create / Edit Food */}
         {isFormModalOpen && (
-          <div className="admin-modal-overlay" onClick={() => setIsFormModalOpen(false)}>
+          <div className="admin-modal-overlay">
             <div className="admin-modal food-form-modal" onClick={(e) => e.stopPropagation()}>
               <form onSubmit={handleSubmitForm}>
                 <div className="admin-modal-header">
@@ -756,7 +756,7 @@ export const FoodManagementPage: React.FC = () => {
 
         {/* Modal: View Food Detail */}
         {detailFood && (
-          <div className="admin-modal-overlay" onClick={() => setDetailFood(null)}>
+          <div className="admin-modal-overlay">
             <div className="admin-modal food-detail-modal" onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
                 <h3 className="admin-modal-title">Chi tiết món ăn #{detailFood.foodID}</h3>
@@ -860,7 +860,7 @@ export const FoodManagementPage: React.FC = () => {
 
         {/* Modal: Delete Confirm */}
         {deleteConfirmFood && (
-          <div className="admin-modal-overlay" onClick={() => setDeleteConfirmFood(null)}>
+          <div className="admin-modal-overlay">
             <div className="admin-modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
                 <h3 className="admin-modal-title" style={{ color: '#dc2626' }}>Xác nhận xóa món ăn</h3>

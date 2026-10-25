@@ -311,7 +311,7 @@ export const MealPlanManagementPage: React.FC = () => {
 
         {/* Modal: View Meal Plan Detail */}
         {selectedPlan && (
-          <div className="admin-modal-overlay" onClick={() => setSelectedPlan(null)}>
+          <div className="admin-modal-overlay">
             <div className="admin-modal" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
                 <h3 className="admin-modal-title">Chi tiết thực đơn #{selectedPlan.mealPlanID}</h3>
@@ -417,7 +417,7 @@ export const MealPlanManagementPage: React.FC = () => {
 
         {/* Modal: Delete Meal Plan Confirm */}
         {deleteConfirmPlan && (
-          <div className="admin-modal-overlay" onClick={() => setDeleteConfirmPlan(null)}>
+          <div className="admin-modal-overlay">
             <div className="admin-modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
                 <h3 className="admin-modal-title" style={{ color: '#dc2626' }}>Xác nhận xóa thực đơn</h3>

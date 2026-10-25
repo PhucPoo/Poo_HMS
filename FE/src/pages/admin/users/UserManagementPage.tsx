@@ -440,7 +440,7 @@ export const UserManagementPage: React.FC = () => {
 
         {/* Modal: View User Detail */}
         {selectedUser && (
-          <div className="admin-modal-overlay" onClick={() => setSelectedUser(null)}>
+          <div className="admin-modal-overlay">
             <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
                 <h3 className="admin-modal-title">Chi tiết người dùng #{selectedUser.userID}</h3>
@@ -545,7 +545,7 @@ export const UserManagementPage: React.FC = () => {
 
         {/* Modal: Change Role */}
         {roleChangeModalUser && (
-          <div className="admin-modal-overlay" onClick={() => setRoleChangeModalUser(null)}>
+          <div className="admin-modal-overlay">
             <div className="admin-modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
                 <h3 className="admin-modal-title">Thay đổi vai trò</h3>
@@ -594,7 +594,7 @@ export const UserManagementPage: React.FC = () => {
 
         {/* Modal: Delete User Confirm */}
         {deleteConfirmUser && (
-          <div className="admin-modal-overlay" onClick={() => setDeleteConfirmUser(null)}>
+          <div className="admin-modal-overlay">
             <div className="admin-modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
                 <h3 className="admin-modal-title" style={{ color: '#dc2626' }}>Xác nhận xóa tài khoản</h3>
