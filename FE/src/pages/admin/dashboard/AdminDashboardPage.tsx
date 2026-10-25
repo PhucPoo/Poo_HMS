@@ -12,10 +12,6 @@ export const AdminDashboardPage: React.FC = () => {
     alert('Tính năng xuất báo cáo hệ thống (.CSV / .PDF) đang được xử lý!');
   };
 
-  const handleFilterDate = () => {
-    alert('Bộ lọc thời gian: 30 ngày qua');
-  };
-
   return (
     <AdminLayout>
       <div className="admin-page-content">
@@ -24,7 +20,6 @@ export const AdminDashboardPage: React.FC = () => {
           title="Tổng quan hệ thống"
           subtitle="Theo dõi hoạt động và tăng trưởng của nền tảng ĂN KHỎE"
           onExportClick={handleExport}
-          onFilterDateClick={handleFilterDate}
         />
 
         {/* 1. Thẻ thống kê từ API Backend */}

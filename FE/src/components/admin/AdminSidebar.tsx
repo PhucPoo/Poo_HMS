@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/services/api/adminApi';
+import { exerciseApi } from '@/services/api/exerciseApi';
 import defaultAvatar from '@/assets/images/avatar_basic.png';
 
 export interface AdminSidebarProps {
@@ -20,22 +21,36 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const [showUserMenu, setShowUserMenu] = useState(false);
   const navigate = useNavigate();
   const { logout } = useAuth();
-  const [metrics, setMetrics] = useState<{ users?: number; foods?: number; mealPlans?: number }>({});
+  const [metrics, setMetrics] = useState<{ users?: number; foods?: number; exercises?: number; mealPlans?: number }>({});
 
   useEffect(() => {
     adminApi
       .getDashboardMetrics()
       .then((res) => {
-        if (res.data.success && res.data.metrics) {
-          setMetrics({
-            users: res.data.metrics.totalUsers,
-            foods: res.data.metrics.totalFoods,
-            mealPlans: res.data.metrics.totalMealPlans,
-          });
+        const dashboardMetrics = res.data.metrics;
+        if (res.data.success && dashboardMetrics) {
+          setMetrics((currentMetrics) => ({
+            ...currentMetrics,
+            users: dashboardMetrics.totalUsers,
+            foods: dashboardMetrics.totalFoods,
+            mealPlans: dashboardMetrics.totalMealPlans,
+          }));
         }
       })
       .catch((err) => {
         console.error('Failed to load sidebar metrics:', err);
+      });
+
+    exerciseApi
+      .getAll()
+      .then((res) => {
+        setMetrics((currentMetrics) => ({
+          ...currentMetrics,
+          exercises: res.data.length,
+        }));
+      })
+      .catch((err) => {
+        console.error('Failed to load sidebar exercise count:', err);
       });
   }, [location.pathname]);
   const handleLogout = () => {
@@ -163,6 +178,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   </span>
                   <span>Bài tập</span>
                 </div>
+                {metrics.exercises !== undefined && (
+                  <span className="admin-nav-badge">{metrics.exercises}</span>
+                )}
               </Link>
             </li>
 
