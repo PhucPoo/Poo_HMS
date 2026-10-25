@@ -1,6 +1,8 @@
 // src/pages/user/components/ChangePasswordCard.tsx
 import { useState } from 'react'
 import styles from './Card.module.css'
+import { useAuth } from '@/contexts/AuthContext'
+import { userProfileApi } from '@/services/api/userApi'
 
 interface PwFields {
   current: string
@@ -28,28 +30,60 @@ const EyeIcon = ({ open }: { open: boolean }) =>
   )
 
 export default function ChangePasswordCard() {
+  const { user } = useAuth()
   const [fields, setFields] = useState<PwFields>({ current: '', newPw: '', confirm: '' })
   const [show, setShow] = useState({ current: false, newPw: false, confirm: false })
   const [errors, setErrors] = useState<PwErrors>({})
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [requestError, setRequestError] = useState('')
 
   const toggleShow = (f: keyof typeof show) => setShow(prev => ({ ...prev, [f]: !prev[f] }))
 
   const setField = (f: keyof PwFields, v: string) => {
     setFields(prev => ({ ...prev, [f]: v }))
     setErrors(prev => ({ ...prev, [f]: '' }))
+    setRequestError('')
+    setSaved(false)
   }
 
-  const handleUpdate = () => {
+  const handleUpdate = async () => {
     const newErrors: PwErrors = {}
     if (!fields.current) newErrors.current = 'Vui lòng nhập mật khẩu hiện tại.'
     if (fields.newPw.length < 8) newErrors.newPw = 'Mật khẩu mới phải ít nhất 8 ký tự.'
     if (fields.confirm !== fields.newPw) newErrors.confirm = 'Xác nhận mật khẩu không khớp.'
     setErrors(newErrors)
-    if (Object.keys(newErrors).length === 0) {
+    if (Object.keys(newErrors).length !== 0) return
+
+    if (!user || !/^\d+$/.test(user.id)) {
+      setRequestError('Không xác định được tài khoản để cập nhật mật khẩu.')
+      return
+    }
+
+    try {
+      setSaving(true)
+      setRequestError('')
+      const response = await userProfileApi.changePassword(user.id, {
+        currentPassword: fields.current,
+        newPassword: fields.newPw,
+      })
+      if (response.data?.success === false) {
+        throw new Error(response.data.message || 'Không thể cập nhật mật khẩu.')
+      }
       setSaved(true)
       setFields({ current: '', newPw: '', confirm: '' })
-      setTimeout(() => setSaved(false), 3000)
+    } catch (error) {
+      const responseMessage =
+        typeof error === 'object' && error !== null && 'response' in error &&
+        typeof error.response === 'object' && error.response !== null &&
+        'data' in error.response && typeof error.response.data === 'object' &&
+        error.response.data !== null && 'message' in error.response.data &&
+        typeof error.response.data.message === 'string'
+          ? error.response.data.message
+          : error instanceof Error ? error.message : ''
+      setRequestError(responseMessage || 'Đổi mật khẩu thất bại. Vui lòng thử lại.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -104,6 +138,9 @@ export default function ChangePasswordCard() {
         {saved && (
           <div className={styles.successInline}>✓ Cập nhật mật khẩu thành công!</div>
         )}
+        {requestError && (
+          <div className={styles.errorText} role="alert">{requestError}</div>
+        )}
 
         {pwInput('current', 'Mật khẩu hiện tại')}
 
@@ -113,8 +150,8 @@ export default function ChangePasswordCard() {
         </div>
 
         <div className={styles.cardFooter}>
-          <button className={styles.btnPrimary} onClick={handleUpdate}>
-            Cập nhật mật khẩu
+          <button className={styles.btnPrimary} onClick={handleUpdate} disabled={saving}>
+            {saving ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
           </button>
         </div>
       </div>

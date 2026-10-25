@@ -235,7 +235,14 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
       {/* User Card Bottom */}
       <div className="admin-sidebar-footer">
-        <div className="admin-user-card" title="Thông tin quản trị viên">
+        <button
+          type="button"
+          className="admin-user-card"
+          title="Thông tin quản trị viên"
+          aria-expanded={showUserMenu}
+          aria-haspopup="menu"
+          onClick={() => setShowUserMenu((isOpen) => !isOpen)}
+        >
           <div className="admin-user-info">
             <div className="admin-user-avatar">
               <img
@@ -264,19 +271,28 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             <polyline points="7 15 12 20 17 15" />
             <polyline points="7 9 12 4 17 9" />
           </svg>
-        </div>
+        </button>
+        {showUserMenu && (
+          <div className="admin-user-dropdown" role="menu">
+            <Link
+              to="/admin/profile"
+              className="admin-user-menu-item"
+              role="menuitem"
+              onClick={() => setShowUserMenu(false)}
+            >
+              Chỉnh sửa profile
+            </Link>
+            <button
+              type="button"
+              className="admin-user-menu-item"
+              role="menuitem"
+              onClick={handleLogout}
+            >
+              Đăng xuất
+            </button>
+          </div>
+        )}
       </div>
-      {showUserMenu && (
-        <div className="admin-user-dropdown">
-          <button
-            type="button"
-            className="admin-logout-button"
-            onClick={handleLogout}
-          >
-            <span>Đăng xuất</span>
-          </button>
-        </div>
-      )}
     </aside>
   );
 };

@@ -18,6 +18,7 @@ export const ROUTES = {
   community: '/community',
   admin: {
     dashboard: '/admin',
+    profile: '/admin/profile',
     users: '/admin/users',
     foods: '/admin/foods',
     exercises: '/admin/exercises',

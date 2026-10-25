@@ -14,6 +14,7 @@ type AuthContextType = {
   isAuthenticated: boolean;
   healthProfileComplete: boolean | null;
   login: (token: string, user: User) => void;
+  updateUser: (user: Partial<User>) => void;
   setHealthProfileComplete: (complete: boolean) => void;
   logout: () => void;
 };
@@ -32,6 +33,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setHealthProfileComplete(null);
   };
 
+  const updateUser = (updatedUser: Partial<User>) => {
+    setUser((currentUser) => currentUser ? { ...currentUser, ...updatedUser } : currentUser);
+  };
+
   const logout = () => {
      localStorage.removeItem('poo_hms_token');
     setToken(null);
@@ -46,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: !!token && !!user,
       healthProfileComplete,
       login,
+      updateUser,
       setHealthProfileComplete,
       logout,
     }),
