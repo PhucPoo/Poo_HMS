@@ -1,21 +1,27 @@
 import React from 'react';
-import { CURRENT_USER_MOCK } from '@/constants/dashboardMockData';
 
 interface WelcomeBannerProps {
+  displayName: string;
   onCtaClick?: () => void;
 }
 
-export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({ onCtaClick }) => {
+export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({ displayName, onCtaClick }) => {
+  const dateLabel = new Intl.DateTimeFormat('vi-VN', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+  }).format(new Date());
+
   return (
     <section className="welcome-banner">
       <div className="welcome-content">
         <div className="welcome-date-badge">
-          THỨ NĂM, 01 THÁNG 10
+          {dateLabel}
         </div>
         
         <div className="welcome-title-group">
           <h1 className="welcome-greeting">
-            Chào buổi sáng, {CURRENT_USER_MOCK.displayName} 👋
+            Xin chào, {displayName} 👋
           </h1>
           <h2 className="welcome-question">
             Hôm nay mình ăn gì để khỏe?
@@ -23,7 +29,7 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({ onCtaClick }) => {
         </div>
 
         <p className="welcome-subtitle">
-          Gợi ý được cá nhân hóa theo mục tiêu giảm mỡ và khẩu vị Việt của bạn.
+          Khám phá những gợi ý dinh dưỡng và món ăn phù hợp cho ngày hôm nay.
         </p>
 
         <button

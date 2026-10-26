@@ -8,4 +8,10 @@ export const foodApi = {
   update: (id: string, payload: unknown) => apiClient.put(`/foods/${id}`, payload),
   getRecommended: (userId: number) =>
     apiClient.get<FoodResultDto>(`/foods/recommended/${userId}`),
+  getFavorites: (userId: number) =>
+    apiClient.get<FoodResultDto>(`/foods/favorites/${userId}`),
+  addFavorite: (userId: number, foodId: number) =>
+    apiClient.post<FoodResultDto>(`/foods/${foodId}/favorites/${userId}`),
+  removeFavorite: (userId: number, foodId: number) =>
+    apiClient.delete<FoodResultDto>(`/foods/${foodId}/favorites/${userId}`),
 };

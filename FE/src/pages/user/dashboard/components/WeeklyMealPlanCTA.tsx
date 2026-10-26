@@ -1,13 +1,8 @@
 import React from 'react';
-import { WEEKLY_PLAN_BANNER_MOCK } from '@/constants/dashboardMockData';
+import { Link } from 'react-router-dom';
+import { ROUTES } from '@/constants/routes';
 
-interface WeeklyMealPlanCTAProps {
-  onCreatePlanClick?: () => void;
-}
-
-export const WeeklyMealPlanCTA: React.FC<WeeklyMealPlanCTAProps> = ({
-  onCreatePlanClick,
-}) => {
+export const WeeklyMealPlanCTA: React.FC = () => {
   return (
     <section className="weekly-plan-card" aria-label="Lập thực đơn tuần">
       <div className="weekly-plan-left">
@@ -30,16 +25,12 @@ export const WeeklyMealPlanCTA: React.FC<WeeklyMealPlanCTAProps> = ({
         </div>
 
         <div className="weekly-plan-info">
-          <h3 className="weekly-plan-title">{WEEKLY_PLAN_BANNER_MOCK.title}</h3>
-          <p className="weekly-plan-sub">{WEEKLY_PLAN_BANNER_MOCK.subtitle}</p>
+          <h3 className="weekly-plan-title">Lên kế hoạch dinh dưỡng cho cả tuần</h3>
+          <p className="weekly-plan-sub">Xem, tạo và quản lý thực đơn phù hợp với mục tiêu của bạn.</p>
         </div>
       </div>
 
-      <button
-        type="button"
-        className="weekly-plan-btn"
-        onClick={onCreatePlanClick}
-      >
+      <Link to={ROUTES.mealPlans} className="weekly-plan-btn">
         <svg
           width="17"
           height="17"
@@ -52,8 +43,8 @@ export const WeeklyMealPlanCTA: React.FC<WeeklyMealPlanCTAProps> = ({
         >
           <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
         </svg>
-        <span>{WEEKLY_PLAN_BANNER_MOCK.buttonText}</span>
-      </button>
+        <span>Xem thực đơn</span>
+      </Link>
     </section>
   );
 };

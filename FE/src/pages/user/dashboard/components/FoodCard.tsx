@@ -1,49 +1,41 @@
 import React from 'react';
-import type { FoodRecommendation } from '@/constants/dashboardMockData';
+import type { FoodRecommendationDto } from '@/types/mealPlan';
 
 interface FoodCardProps {
-  food: FoodRecommendation;
+  food: FoodRecommendationDto;
   isFavorite: boolean;
-  onToggleFavorite: (id: string) => void;
+  favoriteDisabled: boolean;
+  isUpdatingFavorite: boolean;
+  onToggleFavorite: (food: FoodRecommendationDto) => void;
 }
 
 export const FoodCard: React.FC<FoodCardProps> = ({
   food,
   isFavorite,
+  favoriteDisabled,
+  isUpdatingFavorite,
   onToggleFavorite,
 }) => {
   return (
     <article className="food-card">
-      {/* Media with Badges */}
       <div className="food-card-media">
-        <img
-          src={food.image}
-          alt={food.name}
-          className="food-card-img"
-          loading="lazy"
-        />
-
-        {/* Badge Tag */}
-        {food.badge && (
-          <span
-            className={`food-card-badge ${
-              food.badge.toLowerCase().includes('mới') ? 'badge-new' : ''
-            }`}
-          >
-            {food.badge}
-          </span>
+        {food.image ? (
+          <img src={food.image} alt={food.foodName} className="food-card-img" loading="lazy" />
+        ) : (
+          <div className="food-card-img" role="img" aria-label={`Chưa có ảnh cho ${food.foodName}`} />
         )}
 
-        {/* Favorite Button */}
         <button
           type="button"
           className={`food-fav-btn ${isFavorite ? 'active' : ''}`}
           onClick={(e) => {
             e.stopPropagation();
-            onToggleFavorite(food.id);
+            onToggleFavorite(food);
           }}
+          disabled={favoriteDisabled || isUpdatingFavorite}
           aria-label={isFavorite ? 'Bỏ lưu món ăn' : 'Lưu món ăn'}
           title={isFavorite ? 'Bỏ lưu' : 'Lưu món'}
+          aria-busy={isUpdatingFavorite}
         >
           <svg
             width="17"
@@ -60,20 +52,18 @@ export const FoodCard: React.FC<FoodCardProps> = ({
         </button>
       </div>
 
-      {/* Card Body */}
       <div className="food-card-body">
         <div className="food-card-header">
-          <span className="food-card-category">{food.category}</span>
-          <h3 className="food-card-title" title={food.name}>
-            {food.name}
+          <span className="food-card-category">{food.categoryName}</span>
+          <h3 className="food-card-title" title={food.foodName}>
+            {food.foodName}
           </h3>
         </div>
 
-        {/* Nutrients & Prep Time */}
         <div className="food-card-meta">
           <div className="food-card-stats">
             <div className="food-stat-item">
-              <span className="food-stat-val">{food.calories}</span>
+              <span className="food-stat-val">{food.calories.toLocaleString('vi-VN')}</span>
               <span className="food-stat-label">kcal</span>
             </div>
             <div className="food-stat-item">
@@ -81,27 +71,29 @@ export const FoodCard: React.FC<FoodCardProps> = ({
               <span className="food-stat-label">protein</span>
             </div>
             <div className="food-stat-item">
-              <span className="food-stat-val">{food.carbs}g</span>
+              <span className="food-stat-val">{food.carb}g</span>
               <span className="food-stat-label">carbs</span>
             </div>
           </div>
 
-          <div className="food-card-time" title={`Thời gian chuẩn bị: ${food.prepTime} phút`}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            <span>{food.prepTime} phút</span>
-          </div>
+          {food.cookingTime != null && (
+            <div className="food-card-time" title={`Thời gian chuẩn bị: ${food.cookingTime} phút`}>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span>{food.cookingTime} phút</span>
+            </div>
+          )}
         </div>
       </div>
     </article>
