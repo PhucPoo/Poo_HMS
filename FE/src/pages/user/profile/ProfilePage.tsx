@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import ProfileSidebar from '../components/ProfileSidebar'
 import BasicInfoCard from '../components/BasicInfoCard'
 import ChangePasswordCard from '../components/ChangePasswordCard'
@@ -10,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { userProfileApi } from '@/services/api/userApi'
 import { healthProfileApi, type HealthProfilePayload } from '@/services/api/healthProfileApi'
 import { goalApi, type GoalOption, type UserGoal } from '@/services/api/goalApi'
+import { ROUTES } from '@/constants/routes'
 
 export interface UserProfile {
   firstName: string
@@ -73,6 +75,7 @@ function getErrorMessage(error: unknown): string {
 
 export default function ProfilePage() {
   const { user, isAuthenticated } = useAuth()
+  const navigate = useNavigate()
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [originalProfile, setOriginalProfile] = useState<UserProfile | null>(null)
   const [hasHealthProfile, setHasHealthProfile] = useState(false)
@@ -327,6 +330,13 @@ export default function ProfilePage() {
           </div>
 
           <div className={styles.topActions}>
+            <button
+              type="button"
+              className={styles.btnCancel}
+              onClick={() => navigate(ROUTES.dashboard)}
+            >
+              ← Về màn hình chính
+            </button>
             <button className={styles.btnCancel} onClick={handleCancel} disabled={saving}>
               Hủy thay đổi
             </button>
