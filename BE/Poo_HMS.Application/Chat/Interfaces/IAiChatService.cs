@@ -1,0 +1,10 @@
+using Poo_HMS.Application.Chat.DTOs;
+
+namespace Poo_HMS.Application.Chat.Interfaces;
+
+public interface IAiChatService
+{
+    Task<string> GetReplyAsync(
+        IReadOnlyList<AiChatMessageDto> messages,
+        CancellationToken cancellationToken = default);
+}

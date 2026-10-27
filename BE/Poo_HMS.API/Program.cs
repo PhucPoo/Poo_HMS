@@ -5,6 +5,8 @@ using Poo_HMS.Application.Admin.Interfaces;
 using Poo_HMS.Application.Admin.Services;
 using Poo_HMS.Application.Authentication.Interfaces;
 using Poo_HMS.Application.Authentication.Services;
+using Poo_HMS.Application.Chat.Interfaces;
+using Poo_HMS.Application.Chat.Services;
 using Poo_HMS.Application.Exercises.Interfaces;
 using Poo_HMS.Application.Exercises.Services;
 using Poo_HMS.Application.Foods.Interfaces;
@@ -29,12 +31,14 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IAiChatService, AiChatService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));

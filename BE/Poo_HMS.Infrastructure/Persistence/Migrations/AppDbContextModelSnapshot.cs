@@ -22,6 +22,73 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Poo_HMS.Domain.Entities.AiKnowledgeMessage", b =>
+                {
+                    b.Property<int>("AiKnowledgeMessageID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AiKnowledgeMessageID"));
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Keywords")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("AiKnowledgeMessageID");
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("AiKnowledgeMessages", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            AiKnowledgeMessageID = 1,
+                            Answer = "Bạn có thể xây dựng bữa ăn đa dạng với rau củ, trái cây, thực phẩm giàu đạm và nguồn tinh bột phù hợp; điều chỉnh khẩu phần theo nhu cầu và tình trạng sức khỏe của mình. Nếu bạn có bệnh lý hoặc chế độ ăn đặc biệt, hãy hỏi chuyên gia y tế.",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Keywords = "dinh dưỡng, ăn uống, bữa ăn, cân bằng, thực phẩm",
+                            Question = "Ăn uống thế nào để cân bằng dinh dưỡng?"
+                        },
+                        new
+                        {
+                            AiKnowledgeMessageID = 2,
+                            Answer = "Nhu cầu nước khác nhau tùy cơ thể, mức độ vận động, thời tiết và tình trạng sức khỏe. Hãy uống nước đều đặn và chú ý cảm giác khát; nếu bạn có bệnh lý cần hạn chế nước, hãy làm theo hướng dẫn của bác sĩ.",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Keywords = "nước, uống nước, hydrat hóa, khát, lượng nước",
+                            Question = "Uống bao nhiêu nước mỗi ngày?"
+                        },
+                        new
+                        {
+                            AiKnowledgeMessageID = 3,
+                            Answer = "Hãy bắt đầu bằng hoạt động nhẹ phù hợp với thể lực, tăng thời lượng hoặc cường độ từ từ và dành thời gian nghỉ ngơi. Dừng tập nếu thấy đau hoặc khó chịu bất thường; nếu có bệnh lý hay chưa chắc về mức độ vận động phù hợp, hãy hỏi chuyên gia y tế.",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Keywords = "tập luyện, tập thể dục, vận động, thể thao, an toàn",
+                            Question = "Làm sao bắt đầu tập luyện an toàn?"
+                        });
+                });
+
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Allergy", b =>
                 {
                     b.Property<int>("AllergyID")
@@ -1329,13 +1396,13 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             RoleID = 1,
-                            CreatedAt = new DateTime(2026, 9, 23, 14, 37, 58, 506, DateTimeKind.Utc).AddTicks(5222),
+                            CreatedAt = new DateTime(2026, 10, 27, 14, 7, 15, 689, DateTimeKind.Utc).AddTicks(8695),
                             RoleName = "User"
                         },
                         new
                         {
                             RoleID = 2,
-                            CreatedAt = new DateTime(2026, 9, 23, 14, 37, 58, 506, DateTimeKind.Utc).AddTicks(5225),
+                            CreatedAt = new DateTime(2026, 10, 27, 14, 7, 15, 689, DateTimeKind.Utc).AddTicks(8699),
                             RoleName = "Admin"
                         });
                 });
@@ -1411,11 +1478,11 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             UserID = 1,
-                            CreatedAt = new DateTime(2026, 9, 23, 14, 37, 58, 508, DateTimeKind.Utc).AddTicks(7615),
+                            CreatedAt = new DateTime(2026, 10, 27, 14, 7, 15, 691, DateTimeKind.Utc).AddTicks(5074),
                             Email = "admin@gmail.com",
                             FullName = "Administrator",
                             IsEmailVerified = true,
-                            PasswordHash = "$2a$11$EjCGUZvX11otYAGMIX5z6e1utChBwv//s0J8hmt42oPXjPs4zuvqK",
+                            PasswordHash = "$2a$11$VWnYc/B1X5NPaWItXUcldOQ/nV3jYby6PVch.eabrlJwDp4lsKQii",
                             RoleID = 2,
                             Status = "Active"
                         });
@@ -1879,7 +1946,7 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Poo_HMS.Domain.Entities.HealthRecord", b =>
                 {
                     b.HasOne("Poo_HMS.Domain.Entities.User", "User")
-                        .WithMany()
+                        .WithMany("HealthRecords")
                         .HasForeignKey("UserID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2319,6 +2386,8 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Navigation("FavoriteFoods");
 
                     b.Navigation("HealthProfile");
+
+                    b.Navigation("HealthRecords");
 
                     b.Navigation("Likes");
 

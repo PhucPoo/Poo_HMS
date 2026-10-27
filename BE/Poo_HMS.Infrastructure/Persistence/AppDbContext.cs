@@ -102,6 +102,11 @@ public class AppDbContext : DbContext
     // =========================
     public DbSet<Resource> Resources { get; set; }
 
+    // =========================
+    // AI Knowledge
+    // =========================
+    public DbSet<AiKnowledgeMessage> AiKnowledgeMessages { get; set; }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
