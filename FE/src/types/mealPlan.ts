@@ -9,6 +9,7 @@ export interface MealPlanDetailDto {
   carb: number | null;
   fat: number | null;
   foodName: string | null;
+  foodImage: string | null;
 }
 
 export interface MealPlanDto {
@@ -48,11 +49,19 @@ export interface FoodResultDto {
   success: boolean;
   message: string;
   foods: FoodRecommendationDto[] | null;
+  foodDetail?: {
+    foodID: number;
+    image: string | null;
+  } | null;
+  data?: {
+    foodID: number;
+    image: string | null;
+  } | null;
 }
 
 export interface MealPlanItemPayload {
   foodID: number;
-  mealType: 'Breakfast' | 'Lunch' | 'Dinner';
+  mealType: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack' | 'Soup' | 'Dessert';
   quantity: number;
 }
 

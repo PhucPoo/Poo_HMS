@@ -12,4 +12,5 @@ public class MealPlanDetailDto
     public decimal? Carb { get; set; }
     public decimal? Fat { get; set; }
     public string? FoodName { get; set; }
+    public string? FoodImage { get; set; }
 }

@@ -18,6 +18,8 @@ public class MealPlanRepository : Repository<MealPlan>, IMealPlanRepository
         return await _dbSet
             .AsNoTracking()
             .Where(mp => mp.UserID == userId)
+            .Include(mp => mp.MealPlanDetails)
+                .ThenInclude(detail => detail.Food)
             .OrderByDescending(mp => mp.PlanDate)
             .ToListAsync(cancellationToken);
     }
@@ -25,9 +27,12 @@ public class MealPlanRepository : Repository<MealPlan>, IMealPlanRepository
     // function GetByUserAndDateAsync - Find a meal plan of a user on a specific date
     public async Task<MealPlan?> GetByUserAndDateAsync(int userId, DateOnly planDate, CancellationToken cancellationToken = default)
     {
-        return await _dbSet.FirstOrDefaultAsync(
-            mp => mp.UserID == userId && mp.PlanDate == planDate,
-            cancellationToken);
+        return await _dbSet
+            .Include(mp => mp.MealPlanDetails)
+                .ThenInclude(detail => detail.Food)
+            .FirstOrDefaultAsync(
+                mp => mp.UserID == userId && mp.PlanDate == planDate,
+                cancellationToken);
     }
 
     // function GetWithDetailsAsync - Load a meal plan with its food items
@@ -49,6 +54,8 @@ public class MealPlanRepository : Repository<MealPlan>, IMealPlanRepository
         return await _dbSet
             .AsNoTracking()
             .Where(mp => mp.UserID == userId && mp.PlanDate >= fromDate && mp.PlanDate <= toDate)
+            .Include(mp => mp.MealPlanDetails)
+                .ThenInclude(detail => detail.Food)
             .OrderBy(mp => mp.PlanDate)
             .ToListAsync(cancellationToken);
     }

@@ -19,6 +19,8 @@ export const mealPlanApi = {
     }),
   addFood: (mealPlanId: number, payload: MealPlanItemPayload) =>
     apiClient.post<MealPlanResultDto>(`/meal-plans/${mealPlanId}/items`, payload),
+  deletePlan: (mealPlanId: number) =>
+    apiClient.delete<MealPlanResultDto>(`/meal-plans/${mealPlanId}`),
   removeFood: (mealPlanDetailId: number) =>
     apiClient.delete<MealPlanResultDto>(`/meal-plans/items/${mealPlanDetailId}`),
 };

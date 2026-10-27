@@ -354,7 +354,8 @@ public class MealPlanService : IMealPlanService
                 Protein = d.Protein,
                 Carb = d.Carb,
                 Fat = d.Fat,
-                FoodName = d.Food?.FoodName
+                FoodName = d.Food?.FoodName,
+                FoodImage = d.Food?.Image
             }).ToList()
         };
     }

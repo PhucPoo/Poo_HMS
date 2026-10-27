@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import UserLayout from '@/layouts/UserLayout';
 import { useAuth } from '@/contexts/AuthContext';
+import { ROUTES } from '@/constants/routes';
 import { foodApi } from '@/services/api/foodApi';
 import { mealPlanApi } from '@/services/api/mealPlanApi';
 import type {
@@ -14,8 +15,11 @@ import './weekly-meal-plan.css';
 
 const MEALS: { value: MealPlanItemPayload['mealType']; label: string }[] = [
   { value: 'Breakfast', label: 'Bữa sáng' },
+  { value: 'Snack', label: 'Bữa phụ' },
   { value: 'Lunch', label: 'Bữa trưa' },
+  { value: 'Soup', label: 'Món canh' },
   { value: 'Dinner', label: 'Bữa tối' },
+  { value: 'Dessert', label: 'Tráng miệng' },
 ];
 
 const WEEKDAY_LABELS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
@@ -66,15 +70,19 @@ function formatShortDate(date: Date) {
 }
 
 function normalizeMealType(value: string) {
-  const mealType = value.toLowerCase();
+  const mealType = value.trim().toLowerCase();
   if (mealType === 'breakfast' || mealType === 'bữa sáng') return 'Breakfast';
   if (mealType === 'lunch' || mealType === 'bữa trưa') return 'Lunch';
   if (mealType === 'dinner' || mealType === 'bữa tối') return 'Dinner';
+  if (mealType === 'snack' || mealType === 'bữa phụ') return 'Snack';
+  if (mealType === 'soup' || mealType === 'món canh' || mealType === 'canh') return 'Soup';
+  if (mealType === 'dessert' || mealType === 'tráng miệng') return 'Dessert';
   return null;
 }
 
 export default function WeeklyMealPlanPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const userId = Number(user?.id);
   const [initialSelectedDate] = useState(() => getInitialSelectedDate(searchParams.get('date')));
@@ -82,6 +90,7 @@ export default function WeeklyMealPlanPage() {
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(initialSelectedDate));
   const [plans, setPlans] = useState<MealPlanDto[]>([]);
   const [foods, setFoods] = useState<FoodRecommendationDto[]>([]);
+  const [foodImages, setFoodImages] = useState<Record<number, string>>({});
   const [mealType, setMealType] = useState<MealPlanItemPayload['mealType']>('Breakfast');
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [loadingFoods, setLoadingFoods] = useState(true);
@@ -91,6 +100,8 @@ export default function WeeklyMealPlanPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [generatingPlan, setGeneratingPlan] = useState(false);
+  const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [generationDate, setGenerationDate] = useState(() => toDateKey(initialSelectedDate));
 
   const weekDates = useMemo(
     () => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
@@ -124,13 +135,67 @@ export default function WeeklyMealPlanPage() {
       if (!response.data.success) {
         throw new Error(response.data.message || 'Máy chủ không thể tải kế hoạch tuần.');
       }
-      setPlans(response.data.items ?? []);
+      const weeklyPlans = response.data.items ?? [];
+      const plansWithDetails = await Promise.all(
+        weeklyPlans.map(async (plan) => {
+          if (plan.details?.length) return plan;
+
+          const detailResponse = await mealPlanApi.getById(plan.mealPlanID);
+          if (!detailResponse.data.success || !detailResponse.data.data) {
+            throw new Error(detailResponse.data.message || 'Không thể tải món ăn trong kế hoạch.');
+          }
+          return detailResponse.data.data;
+        }),
+      );
+      setPlans(plansWithDetails);
+
+      const missingImageFoodIds = [...new Set(
+        plansWithDetails.flatMap((plan) =>
+          (plan.details ?? [])
+            .filter((detail) => !detail.foodImage)
+            .map((detail) => detail.foodID),
+        ),
+      )].filter((foodId) =>
+        !foods.some((food) => food.foodID === foodId && food.image) &&
+        !foodImages[foodId],
+      );
+      if (missingImageFoodIds.length > 0) {
+        const imageResults = await Promise.all(
+          missingImageFoodIds.map(async (foodId) => {
+            try {
+              const foodResponse = await foodApi.getById(String(foodId));
+              if (!foodResponse.data.success) {
+                throw new Error(foodResponse.data.message || `Không thể tải ảnh món #${foodId}.`);
+              }
+              const image = foodResponse.data.foodDetail?.image ?? foodResponse.data.data?.image;
+              return { foodId, image };
+            } catch (error) {
+              return { foodId, error: getErrorMessage(error, `Không thể tải ảnh món #${foodId}.`) };
+            }
+          }),
+        );
+        const loadedImages: Record<number, string> = {};
+        const failedImages: string[] = [];
+        for (const result of imageResults) {
+          if ('error' in result && result.error) {
+            failedImages.push(result.error);
+          } else if (result.image) {
+            loadedImages[result.foodId] = result.image;
+          }
+        }
+        if (Object.keys(loadedImages).length > 0) {
+          setFoodImages((current) => ({ ...current, ...loadedImages }));
+        }
+        if (failedImages.length > 0) {
+          setActionError(`Một số ảnh món ăn không tải được. ${failedImages.join(' ')}`);
+        }
+      }
     } catch (error) {
       setPageError(getErrorMessage(error, 'Không thể tải kế hoạch tuần từ máy chủ.'));
     } finally {
       setLoadingPlans(false);
     }
-  }, [userId, weekStart]);
+  }, [foodImages, foods, userId, weekStart]);
 
   useEffect(() => {
     void loadPlans();
@@ -198,21 +263,37 @@ export default function WeeklyMealPlanPage() {
     }
   };
 
+  const openGenerateDialog = () => {
+    const firstAvailableDate = weekDates.find((date) => !plansByDate.has(toDateKey(date)));
+    setGenerationDate(
+      !plansByDate.has(selectedDate) ? selectedDate : firstAvailableDate ? toDateKey(firstAvailableDate) : selectedDate,
+    );
+    setShowGenerateDialog(true);
+  };
+
   const generatePersonalizedPlan = async () => {
     if (!Number.isInteger(userId) || userId <= 0) return;
+    if (plansByDate.has(generationDate)) {
+      setActionError('Ngày đã chọn đã có thực đơn. Hãy chọn một ngày còn trống.');
+      setShowGenerateDialog(false);
+      return;
+    }
+
+    setSelectedDate(generationDate);
+    setShowGenerateDialog(false);
     setActionLoading(true);
     setGeneratingPlan(true);
     setActionError(null);
     setFeedback(null);
     try {
-      const response = await mealPlanApi.generatePersonalized(userId, selectedDate);
+      const response = await mealPlanApi.generatePersonalized(userId, generationDate);
       if (!response.data.success) {
-        throw new Error(response.data.message || 'Không thể tạo thực đơn tự động.');
+        throw new Error(response.data.message || 'Không thể tạo thực đơn cho ngày đã chọn.');
       }
-      setFeedback(response.data.message || 'Đã tạo thực đơn theo hồ sơ sức khỏe và mục tiêu của bạn.');
+      setFeedback(response.data.message || 'Đã tạo thực đơn theo hồ sơ sức khỏe và mục tiêu cân nặng cho ngày đã chọn.');
       await loadPlans();
     } catch (error) {
-      setActionError(getErrorMessage(error, 'Không thể tạo thực đơn tự động.'));
+      setActionError(getErrorMessage(error, 'Không thể tạo thực đơn cho ngày đã chọn.'));
     } finally {
       setGeneratingPlan(false);
       setActionLoading(false);
@@ -262,6 +343,34 @@ export default function WeeklyMealPlanPage() {
     }
   };
 
+  const deleteSelectedPlan = async () => {
+    if (!selectedPlan) return;
+
+    const confirmed = window.confirm(
+      `Bạn có chắc muốn xóa thực đơn ngày ${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(dateFromKey(selectedDate))}? Dữ liệu đã tạo sẽ bị xóa.`,
+    );
+    if (!confirmed) {
+      navigate(ROUTES.dashboard);
+      return;
+    }
+
+    setActionLoading(true);
+    setActionError(null);
+    setFeedback(null);
+    try {
+      const response = await mealPlanApi.deletePlan(selectedPlan.mealPlanID);
+      if (!response.data.success) {
+        throw new Error(response.data.message || 'Không thể xóa thực đơn.');
+      }
+      setFeedback('Đã xóa thực đơn của ngày đã chọn.');
+      await loadPlans();
+    } catch (error) {
+      setActionError(getErrorMessage(error, 'Không thể xóa thực đơn.'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const weekRange = `${formatShortDate(weekDates[0])} – ${formatShortDate(weekDates[6])} – ${weekDates[6].getFullYear()}`;
   const weekProtein = plans.reduce((total, plan) => total + plan.totalProtein, 0);
   const weekCarbs = plans.reduce((total, plan) => total + plan.totalCarb, 0);
@@ -291,9 +400,9 @@ export default function WeeklyMealPlanPage() {
             <button
               type="button"
               className="weekly-plan-ai-button"
-              onClick={() => void generatePersonalizedPlan()}
-              disabled={actionLoading || !!selectedPlan}
-              title={selectedPlan ? 'Ngày này đã có kế hoạch' : 'Tạo thực đơn theo hồ sơ sức khỏe và mục tiêu'}
+              onClick={openGenerateDialog}
+              disabled={actionLoading}
+              title="Chọn một ngày để tạo thực đơn theo hồ sơ sức khỏe và mục tiêu cân nặng"
             >
               {generatingPlan ? 'Đang tạo thực đơn…' : '✨ AI tạo thực đơn'}
             </button>
@@ -365,21 +474,30 @@ export default function WeeklyMealPlanPage() {
                           return (
                             <section className="weekly-meal-slot" key={meal.value}>
                               <h3>{meal.label}</h3>
-                              {mealDetails.length ? mealDetails.map((detail) => (
-                                <div className="weekly-meal-item" key={detail.mealPlanDetailID}>
-                                  <div>
-                                    <strong>{detail.foodName || `Món #${detail.foodID}`}</strong>
-                                    <span>{formatNumber((detail.calories ?? 0) * detail.quantity)} kcal · {detail.quantity} phần</span>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => void removeFood(detail.mealPlanDetailID)}
-                                    disabled={actionLoading}
-                                    aria-label={`Xóa ${detail.foodName || `món #${detail.foodID}`}`}
-                                    title="Xóa món"
-                                  >×</button>
+                              {mealDetails.length ? (
+                                <div className={`weekly-meal-items ${mealDetails.length > 1 ? 'has-multiple' : ''}`}>
+                                  {mealDetails.map((detail) => (
+                                    <div className="weekly-meal-item" key={detail.mealPlanDetailID}>
+                                      {(detail.foodImage || foods.find((food) => food.foodID === detail.foodID)?.image || foodImages[detail.foodID]) ? (
+                                        <img
+                                          src={detail.foodImage || foods.find((food) => food.foodID === detail.foodID)?.image || foodImages[detail.foodID]}
+                                          alt={detail.foodName || ''}
+                                          loading="lazy"
+                                        />
+                                      ) : (
+                                        <span className="weekly-meal-item-image-empty" aria-hidden="true">🍽️</span>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => void removeFood(detail.mealPlanDetailID)}
+                                        disabled={actionLoading}
+                                        aria-label={`Xóa ${detail.foodName || `món #${detail.foodID}`}`}
+                                        title="Xóa món"
+                                      >×</button>
+                                    </div>
+                                  ))}
                                 </div>
-                              )) : (
+                              ) : (
                                 <p className="weekly-empty-meal">Chưa có món</p>
                               )}
                             </section>
@@ -388,21 +506,28 @@ export default function WeeklyMealPlanPage() {
                         {details.some((detail) => !normalizeMealType(detail.mealType)) && (
                           <section className="weekly-meal-slot">
                             <h3>Khác</h3>
-                            {details.filter((detail) => !normalizeMealType(detail.mealType)).map((detail) => (
-                              <div className="weekly-meal-item" key={detail.mealPlanDetailID}>
-                                <div>
-                                  <strong>{detail.foodName || `Món #${detail.foodID}`}</strong>
-                                  <span>{formatNumber((detail.calories ?? 0) * detail.quantity)} kcal · {detail.quantity} phần</span>
+                            <div className={`weekly-meal-items ${details.filter((detail) => !normalizeMealType(detail.mealType)).length > 1 ? 'has-multiple' : ''}`}>
+                              {details.filter((detail) => !normalizeMealType(detail.mealType)).map((detail) => (
+                                <div className="weekly-meal-item" key={detail.mealPlanDetailID}>
+                                  {(detail.foodImage || foods.find((food) => food.foodID === detail.foodID)?.image || foodImages[detail.foodID]) ? (
+                                    <img
+                                      src={detail.foodImage || foods.find((food) => food.foodID === detail.foodID)?.image || foodImages[detail.foodID]}
+                                      alt={detail.foodName || ''}
+                                      loading="lazy"
+                                    />
+                                  ) : (
+                                    <span className="weekly-meal-item-image-empty" aria-hidden="true">🍽️</span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => void removeFood(detail.mealPlanDetailID)}
+                                    disabled={actionLoading}
+                                    aria-label={`Xóa ${detail.foodName || `món #${detail.foodID}`}`}
+                                    title="Xóa món"
+                                  >×</button>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() => void removeFood(detail.mealPlanDetailID)}
-                                  disabled={actionLoading}
-                                  aria-label={`Xóa ${detail.foodName || `món #${detail.foodID}`}`}
-                                  title="Xóa món"
-                                >×</button>
-                              </div>
-                            ))}
+                              ))}
+                            </div>
                           </section>
                         )}
                         <p className="weekly-day-total">{formatNumber(plan?.totalCalories ?? 0)} kcal</p>
@@ -416,6 +541,17 @@ export default function WeeklyMealPlanPage() {
               Đang chọn: <strong>{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(dateFromKey(selectedDate))}</strong>.
               Thêm món gợi ý bên dưới để lưu vào ngày này.
             </p>
+            <div className="weekly-calendar-footer">
+              <button
+                type="button"
+                className="weekly-plan-delete-button"
+                onClick={() => void deleteSelectedPlan()}
+                disabled={!selectedPlan || actionLoading || loadingPlans}
+                title={!selectedPlan ? 'Ngày đang chọn chưa có thực đơn' : 'Xóa thực đơn của ngày đang chọn'}
+              >
+                {actionLoading ? 'Đang xử lý…' : 'Xóa thực đơn'}
+              </button>
+            </div>
           </section>
         </div>
 
@@ -427,7 +563,13 @@ export default function WeeklyMealPlanPage() {
             </div>
             <label className="weekly-meal-selector">
               Thêm vào
-              <select value={mealType} onChange={(event) => setMealType(event.target.value as MealPlanItemPayload['mealType'])}>
+              <select
+                value={mealType}
+                onChange={(event) => {
+                  const selectedMeal = MEALS.find((meal) => meal.value === event.target.value);
+                  if (selectedMeal) setMealType(selectedMeal.value);
+                }}
+              >
                 {MEALS.map((meal) => <option value={meal.value} key={meal.value}>{meal.label}</option>)}
               </select>
             </label>
@@ -471,6 +613,60 @@ export default function WeeklyMealPlanPage() {
             </div>
           )}
         </section>
+
+        {showGenerateDialog && (
+          <div
+            className="weekly-dialog-backdrop"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setShowGenerateDialog(false);
+            }}
+          >
+            <section
+              className="weekly-generate-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="weekly-generate-dialog-title"
+            >
+              <h2 id="weekly-generate-dialog-title">Tạo thực đơn cho ngày nào?</h2>
+              <p>Thực đơn sẽ được cá nhân hóa theo hồ sơ sức khỏe và mục tiêu cân nặng của bạn.</p>
+              <label htmlFor="weekly-generate-date">Chọn ngày trong tuần đang xem</label>
+              <select
+                id="weekly-generate-date"
+                value={generationDate}
+                onChange={(event) => setGenerationDate(event.target.value)}
+              >
+                {weekDates.map((date) => {
+                  const dateKey = toDateKey(date);
+                  const hasPlan = plansByDate.has(dateKey);
+                  return (
+                    <option key={dateKey} value={dateKey} disabled={hasPlan}>
+                      {WEEKDAY_LABELS[(date.getDay() + 6) % 7]} · {formatShortDate(date)}
+                      {hasPlan ? ' — Đã có thực đơn' : ''}
+                    </option>
+                  );
+                })}
+              </select>
+              {!weekDates.some((date) => !plansByDate.has(toDateKey(date))) && (
+                <p className="weekly-generate-dialog-note" role="status">
+                  Tuần này đã có thực đơn cho tất cả các ngày. Hãy chọn tuần khác hoặc xóa thực đơn của ngày cần tạo lại.
+                </p>
+              )}
+              <div className="weekly-generate-dialog-actions">
+                <button type="button" className="weekly-plan-secondary-button" onClick={() => setShowGenerateDialog(false)}>
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  className="weekly-plan-ai-button"
+                  onClick={() => void generatePersonalizedPlan()}
+                  disabled={actionLoading || plansByDate.has(generationDate)}
+                >
+                  {generatingPlan ? 'Đang tạo…' : 'Tạo thực đơn ngày này'}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
       </main>
     </UserLayout>
   );

@@ -119,6 +119,69 @@
   background: #f2fbf4;
 }
 
+.weekly-dialog-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(18, 35, 24, 0.48);
+}
+
+.weekly-generate-dialog {
+  width: min(100%, 430px);
+  border: 1px solid #e4ede6;
+  border-radius: 16px;
+  padding: 1.4rem;
+  background: #fff;
+  box-shadow: 0 18px 60px rgba(15, 35, 22, 0.22);
+}
+
+.weekly-generate-dialog h2 {
+  color: #284534;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.weekly-generate-dialog > p {
+  margin-top: 0.5rem;
+  color: #74867b;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.weekly-generate-dialog label {
+  display: block;
+  margin-top: 1rem;
+  color: #435b4a;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.weekly-generate-dialog select {
+  width: 100%;
+  margin-top: 0.4rem;
+  border: 1px solid #dfe9e1;
+  border-radius: 9px;
+  padding: 0.65rem 0.75rem;
+  background: #fff;
+  color: #385441;
+  font: inherit;
+}
+
+.weekly-generate-dialog .weekly-generate-dialog-note {
+  color: #8a5a22;
+  font-size: 0.78rem;
+}
+
+.weekly-generate-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
 .weekly-plan-layout {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
@@ -304,40 +367,59 @@
   text-transform: uppercase;
 }
 
+.weekly-meal-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+}
+
+.weekly-meal-items.has-multiple {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .weekly-meal-item {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.2rem;
-  margin-bottom: 0.35rem;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
   border-radius: 7px;
-  padding: 0.35rem;
-  background: #fff;
 }
 
-.weekly-meal-item div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.2rem;
+.weekly-meal-item img,
+.weekly-meal-item-image-empty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 7px;
 }
 
-.weekly-meal-item strong {
-  overflow-wrap: anywhere;
-  color: #43564a;
-  font-size: 0.62rem;
-  line-height: 1.35;
+.weekly-meal-items:not(.has-multiple) .weekly-meal-item img,
+.weekly-meal-items:not(.has-multiple) .weekly-meal-item-image-empty {
+  aspect-ratio: 1.65;
 }
 
-.weekly-meal-item span {
-  color: #8a978e;
-  font-size: 0.56rem;
+.weekly-meal-item img {
+  object-fit: cover;
+}
+
+.weekly-meal-item-image-empty {
+  display: grid;
+  place-items: center;
+  background: #eff5ef;
+  font-size: 0.85rem;
 }
 
 .weekly-meal-item button {
-  flex: 0 0 auto;
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  width: 19px;
+  height: 19px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
   color: #9aa69e;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   line-height: 1;
 }
 
@@ -367,6 +449,32 @@
 
 .weekly-plan-hint strong {
   color: #48604f;
+}
+
+.weekly-calendar-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.weekly-plan-delete-button {
+  border: 1px solid #efcaca;
+  border-radius: 9px;
+  padding: 0.55rem 0.85rem;
+  background: #fff5f4;
+  color: #a83232;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: background 0.15s ease;
+}
+
+.weekly-plan-delete-button:hover:not(:disabled) {
+  background: #ffe8e5;
+}
+
+.weekly-plan-delete-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .weekly-plan-state {
@@ -549,6 +657,14 @@
   .weekly-plan-page {
     padding: 1.25rem 0.85rem 2.5rem;
     gap: 1rem;
+  }
+
+  .weekly-generate-dialog-actions {
+    flex-direction: column-reverse;
+  }
+
+  .weekly-generate-dialog-actions button {
+    width: 100%;
   }
 
   .weekly-plan-heading {
