@@ -9,6 +9,7 @@ import styles from './ProfilePage.module.css'
 import { useAuth } from '@/contexts/AuthContext'
 import { userProfileApi } from '@/services/api/userApi'
 import { healthProfileApi, type HealthProfilePayload } from '@/services/api/healthProfileApi'
+import { goalApi, type GoalOption, type UserGoal } from '@/services/api/goalApi'
 
 export interface UserProfile {
   firstName: string
@@ -75,6 +76,8 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [originalProfile, setOriginalProfile] = useState<UserProfile | null>(null)
   const [hasHealthProfile, setHasHealthProfile] = useState(false)
+  const [goalOptions, setGoalOptions] = useState<GoalOption[]>([])
+  const [loadingGoals, setLoadingGoals] = useState(true)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
@@ -86,12 +89,14 @@ export default function ProfilePage() {
     const loadProfile = async () => {
       if (!isAuthenticated || !user) {
         setLoading(false)
+        setLoadingGoals(false)
         return
       }
 
       if (!/^\d+$/.test(user.id)) {
         setErrorMsg('Không xác định được tài khoản để tải hồ sơ.')
         setLoading(false)
+        setLoadingGoals(false)
         return
       }
 
@@ -119,8 +124,27 @@ export default function ProfilePage() {
           }
         }
 
+        const goalsResponse = await goalApi.getOptions()
+        if (!goalsResponse.data.success) {
+          throw new Error('Không thể tải mục tiêu sức khỏe từ máy chủ.')
+        }
+
+        let savedGoal: UserGoal | null = null
+        try {
+          const userGoalResponse = await goalApi.getUserGoal(user.id)
+          if (!userGoalResponse.data.success) {
+            throw new Error('Không thể tải mục tiêu sức khỏe từ máy chủ.')
+          }
+          savedGoal = userGoalResponse.data.data
+        } catch (error) {
+          if (!isNotFound(error)) {
+            throw error
+          }
+        }
+
         if (!active) return
 
+        const goals = goalsResponse.data.items ?? []
         const profileData: UserProfile = {
           firstName: (userData.fullName ?? user.fullName).trim().split(/\s+/)[0] ?? '',
           lastName: (userData.fullName ?? user.fullName).trim().split(/\s+/).slice(1).join(' '),
@@ -131,8 +155,8 @@ export default function ProfilePage() {
           height: healthData.height ?? '',
           weight: healthData.weight ?? '',
           activityLevel: healthData.activityLevel?.toLowerCase() ?? '',
-          targetWeight: '',
-          healthGoal: '',
+          targetWeight: savedGoal?.targetWeightKg ?? '',
+          healthGoal: savedGoal ? String(savedGoal.goalID) : '',
           dietType: '',
           foodPreferences: [],
           allergies: [],
@@ -141,12 +165,16 @@ export default function ProfilePage() {
         setProfile(profileData)
         setOriginalProfile(profileData)
         setHasHealthProfile(healthProfileExists)
+        setGoalOptions(goals)
       } catch (error) {
         if (!active) return
         console.error('Failed to load profile:', error)
         setErrorMsg(`Không thể tải thông tin hồ sơ. ${getErrorMessage(error)}`)
       } finally {
-        if (active) setLoading(false)
+        if (active) {
+          setLoading(false)
+          setLoadingGoals(false)
+        }
       }
     }
 
@@ -194,6 +222,17 @@ export default function ProfilePage() {
       setErrorMsg('Cân nặng cần nằm trong khoảng từ 20 đến 300 kg.')
       return
     }
+    if (
+      profile.targetWeight !== '' &&
+      (!Number.isFinite(profile.targetWeight) || profile.targetWeight < 20 || profile.targetWeight > 300)
+    ) {
+      setErrorMsg('Cân nặng mục tiêu cần nằm trong khoảng từ 20 đến 300 kg.')
+      return
+    }
+    if (profile.targetWeight !== '' && !profile.healthGoal) {
+      setErrorMsg('Vui lòng chọn mục tiêu sức khỏe trước khi nhập cân nặng mục tiêu.')
+      return
+    }
     try {
       setSaving(true)
       setSuccessMsg('')
@@ -208,6 +247,17 @@ export default function ProfilePage() {
 
       if (hasHealthProfile) {
         await healthProfileApi.update(user.id, healthPayload)
+      }
+
+      if (profile.healthGoal) {
+        const goalID = Number(profile.healthGoal)
+        if (!Number.isInteger(goalID) || !goalOptions.some((goal) => goal.goalID === goalID)) {
+          throw new Error('Mục tiêu sức khỏe không hợp lệ. Vui lòng tải lại trang.')
+        }
+        await goalApi.saveUserGoal(user.id, {
+          goalID,
+          targetWeightKg: profile.targetWeight === '' ? null : profile.targetWeight,
+        })
       }
 
       await userProfileApi.updateProfile(user.id, {
@@ -294,7 +344,12 @@ export default function ProfilePage() {
           <div className={styles.main}>
             <div className={styles.row}>
               <BasicInfoCard profile={profile} onChange={handleChange} />
-              <HealthGoalCard profile={profile} onChange={handleChange} />
+              <HealthGoalCard
+                profile={profile}
+                goals={goalOptions}
+                loadingGoals={loadingGoals}
+                onChange={handleChange}
+              />
             </div>
             <div className={styles.row}>
               <ChangePasswordCard />

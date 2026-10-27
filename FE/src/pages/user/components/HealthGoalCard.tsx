@@ -1,27 +1,23 @@
-// src/pages/user/components/HealthGoalCard.tsx
-import { UserProfile } from '../profile/ProfilePage'
+import type { UserProfile } from '../profile/ProfilePage'
+import type { GoalOption } from '@/services/api/goalApi'
 import styles from './Card.module.css'
-
-const GOALS = [
-  { key: 'lose_fat',   title: 'Giảm mỡ bụng rõ ràng', sub: 'Giảm 0,3–0,5 kg mỗi tuần', icon: '🔥' },
-  { key: 'maintain',   title: 'Duy trì cân nặng',      sub: 'Ăn cân bằng, không tăng cân định kỳ', icon: '⚖️' },
-  { key: 'gain_muscle',title: 'Tăng cơ khỏe mạnh',     sub: 'Ưu tiên protein và xây dựng sức mạnh', icon: '💪' },
-]
 
 const ACTIVITY_LEVELS = [
   { value: 'sedentary', label: 'Ít vận động' },
-  { value: 'light',     label: 'Nhẹ nhàng' },
-  { value: 'moderate',  label: 'Vừa phải' },
-  { value: 'active',    label: 'Năng động' },
+  { value: 'light', label: 'Nhẹ nhàng' },
+  { value: 'moderate', label: 'Vừa phải' },
+  { value: 'active', label: 'Năng động' },
   { value: 'extra', label: 'Rất năng động' },
 ]
 
 interface Props {
   profile: UserProfile
+  goals: GoalOption[]
+  loadingGoals: boolean
   onChange: (field: keyof UserProfile, value: UserProfile[keyof UserProfile]) => void
 }
 
-export default function HealthGoalCard({ profile, onChange }: Props) {
+export default function HealthGoalCard({ profile, goals, loadingGoals, onChange }: Props) {
   return (
     <div className={styles.card}>
       <div className={styles.cardHeader}>
@@ -34,60 +30,77 @@ export default function HealthGoalCard({ profile, onChange }: Props) {
         </div>
         <div>
           <h2 className={styles.cardTitle}>Mục tiêu sức khỏe</h2>
-          <p className={styles.cardSubtitle}>Chọn một mục tiêu ưu tiên</p>
+          <p className={styles.cardSubtitle}>Chọn mục tiêu được tải từ hệ thống</p>
         </div>
       </div>
 
       <div className={styles.cardBody}>
-        {/* Goal options */}
-        <div className={styles.goalList}>
-          {GOALS.map(g => (
-            <button
-              key={g.key}
-              className={`${styles.goalItem} ${profile.healthGoal === g.key ? styles.goalActive : ''}`}
-              disabled
-            >
-              <span className={styles.goalIcon}>{g.icon}</span>
-              <div className={styles.goalText}>
-                <span className={styles.goalTitle}>{g.title}</span>
-                <span className={styles.goalSub}>{g.sub}</span>
-              </div>
-              <span className={`${styles.goalRadio} ${profile.healthGoal === g.key ? styles.goalRadioActive : ''}`}>
-                {profile.healthGoal === g.key && (
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="white" stroke="none">
-                    <circle cx="12" cy="12" r="10"/>
-                  </svg>
-                )}
-              </span>
-            </button>
-          ))}
+        <div className={styles.goalList} aria-label="Danh sách mục tiêu sức khỏe">
+          {loadingGoals ? (
+            <p className={styles.hintText} role="status">Đang tải mục tiêu sức khỏe...</p>
+          ) : goals.length === 0 ? (
+            <p className={styles.errorText} role="alert">
+              Chưa có mục tiêu trong hệ thống. Hãy cập nhật cơ sở dữ liệu rồi tải lại trang.
+            </p>
+          ) : goals.map((goal) => {
+            const isSelected = profile.healthGoal === String(goal.goalID)
+            return (
+              <button
+                type="button"
+                key={goal.goalID}
+                className={`${styles.goalItem} ${isSelected ? styles.goalActive : ''}`}
+                onClick={() => onChange('healthGoal', String(goal.goalID))}
+                aria-pressed={isSelected}
+              >
+                <span className={styles.goalIcon} aria-hidden="true">🎯</span>
+                <div className={styles.goalText}>
+                  <span className={styles.goalTitle}>{goal.goalName}</span>
+                  {goal.description && <span className={styles.goalSub}>{goal.description}</span>}
+                </div>
+                <span className={`${styles.goalRadio} ${isSelected ? styles.goalRadioActive : ''}`}>
+                  {isSelected && (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="white" stroke="none">
+                      <circle cx="12" cy="12" r="10"/>
+                    </svg>
+                  )}
+                </span>
+              </button>
+            )
+          })}
         </div>
 
-        {/* Target weight + activity */}
         <div className={styles.formRow}>
           <div className={styles.formGroup}>
-            <label className={styles.label}>Cân nặng mục tiêu</label>
+            <label className={styles.label} htmlFor="profile-target-weight">Cân nặng mục tiêu</label>
             <div className={styles.inputWrapper}>
               <input
+                id="profile-target-weight"
                 className={`${styles.input} ${styles.inputUnit}`}
                 type="number"
+                min="20"
+                max="300"
+                step="0.1"
                 value={profile.targetWeight}
-                disabled
-                placeholder=""
+                onChange={(event) => onChange(
+                  'targetWeight',
+                  event.target.value === '' ? '' : Number(event.target.value),
+                )}
+                placeholder="Ví dụ: 60"
               />
               <span className={styles.unit}>kg</span>
             </div>
           </div>
           <div className={styles.formGroup}>
-            <label className={styles.label}>Mức vận động</label>
+            <label className={styles.label} htmlFor="profile-activity-level">Mức vận động</label>
             <select
+              id="profile-activity-level"
               className={styles.select}
               value={profile.activityLevel}
-              onChange={e => onChange('activityLevel', e.target.value)}
+              onChange={(event) => onChange('activityLevel', event.target.value)}
             >
               <option value="">Chưa cập nhật</option>
-              {ACTIVITY_LEVELS.map(a => (
-                <option key={a.value} value={a.value}>{a.label}</option>
+              {ACTIVITY_LEVELS.map((activity) => (
+                <option key={activity.value} value={activity.value}>{activity.label}</option>
               ))}
             </select>
           </div>

@@ -15,3 +15,11 @@ Ví dụ thêm một cặp hỏi–đáp:
 INSERT INTO AiKnowledgeMessages (Question, Answer, Keywords, IsActive)
 VALUES (N'...', N'...', N'từ khóa 1, từ khóa 2', 1);
 ```
+
+## Mục tiêu sức khỏe
+
+Trang hồ sơ tải danh mục mục tiêu và mục tiêu đang chọn từ API; lựa chọn được lưu vào `UserGoals`, không dùng dữ liệu mẫu phía frontend. Chạy migration để thêm cân nặng mục tiêu và các lựa chọn ban đầu:
+
+```powershell
+dotnet ef database update --project Poo_HMS.Infrastructure --startup-project Poo_HMS.API
+```

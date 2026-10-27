@@ -90,6 +90,7 @@ export default function WeeklyMealPlanPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [generatingPlan, setGeneratingPlan] = useState(false);
 
   const weekDates = useMemo(
     () => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
@@ -197,6 +198,27 @@ export default function WeeklyMealPlanPage() {
     }
   };
 
+  const generatePersonalizedPlan = async () => {
+    if (!Number.isInteger(userId) || userId <= 0) return;
+    setActionLoading(true);
+    setGeneratingPlan(true);
+    setActionError(null);
+    setFeedback(null);
+    try {
+      const response = await mealPlanApi.generatePersonalized(userId, selectedDate);
+      if (!response.data.success) {
+        throw new Error(response.data.message || 'Không thể tạo thực đơn tự động.');
+      }
+      setFeedback(response.data.message || 'Đã tạo thực đơn theo hồ sơ sức khỏe và mục tiêu của bạn.');
+      await loadPlans();
+    } catch (error) {
+      setActionError(getErrorMessage(error, 'Không thể tạo thực đơn tự động.'));
+    } finally {
+      setGeneratingPlan(false);
+      setActionLoading(false);
+    }
+  };
+
   const addFoodToSelectedPlan = async (food: FoodRecommendationDto) => {
     if (!Number.isInteger(userId) || userId <= 0) return;
     setActionLoading(true);
@@ -265,6 +287,15 @@ export default function WeeklyMealPlanPage() {
               title={selectedPlan ? 'Ngày này đã có kế hoạch' : undefined}
             >
               + Tạo thực đơn
+            </button>
+            <button
+              type="button"
+              className="weekly-plan-ai-button"
+              onClick={() => void generatePersonalizedPlan()}
+              disabled={actionLoading || !!selectedPlan}
+              title={selectedPlan ? 'Ngày này đã có kế hoạch' : 'Tạo thực đơn theo hồ sơ sức khỏe và mục tiêu'}
+            >
+              {generatingPlan ? 'Đang tạo thực đơn…' : '✨ AI tạo thực đơn'}
             </button>
           </div>
         </div>

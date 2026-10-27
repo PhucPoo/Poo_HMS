@@ -15,6 +15,9 @@ public class UserGoalConfiguration : IEntityTypeConfiguration<UserGoal>
         builder.Property(ug => ug.TargetCalories)
             .HasPrecision(7, 2);
 
+        builder.Property(ug => ug.TargetWeightKg)
+            .HasPrecision(5, 2);
+
         builder.Property(ug => ug.ProteinPercent)
             .HasPrecision(5, 2);
 

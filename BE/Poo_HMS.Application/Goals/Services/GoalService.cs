@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Poo_HMS.Application.Goals.DTOs;
 using Poo_HMS.Application.Goals.Interfaces;
+using Poo_HMS.Domain.Entities;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
 
 namespace Poo_HMS.Application.Goals.Services;
@@ -8,15 +9,143 @@ namespace Poo_HMS.Application.Goals.Services;
 public class GoalService : IGoalService
 {
     private readonly IHealthProfileRepository _healthProfileRepository;
+    private readonly IRepository<Goal> _goalRepository;
+    private readonly IRepository<UserGoal> _userGoalRepository;
+    private readonly IRepository<User> _userRepository;
     private readonly ILogger<GoalService> _logger;
 
     // 7700 kcal per kg is a common approximation for human adipose tissue energy (use carefully)
     private const decimal KcalPerKg = 7700m;
 
-    public GoalService(IHealthProfileRepository healthProfileRepository, ILogger<GoalService> logger)
+    public GoalService(
+        IHealthProfileRepository healthProfileRepository,
+        IRepository<Goal> goalRepository,
+        IRepository<UserGoal> userGoalRepository,
+        IRepository<User> userRepository,
+        ILogger<GoalService> logger)
     {
         _healthProfileRepository = healthProfileRepository;
+        _goalRepository = goalRepository;
+        _userGoalRepository = userGoalRepository;
+        _userRepository = userRepository;
         _logger = logger;
+    }
+
+    public async Task<UserGoalResultDto> GetAvailableGoalsAsync(CancellationToken cancellationToken = default)
+    {
+        var goals = await _goalRepository.GetAllAsync(cancellationToken);
+        return new UserGoalResultDto
+        {
+            Success = true,
+            Message = "Available health goals retrieved.",
+            Items = goals
+                .OrderBy(goal => goal.GoalID)
+                .Select(goal => new GoalOptionDto
+                {
+                    GoalID = goal.GoalID,
+                    GoalName = goal.GoalName,
+                    Description = goal.Description
+                })
+                .ToList()
+        };
+    }
+
+    public async Task<UserGoalResultDto> GetUserGoalAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var userGoals = await _userGoalRepository.FindAsync(
+            goal => goal.UserID == userId && goal.Status == "Active",
+            cancellationToken);
+        var activeGoal = userGoals.OrderByDescending(goal => goal.StartDate).FirstOrDefault();
+        if (activeGoal == null)
+        {
+            return new UserGoalResultDto
+            {
+                Success = true,
+                Message = "No active health goal.",
+                Data = null
+            };
+        }
+
+        var goal = await _goalRepository.GetByIdAsync(activeGoal.GoalID, cancellationToken);
+        if (goal == null)
+        {
+            return new UserGoalResultDto
+            {
+                Success = false,
+                Message = "The selected health goal no longer exists."
+            };
+        }
+
+        return new UserGoalResultDto
+        {
+            Success = true,
+            Message = "Active health goal retrieved.",
+            Data = MapUserGoal(activeGoal, goal.GoalName)
+        };
+    }
+
+    public async Task<UserGoalResultDto> SaveUserGoalAsync(
+        int userId,
+        SaveUserGoalRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user == null)
+        {
+            return new UserGoalResultDto { Success = false, Message = "User not found." };
+        }
+
+        var goal = await _goalRepository.GetByIdAsync(request.GoalID, cancellationToken);
+        if (goal == null)
+        {
+            return new UserGoalResultDto { Success = false, Message = "Health goal not found." };
+        }
+
+        var userGoals = await _userGoalRepository.FindAsync(
+            item => item.UserID == userId && item.Status == "Active",
+            cancellationToken);
+        var activeGoal = userGoals.OrderByDescending(item => item.StartDate).FirstOrDefault();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        foreach (var previousGoal in userGoals.Where(item => item != activeGoal))
+        {
+            previousGoal.Status = "Inactive";
+            previousGoal.EndDate = today;
+            _userGoalRepository.Update(previousGoal);
+        }
+
+        if (activeGoal == null)
+        {
+            activeGoal = new UserGoal
+            {
+                UserID = userId,
+                GoalID = goal.GoalID,
+                TargetWeightKg = request.TargetWeightKg,
+                StartDate = today,
+                Status = "Active"
+            };
+
+            SetMacroTargets(activeGoal, goal.GoalName);
+            await _userGoalRepository.AddAsync(activeGoal, cancellationToken);
+        }
+        else
+        {
+            activeGoal.GoalID = goal.GoalID;
+            activeGoal.TargetWeightKg = request.TargetWeightKg;
+            activeGoal.StartDate = today;
+            SetMacroTargets(activeGoal, goal.GoalName);
+            _userGoalRepository.Update(activeGoal);
+        }
+
+        await _userGoalRepository.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Saved health goal {GoalId} for user {UserId}.", goal.GoalID, userId);
+        return new UserGoalResultDto
+        {
+            Success = true,
+            Message = "Health goal saved.",
+            Data = MapUserGoal(activeGoal, goal.GoalName)
+        };
     }
 
     public async Task<GoalResultDto> SuggestGoalsAsync(GoalRequestDto request, CancellationToken cancellationToken = default)
@@ -91,6 +220,57 @@ public class GoalService : IGoalService
         if (conditions.Contains("cardiovascular", StringComparer.OrdinalIgnoreCase))
             sb.Append("For cardiovascular risk: lower sodium, increase soluble fiber and omega-3 sources. ");
         return sb.ToString().Trim();
+    }
+
+    private static UserGoalDto MapUserGoal(UserGoal userGoal, string goalName)
+    {
+        return new UserGoalDto
+        {
+            UserGoalID = userGoal.UserGoalID,
+            GoalID = userGoal.GoalID,
+            GoalName = goalName,
+            TargetWeightKg = userGoal.TargetWeightKg,
+            TargetCalories = userGoal.TargetCalories,
+            ProteinPercent = userGoal.ProteinPercent,
+            CarbPercent = userGoal.CarbPercent,
+            FatPercent = userGoal.FatPercent,
+            StartDate = userGoal.StartDate
+        };
+    }
+
+    private static void SetMacroTargets(UserGoal userGoal, string goalName)
+    {
+        var normalizedName = goalName
+            .Normalize(System.Text.NormalizationForm.FormD)
+            .Where(character => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(character) !=
+                System.Globalization.UnicodeCategory.NonSpacingMark)
+            .Aggregate(new System.Text.StringBuilder(), (builder, character) => builder.Append(character))
+            .ToString()
+            .Replace('đ', 'd')
+            .Replace('Đ', 'D')
+            .ToLowerInvariant();
+
+        if (normalizedName.Contains("giam") || normalizedName.Contains("loss"))
+        {
+            userGoal.ProteinPercent = 30m;
+            userGoal.CarbPercent = 40m;
+            userGoal.FatPercent = 30m;
+        }
+        else if (normalizedName.Contains("tang") || normalizedName.Contains("gain") ||
+                 normalizedName.Contains("muscle"))
+        {
+            userGoal.ProteinPercent = 30m;
+            userGoal.CarbPercent = 45m;
+            userGoal.FatPercent = 25m;
+        }
+        else
+        {
+            userGoal.ProteinPercent = 25m;
+            userGoal.CarbPercent = 50m;
+            userGoal.FatPercent = 25m;
+        }
+
+        userGoal.TargetCalories = null;
     }
 
     private static decimal CalculateBmr(decimal weightKg, decimal heightCm, int age, string gender)

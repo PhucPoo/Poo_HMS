@@ -13,6 +13,10 @@ export const mealPlanApi = {
     }),
   createForUser: (userId: number, payload: CreateMealPlanPayload) =>
     apiClient.post<MealPlanResultDto>(`/meal-plans/user/${userId}`, payload),
+  generatePersonalized: (userId: number, planDate: string) =>
+    apiClient.post<MealPlanResultDto>(`/meal-plans/user/${userId}/generate`, null, {
+      params: { planDate },
+    }),
   addFood: (mealPlanId: number, payload: MealPlanItemPayload) =>
     apiClient.post<MealPlanResultDto>(`/meal-plans/${mealPlanId}/items`, payload),
   removeFood: (mealPlanDetailId: number) =>

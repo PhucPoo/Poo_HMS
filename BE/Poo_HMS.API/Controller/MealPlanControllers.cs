@@ -70,4 +70,11 @@ public class MealPlanController : ControllerBase
     public async Task<IActionResult> CreateMealPlan(int userId, [FromBody] CreateMealPlanRequestDto request, CancellationToken cancellationToken)
         => HandleResult(await _mealPlanService.CreateMealPlanAsync(userId, request, cancellationToken));
 
+    [HttpPost("user/{userId:int}/generate")]
+    public async Task<IActionResult> GeneratePersonalizedMealPlan(
+        int userId,
+        [FromQuery] DateOnly planDate,
+        CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.GeneratePersonalizedMealPlanAsync(userId, planDate, cancellationToken));
+
 }

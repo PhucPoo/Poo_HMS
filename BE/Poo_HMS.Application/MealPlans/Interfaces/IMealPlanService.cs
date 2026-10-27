@@ -12,6 +12,8 @@ public interface IMealPlanService
 
     Task<MealPlanResultDto> CreateMealPlanAsync(int userId, CreateMealPlanRequestDto request, CancellationToken cancellationToken = default);
 
+    Task<MealPlanResultDto> GeneratePersonalizedMealPlanAsync(int userId, DateOnly planDate, CancellationToken cancellationToken = default);
+
     Task<MealPlanResultDto> UpdateMealPlanAsync(int mealPlanId, UpdateMealPlanRequestDto request, CancellationToken cancellationToken = default);
 
     Task<MealPlanResultDto> DeleteMealPlanAsync(int mealPlanId, CancellationToken cancellationToken = default);

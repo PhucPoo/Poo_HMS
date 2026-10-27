@@ -1396,13 +1396,13 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             RoleID = 1,
-                            CreatedAt = new DateTime(2026, 10, 27, 14, 7, 15, 689, DateTimeKind.Utc).AddTicks(8695),
+                            CreatedAt = new DateTime(2026, 10, 27, 15, 2, 3, 419, DateTimeKind.Utc).AddTicks(4245),
                             RoleName = "User"
                         },
                         new
                         {
                             RoleID = 2,
-                            CreatedAt = new DateTime(2026, 10, 27, 14, 7, 15, 689, DateTimeKind.Utc).AddTicks(8699),
+                            CreatedAt = new DateTime(2026, 10, 27, 15, 2, 3, 419, DateTimeKind.Utc).AddTicks(4249),
                             RoleName = "Admin"
                         });
                 });
@@ -1478,11 +1478,11 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             UserID = 1,
-                            CreatedAt = new DateTime(2026, 10, 27, 14, 7, 15, 691, DateTimeKind.Utc).AddTicks(5074),
+                            CreatedAt = new DateTime(2026, 10, 27, 15, 2, 3, 421, DateTimeKind.Utc).AddTicks(323),
                             Email = "admin@gmail.com",
                             FullName = "Administrator",
                             IsEmailVerified = true,
-                            PasswordHash = "$2a$11$VWnYc/B1X5NPaWItXUcldOQ/nV3jYby6PVch.eabrlJwDp4lsKQii",
+                            PasswordHash = "$2a$11$5WXDQoCDxlQ51zy15PBf9..vrfaCMa93rsVfEffgkSn/6Z0BcFoTq",
                             RoleID = 2,
                             Status = "Active"
                         });
@@ -1676,6 +1676,10 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Property<decimal?>("TargetCalories")
                         .HasPrecision(7, 2)
                         .HasColumnType("decimal(7,2)");
+
+                    b.Property<decimal?>("TargetWeightKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<int>("UserID")
                         .HasColumnType("int");

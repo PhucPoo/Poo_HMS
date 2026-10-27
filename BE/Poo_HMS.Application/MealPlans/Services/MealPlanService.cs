@@ -2,6 +2,8 @@ using Poo_HMS.Application.MealPlans.DTOs;
 using Poo_HMS.Application.MealPlans.Interfaces;
 using Poo_HMS.Domain.Entities;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
+using System.Globalization;
+using System.Text;
 
 namespace Poo_HMS.Application.MealPlans.Services;
 
@@ -11,17 +13,23 @@ public class MealPlanService : IMealPlanService
     private readonly IRepository<MealPlanDetail> _detailRepository;
     private readonly IFoodRepository _foodRepository;
     private readonly IHealthProfileRepository _healthProfileRepository;
+    private readonly IRepository<UserGoal> _userGoalRepository;
+    private readonly IRepository<Goal> _goalRepository;
 
     public MealPlanService(
         IMealPlanRepository mealPlanRepository,
         IRepository<MealPlanDetail> detailRepository,
         IFoodRepository foodRepository,
-        IHealthProfileRepository healthProfileRepository)
+        IHealthProfileRepository healthProfileRepository,
+        IRepository<UserGoal> userGoalRepository,
+        IRepository<Goal> goalRepository)
     {
         _mealPlanRepository = mealPlanRepository;
         _detailRepository = detailRepository;
         _foodRepository = foodRepository;
         _healthProfileRepository = healthProfileRepository;
+        _userGoalRepository = userGoalRepository;
+        _goalRepository = goalRepository;
     }
 
     public async Task<MealPlanResultDto> GetRecommendedPlansAsync(int userId, CancellationToken cancellationToken = default)
@@ -129,6 +137,110 @@ public class MealPlanService : IMealPlanService
         await RecalculateTotalsAsync(mp, cancellationToken);
 
         return Success("Meal plan created.", MapToDto(mp));
+    }
+
+    public async Task<MealPlanResultDto> GeneratePersonalizedMealPlanAsync(
+        int userId,
+        DateOnly planDate,
+        CancellationToken cancellationToken = default)
+    {
+        var existingPlan = await _mealPlanRepository.GetByUserAndDateAsync(userId, planDate, cancellationToken);
+        if (existingPlan != null)
+            return Fail("Ngày đã chọn đã có thực đơn. Hãy chọn ngày khác để tạo thực đơn tự động.");
+
+        var healthProfile = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (healthProfile == null)
+            return Fail("Bạn cần hoàn thành hồ sơ sức khỏe trước khi tạo thực đơn tự động.");
+
+        var activeGoals = await _userGoalRepository.FindAsync(
+            goal => goal.UserID == userId &&
+                goal.Status == "Active" &&
+                goal.StartDate <= planDate &&
+                (!goal.EndDate.HasValue || goal.EndDate.Value >= planDate),
+            cancellationToken);
+        var activeGoal = activeGoals
+            .OrderByDescending(goal => goal.StartDate)
+            .FirstOrDefault();
+        if (activeGoal == null)
+            return Fail("Bạn cần thiết lập mục tiêu sức khỏe đang hoạt động trước khi tạo thực đơn tự động.");
+
+        var goal = await _goalRepository.GetByIdAsync(activeGoal.GoalID, cancellationToken);
+        var goalName = goal?.GoalName ?? string.Empty;
+        var goalType = GetGoalType(goalName);
+
+        var baselineCalories = healthProfile.TDEE ??
+            CalculateBmr(healthProfile.Weight, healthProfile.Height, healthProfile.Age, healthProfile.Gender) *
+            ActivityMultiplier(healthProfile.ActivityLevel);
+        var targetCalories = activeGoal.TargetCalories.GetValueOrDefault();
+        if (targetCalories <= 0)
+        {
+            targetCalories = goalType switch
+            {
+                MealGoalType.WeightLoss => Math.Max(
+                    healthProfile.BMR ?? CalculateBmr(healthProfile.Weight, healthProfile.Height, healthProfile.Age, healthProfile.Gender),
+                    baselineCalories * 0.85m),
+                MealGoalType.WeightGain => baselineCalories * 1.1m,
+                _ => baselineCalories
+            };
+        }
+
+        if (targetCalories <= 0)
+            return Fail("Không thể xác định nhu cầu năng lượng từ hồ sơ sức khỏe của bạn.");
+
+        var macroRatios = GetMacroRatios(activeGoal, goalType);
+        var foods = await _foodRepository.GetActiveAsync(cancellationToken);
+        if (foods.Count < 3)
+            return Fail("Cần có ít nhất 3 món ăn đang hoạt động để tạo thực đơn.");
+
+        var mealTypes = new[] { "Breakfast", "Lunch", "Dinner" };
+        var selectedFoods = new List<Food>(mealTypes.Length);
+        var targetCaloriesPerMeal = targetCalories / mealTypes.Length;
+        var targetProteinPerMeal = targetCalories * macroRatios.Protein / 4m / mealTypes.Length;
+        var targetCarbPerMeal = targetCalories * macroRatios.Carb / 4m / mealTypes.Length;
+        var targetFatPerMeal = targetCalories * macroRatios.Fat / 9m / mealTypes.Length;
+
+        foreach (var _ in mealTypes)
+        {
+            var bestFood = foods
+                .Where(food => selectedFoods.All(selected => selected.FoodID != food.FoodID))
+                .OrderBy(food => ScoreFood(
+                    food,
+                    targetCaloriesPerMeal,
+                    targetProteinPerMeal,
+                    targetCarbPerMeal,
+                    targetFatPerMeal))
+                .First();
+            selectedFoods.Add(bestFood);
+        }
+
+        var mealPlan = new MealPlan
+        {
+            UserID = userId,
+            PlanDate = planDate,
+            Notes = $"Thực đơn tự động theo hồ sơ sức khỏe và mục tiêu: {goalName}".Trim()
+        };
+        await _mealPlanRepository.AddAsync(mealPlan, cancellationToken);
+
+        var details = mealTypes.Select((mealType, index) => new MealPlanDetail
+        {
+            MealPlan = mealPlan,
+            FoodID = selectedFoods[index].FoodID,
+            MealType = mealType,
+            Quantity = 1,
+            Calories = selectedFoods[index].Calories,
+            Protein = selectedFoods[index].Protein,
+            Carb = selectedFoods[index].Carb,
+            Fat = selectedFoods[index].Fat
+        }).ToList();
+
+        await _detailRepository.AddRangeAsync(details, cancellationToken);
+        await _mealPlanRepository.SaveChangesAsync(cancellationToken);
+        await RecalculateTotalsAsync(mealPlan, cancellationToken);
+
+        var savedMealPlan = await _mealPlanRepository.GetWithDetailsAsync(mealPlan.MealPlanID, cancellationToken);
+        return Success(
+            "Đã tạo thực đơn phù hợp với hồ sơ sức khỏe và mục tiêu của bạn.",
+            MapToDto(savedMealPlan ?? mealPlan));
     }
 
     public async Task<MealPlanResultDto> UpdateMealPlanAsync(int mealPlanId, UpdateMealPlanRequestDto request, CancellationToken cancellationToken = default)
@@ -250,6 +362,110 @@ public class MealPlanService : IMealPlanService
     private static MealPlanResultDto Fail(string message) => new() { Success = false, Message = message };
 
     private static MealPlanResultDto Success(string message, MealPlanDto? data = null) => new() { Success = true, Message = message, Data = data };
+
+    private static decimal ScoreFood(
+        Food food,
+        decimal targetCalories,
+        decimal targetProtein,
+        decimal targetCarb,
+        decimal targetFat)
+    {
+        return RelativeDifference(food.Calories, targetCalories) * 0.55m
+            + RelativeDifference(food.Protein, targetProtein) * 0.2m
+            + RelativeDifference(food.Carb, targetCarb) * 0.15m
+            + RelativeDifference(food.Fat, targetFat) * 0.1m;
+    }
+
+    private static decimal RelativeDifference(decimal actual, decimal target)
+        => Math.Abs(actual - target) / Math.Max(target, 1m);
+
+    private static (decimal Protein, decimal Carb, decimal Fat) GetMacroRatios(UserGoal goal, MealGoalType goalType)
+    {
+        if (goal.ProteinPercent is > 0 &&
+            goal.CarbPercent is > 0 &&
+            goal.FatPercent is > 0)
+        {
+            var total = goal.ProteinPercent.Value + goal.CarbPercent.Value + goal.FatPercent.Value;
+            return (
+                goal.ProteinPercent.Value / total,
+                goal.CarbPercent.Value / total,
+                goal.FatPercent.Value / total);
+        }
+
+        return goalType switch
+        {
+            MealGoalType.WeightLoss => (0.3m, 0.4m, 0.3m),
+            MealGoalType.WeightGain => (0.3m, 0.45m, 0.25m),
+            _ => (0.25m, 0.5m, 0.25m)
+        };
+    }
+
+    private static MealGoalType GetGoalType(string goalName)
+    {
+        var normalizedName = RemoveDiacritics(goalName)
+            .Replace('đ', 'd')
+            .ToLowerInvariant();
+
+        if (normalizedName.Contains("giam can") ||
+            normalizedName.Contains("giam mo") ||
+            normalizedName.Contains("weight loss") ||
+            normalizedName.Contains("lose weight"))
+        {
+            return MealGoalType.WeightLoss;
+        }
+
+        if (normalizedName.Contains("tang can") ||
+            normalizedName.Contains("tang co") ||
+            normalizedName.Contains("weight gain") ||
+            normalizedName.Contains("muscle"))
+        {
+            return MealGoalType.WeightGain;
+        }
+
+        return MealGoalType.General;
+    }
+
+    private static string RemoveDiacritics(string value)
+    {
+        var normalizedValue = value.Normalize(NormalizationForm.FormD);
+        var result = new StringBuilder(normalizedValue.Length);
+        foreach (var character in normalizedValue)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+                result.Append(character);
+        }
+
+        return result.ToString().Normalize(NormalizationForm.FormC);
+    }
+
+    private static decimal CalculateBmr(decimal weightKg, decimal heightCm, int age, string gender)
+    {
+        var baseValue = 10m * weightKg + 6.25m * heightCm - 5m * age;
+        return gender.Equals("male", StringComparison.OrdinalIgnoreCase) ||
+            gender.Equals("m", StringComparison.OrdinalIgnoreCase)
+            ? baseValue + 5m
+            : baseValue - 161m;
+    }
+
+    private static decimal ActivityMultiplier(string activityLevel)
+    {
+        return activityLevel?.ToLowerInvariant() switch
+        {
+            "sedentary" => 1.2m,
+            "light" or "lightly active" => 1.375m,
+            "moderate" or "moderately active" => 1.55m,
+            "active" or "very active" => 1.725m,
+            "extra" or "extra active" => 1.9m,
+            _ => 1.2m
+        };
+    }
+
+    private enum MealGoalType
+    {
+        General,
+        WeightLoss,
+        WeightGain
+    }
 
     private async Task RecalculateTotalsAsync(MealPlan mp, CancellationToken cancellationToken)
     {
