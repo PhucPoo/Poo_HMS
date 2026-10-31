@@ -14,14 +14,20 @@ namespace Poo_HMS.Application.Common.Image
             _wwwrootPath = wwwrootPath ?? throw new ArgumentNullException(nameof(wwwrootPath));
         }
 
-        public async Task<string> SaveImageAsync(IFormFile file, string folderRelativePath)
+        public async Task<string> SaveImageAsync(
+            IFormFile file,
+            string folderRelativePath,
+            string? fileExtension = null)
         {
             if (file == null || file.Length == 0) throw new ArgumentException("File is empty", nameof(file));
 
             var folder = Path.Combine(_wwwrootPath, folderRelativePath.TrimStart('/','\\'));
             Directory.CreateDirectory(folder);
 
-            var fileName = Guid.NewGuid().ToString("N") + Path.GetExtension(file.FileName);
+            var extension = string.IsNullOrWhiteSpace(fileExtension)
+                ? Path.GetExtension(file.FileName)
+                : fileExtension;
+            var fileName = Guid.NewGuid().ToString("N") + extension;
             var fullPath = Path.Combine(folder, fileName);
 
             await using var stream = new FileStream(fullPath, FileMode.Create);

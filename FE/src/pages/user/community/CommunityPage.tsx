@@ -1,8 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+import { useAuth } from '@/contexts/AuthContext';
 import UserLayout from '@/layouts/UserLayout';
+import { API_BASE_URL } from '@/constants/api';
+import {
+  communityApi,
+  type CommunityPost,
+  type ReactionType,
+} from '@/services/api/communityApi';
 import './community.css';
-
-const categories = ['Tất cả bài viết', 'Thảo luận', 'Câu hỏi', 'Hình ảnh'];
 
 const rssToJsonUrl = 'https://rss2json.vercel.app/api';
 const healthyFoodSearch =
@@ -159,7 +165,58 @@ const EmptyState: React.FC<EmptyStateProps> = ({ title, description, icon }) => 
   </div>
 );
 
+const reactions: { type: ReactionType; label: string; emoji: string }[] = [
+  { type: 'like', label: 'Thích', emoji: '👍' },
+  { type: 'love', label: 'Yêu thích', emoji: '❤️' },
+  { type: 'haha', label: 'Haha', emoji: '😂' },
+  { type: 'wow', label: 'Wow', emoji: '😮' },
+  { type: 'sad', label: 'Buồn', emoji: '😢' },
+  { type: 'angry', label: 'Phẫn nộ', emoji: '😡' },
+];
+
+const maxCommunityImageSize = 5 * 1024 * 1024;
+
+function getHubUrl(): string {
+  const url = new URL(API_BASE_URL);
+  url.pathname = `${url.pathname.replace(/\/api\/?$/i, '').replace(/\/$/, '')}/hubs/community`;
+  return url.toString();
+}
+
+function getCommunityImageUrl(imagePath: string): string {
+  const apiRoot = new URL(API_BASE_URL);
+  apiRoot.pathname = `${apiRoot.pathname.replace(/\/api\/?$/i, '').replace(/\/$/, '')}/`;
+  return new URL(imagePath.replace(/^\/+/, ''), apiRoot).toString();
+}
+
+function getErrorMessage(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const response = error.response;
+    if (typeof response === 'object' && response !== null && 'data' in response) {
+      const data = response.data;
+      if (typeof data === 'object' && data !== null && 'message' in data &&
+        typeof data.message === 'string') {
+        return data.message;
+      }
+    }
+  }
+
+  return error instanceof Error ? error.message : 'Đã xảy ra lỗi. Vui lòng thử lại.';
+}
+
 export const CommunityPage: React.FC = () => {
+  const { user, token } = useAuth();
+  const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [isLoadingPosts, setIsLoadingPosts] = useState(true);
+  const [communityError, setCommunityError] = useState('');
+  const [postContent, setPostContent] = useState('');
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [commentContent, setCommentContent] = useState<Record<number, string>>({});
+  const [isSubmittingPost, setIsSubmittingPost] = useState(false);
+  const [submittingCommentId, setSubmittingCommentId] = useState<number | null>(null);
+  const [connectionState, setConnectionState] = useState<'connecting' | 'connected' | 'disconnected'>(
+    'connecting',
+  );
   const [sourceStates, setSourceStates] = useState<NewsSourceState[]>(
     newsSources.map((source) => ({
       id: source.id,
@@ -168,6 +225,135 @@ export const CommunityPage: React.FC = () => {
       articles: [],
     })),
   );
+
+  const loadPosts = useCallback(async () => {
+    try {
+      const result = await communityApi.getPosts();
+      setPosts(result);
+      setCommunityError('');
+    } catch (error) {
+      setCommunityError(getErrorMessage(error));
+    } finally {
+      setIsLoadingPosts(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPosts();
+  }, [loadPosts]);
+
+  useEffect(() => {
+    if (!selectedImage) {
+      setImagePreviewUrl(null);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(selectedImage);
+    setImagePreviewUrl(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [selectedImage]);
+
+  useEffect(() => {
+    if (!token) {
+      setConnectionState('disconnected');
+      return;
+    }
+
+    let active = true;
+    const connection = new HubConnectionBuilder()
+      .withUrl(getHubUrl(), { accessTokenFactory: () => token })
+      .withAutomaticReconnect()
+      .configureLogging(LogLevel.Warning)
+      .build();
+
+    connection.on('CommunityUpdated', () => {
+      void loadPosts();
+    });
+    connection.onreconnecting(() => {
+      if (active) {
+        setConnectionState('connecting');
+      }
+    });
+    connection.onreconnected(() => {
+      if (active) {
+        setConnectionState('connected');
+        void loadPosts();
+      }
+    });
+    connection.onclose(() => {
+      if (active) {
+        setConnectionState('disconnected');
+      }
+    });
+
+    void connection.start()
+      .then(() => {
+        if (active) {
+          setConnectionState('connected');
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setConnectionState('disconnected');
+          setCommunityError(`Không thể kết nối cập nhật trực tiếp: ${getErrorMessage(error)}`);
+        }
+      });
+
+    return () => {
+      active = false;
+      void connection.stop();
+    };
+  }, [loadPosts, token]);
+
+  const submitPost = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!postContent.trim() && !selectedImage) {
+      return;
+    }
+
+    setIsSubmittingPost(true);
+    setCommunityError('');
+    try {
+      await communityApi.createPost(postContent.trim(), selectedImage);
+      setPostContent('');
+      setSelectedImage(null);
+      await loadPosts();
+    } catch (error) {
+      setCommunityError(getErrorMessage(error));
+    } finally {
+      setIsSubmittingPost(false);
+    }
+  };
+
+  const submitComment = async (event: React.FormEvent<HTMLFormElement>, postId: number) => {
+    event.preventDefault();
+    const content = commentContent[postId]?.trim();
+    if (!content) {
+      return;
+    }
+
+    setSubmittingCommentId(postId);
+    setCommunityError('');
+    try {
+      await communityApi.addComment(postId, content);
+      setCommentContent((current) => ({ ...current, [postId]: '' }));
+      await loadPosts();
+    } catch (error) {
+      setCommunityError(getErrorMessage(error));
+    } finally {
+      setSubmittingCommentId(null);
+    }
+  };
+
+  const toggleReaction = async (postId: number, reaction: ReactionType) => {
+    setCommunityError('');
+    try {
+      await communityApi.toggleReaction(postId, reaction);
+      await loadPosts();
+    } catch (error) {
+      setCommunityError(getErrorMessage(error));
+    }
+  };
 
   const loadArticles = useCallback(async () => {
     setSourceStates(
@@ -253,34 +439,6 @@ export const CommunityPage: React.FC = () => {
             </div>
           </header>
 
-          <div className="community-toolbar">
-            <nav className="community-tabs" aria-label="Danh mục cộng đồng">
-              {categories.map((category, index) => (
-                <button
-                  key={category}
-                  type="button"
-                  className={`community-tab${index === 0 ? ' active' : ''}`}
-                  disabled={index !== 0}
-                  title={index === 0 ? undefined : 'Danh mục sẽ khả dụng khi bảng tin được kết nối'}
-                >
-                  {category}
-                </button>
-              ))}
-            </nav>
-            <label className="community-search">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="10.8" cy="10.8" r="6.8" />
-                <path d="m16 16 4 4" />
-              </svg>
-              <input
-                type="search"
-                aria-label="Tìm kiếm bài viết"
-                placeholder="Tìm kiếm bài viết"
-                disabled
-              />
-            </label>
-          </div>
-
           <div className="community-columns">
             <main className="community-feed" aria-label="Bảng tin cộng đồng">
               <section className="community-feed-card">
@@ -289,22 +447,170 @@ export const CommunityPage: React.FC = () => {
                     <h2>Bảng tin cộng đồng</h2>
                     <p>Những câu chuyện và chia sẻ từ các thành viên</p>
                   </div>
-                  <span className="community-live-indicator">
-                    <span />
-                    Cộng đồng
+                  <span className={`community-live-status ${connectionState}`} role="status">
+                    {connectionState === 'connected'
+                      ? 'Đang trực tiếp'
+                      : connectionState === 'connecting'
+                        ? 'Đang kết nối'
+                        : 'Ngoại tuyến'}
                   </span>
                 </div>
-                <EmptyState
-                  title="Bảng tin đang được chuẩn bị"
-                  description="Bài viết và thảo luận sẽ xuất hiện tại đây khi tính năng cộng đồng được kết nối."
-                  icon={
-                    <svg viewBox="0 0 48 48" fill="none">
-                      <path d="M11 13.5h26A3.5 3.5 0 0 1 40.5 17v17a3.5 3.5 0 0 1-3.5 3.5H18l-9 5V17a3.5 3.5 0 0 1 3.5-3.5Z" />
-                      <path d="M17 22h14M17 29h9" />
-                      <path d="m33 9 1.5 3.5L38 14l-3.5 1.5L33 19l-1.5-3.5L28 14l3.5-1.5L33 9Z" />
-                    </svg>
-                  }
-                />
+                <form className="community-composer" onSubmit={submitPost}>
+                  <div className="community-composer-author">
+                    <span className="community-avatar" aria-hidden="true">
+                      {user?.fullName?.charAt(0).toLocaleUpperCase('vi') ?? 'B'}
+                    </span>
+                    <span>Chia sẻ cùng cộng đồng</span>
+                  </div>
+                  <textarea
+                    aria-label="Nội dung bài viết"
+                    maxLength={5000}
+                    onChange={(event) => setPostContent(event.target.value)}
+                    placeholder="Bạn muốn chia sẻ điều gì về hành trình sống khỏe?"
+                    value={postContent}
+                  />
+                  {imagePreviewUrl && (
+                    <div className="community-image-preview">
+                      <img src={imagePreviewUrl} alt="Ảnh xem trước bài đăng" />
+                      <button
+                        type="button"
+                        onClick={() => setSelectedImage(null)}
+                        aria-label="Gỡ ảnh khỏi bài đăng"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
+                  <div className="community-composer-footer">
+                    <div className="community-composer-actions">
+                      <label className="community-image-picker">
+                        <span aria-hidden="true">▧</span>
+                        Ảnh
+                        <input
+                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          aria-label="Chọn ảnh cho bài đăng"
+                          type="file"
+                          onChange={(event) => {
+                            const file = event.currentTarget.files?.[0] ?? null;
+                            event.currentTarget.value = '';
+                            if (file && file.size > maxCommunityImageSize) {
+                              setCommunityError('Ảnh không được vượt quá 5 MB.');
+                              return;
+                            }
+                            setCommunityError('');
+                            setSelectedImage(file);
+                          }}
+                        />
+                      </label>
+                      <span>{postContent.length}/5000</span>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={isSubmittingPost || (!postContent.trim() && !selectedImage)}
+                    >
+                      {isSubmittingPost ? 'Đang đăng...' : 'Đăng bài'}
+                    </button>
+                  </div>
+                </form>
+
+                {communityError && <p className="community-error" role="alert">{communityError}</p>}
+
+                {isLoadingPosts ? (
+                  <p className="community-posts-message" role="status">Đang tải bài viết...</p>
+                ) : posts.length === 0 ? (
+                  <EmptyState
+                    title="Chưa có bài viết nào"
+                    description="Hãy là người đầu tiên chia sẻ câu chuyện hoặc kinh nghiệm sống khỏe."
+                    icon={
+                      <svg viewBox="0 0 48 48" fill="none">
+                        <path d="M11 13.5h26A3.5 3.5 0 0 1 40.5 17v17a3.5 3.5 0 0 1-3.5 3.5H18l-9 5V17a3.5 3.5 0 0 1 3.5-3.5Z" />
+                        <path d="M17 22h14M17 29h9" />
+                      </svg>
+                    }
+                  />
+                ) : (
+                  <div className="community-post-list">
+                    {posts.map((post) => (
+                      <article className="community-post" key={post.id}>
+                        <div className="community-post-author">
+                          <span className="community-avatar" aria-hidden="true">
+                            {post.authorName.charAt(0).toLocaleUpperCase('vi')}
+                          </span>
+                          <div>
+                            <strong>{post.authorName}</strong>
+                            <time dateTime={post.createdAt}>
+                              {new Date(post.createdAt).toLocaleString('vi-VN', {
+                                dateStyle: 'short',
+                                timeStyle: 'short',
+                              })}
+                            </time>
+                          </div>
+                        </div>
+                        <p className="community-post-content">{post.content}</p>
+                        {post.image && (
+                          <img
+                            className="community-post-image"
+                            src={getCommunityImageUrl(post.image)}
+                            alt={`Ảnh trong bài đăng của ${post.authorName}`}
+                            loading="lazy"
+                          />
+                        )}
+                        <div className="community-reactions" aria-label="Cảm xúc bài viết">
+                          {reactions.map((reaction) => {
+                            const count = post.reactions.find((item) => item.type === reaction.type)?.count ?? 0;
+                            return (
+                              <button
+                                aria-pressed={post.myReaction === reaction.type}
+                                className={post.myReaction === reaction.type ? 'selected' : ''}
+                                key={reaction.type}
+                                onClick={() => void toggleReaction(post.id, reaction.type)}
+                                title={reaction.label}
+                                type="button"
+                              >
+                                <span aria-hidden="true">{reaction.emoji}</span>
+                                {count > 0 && <span>{count}</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <section className="community-comments" aria-label="Bình luận">
+                          <h3>{post.comments.length} bình luận</h3>
+                          {post.comments.map((comment) => (
+                            <div className="community-comment" key={comment.id}>
+                              <span className="community-avatar small" aria-hidden="true">
+                                {comment.authorName.charAt(0).toLocaleUpperCase('vi')}
+                              </span>
+                              <div>
+                                <strong>{comment.authorName}</strong>
+                                <p>{comment.content}</p>
+                              </div>
+                            </div>
+                          ))}
+                          <form
+                            className="community-comment-form"
+                            onSubmit={(event) => void submitComment(event, post.id)}
+                          >
+                            <input
+                              aria-label="Viết bình luận"
+                              maxLength={2000}
+                              onChange={(event) =>
+                                setCommentContent((current) => ({ ...current, [post.id]: event.target.value }))
+                              }
+                              placeholder="Viết bình luận..."
+                              value={commentContent[post.id] ?? ''}
+                            />
+                            <button
+                              type="submit"
+                              disabled={submittingCommentId === post.id || !commentContent[post.id]?.trim()}
+                            >
+                              Gửi
+                            </button>
+                          </form>
+                        </section>
+                      </article>
+                    ))}
+                  </div>
+                )}
               </section>
             </main>
 

@@ -12,6 +12,11 @@ public class LikeConfiguration : IEntityTypeConfiguration<Like>
 
         builder.HasKey(l => l.LikeID);
 
+        builder.Property(l => l.Reaction)
+            .IsRequired()
+            .HasMaxLength(20)
+            .HasDefaultValue("like");
+
         builder.HasIndex(l => new { l.PostID, l.UserID })
             .IsUnique();
 

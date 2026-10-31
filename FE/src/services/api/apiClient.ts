@@ -11,6 +11,10 @@ const apiClient = axios.create({
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('poo_hms_token');
 
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    config.headers.setContentType('multipart/form-data');
+  }
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

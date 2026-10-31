@@ -774,6 +774,13 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Property<int>("PostID")
                         .HasColumnType("int");
 
+                    b.Property<string>("Reaction")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("like");
+
                     b.Property<int>("UserID")
                         .HasColumnType("int");
 
@@ -1396,13 +1403,13 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             RoleID = 1,
-                            CreatedAt = new DateTime(2026, 10, 27, 15, 2, 3, 419, DateTimeKind.Utc).AddTicks(4245),
+                            CreatedAt = new DateTime(2026, 10, 31, 10, 18, 46, 423, DateTimeKind.Utc).AddTicks(1274),
                             RoleName = "User"
                         },
                         new
                         {
                             RoleID = 2,
-                            CreatedAt = new DateTime(2026, 10, 27, 15, 2, 3, 419, DateTimeKind.Utc).AddTicks(4249),
+                            CreatedAt = new DateTime(2026, 10, 31, 10, 18, 46, 423, DateTimeKind.Utc).AddTicks(1276),
                             RoleName = "Admin"
                         });
                 });
@@ -1478,11 +1485,11 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             UserID = 1,
-                            CreatedAt = new DateTime(2026, 10, 27, 15, 2, 3, 421, DateTimeKind.Utc).AddTicks(323),
+                            CreatedAt = new DateTime(2026, 10, 31, 10, 18, 46, 424, DateTimeKind.Utc).AddTicks(5068),
                             Email = "admin@gmail.com",
                             FullName = "Administrator",
                             IsEmailVerified = true,
-                            PasswordHash = "$2a$11$5WXDQoCDxlQ51zy15PBf9..vrfaCMa93rsVfEffgkSn/6Z0BcFoTq",
+                            PasswordHash = "$2a$11$uSPIxysIoyTUDEEXDHd.Pug83ABFjZVAUCVX4/NpMZ.FrfDNWIQtK",
                             RoleID = 2,
                             Status = "Active"
                         });
