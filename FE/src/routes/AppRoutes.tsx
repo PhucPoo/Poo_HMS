@@ -18,6 +18,7 @@ import WorkoutPage from '@/pages/user/workouts/WorkoutPage';
 import CommunityPage from '@/pages/user/community/CommunityPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { VerifyEmailWaitingPage } from '@/pages/auth/VerifyEmailWaitingPage';
+import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage';
 
 function AppRoutes() {
   return (
@@ -43,6 +44,11 @@ function AppRoutes() {
       <Route path={ROUTES.register} element={<RegisterPage />} />
       <Route path={ROUTES.registerAlias} element={<Navigate to={ROUTES.register} replace />} />
       <Route path={ROUTES.verifyEmail} element={<VerifyEmailWaitingPage />} />
+      <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
+      <Route
+        path={ROUTES.forgotPasswordAlias}
+        element={<Navigate to={ROUTES.forgotPassword} replace />}
+      />
       <Route path="/403" element={<div>Forbidden</div>} />
       <Route path="/404" element={<div>NotFound</div>} />
 

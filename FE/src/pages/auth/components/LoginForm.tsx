@@ -1,6 +1,5 @@
 import React from 'react';
 
-import SocialAuthButtons from './SocialAuthButtons';
 import PasswordInput from './PasswordInput';
 import AuthSubmitButton from './AuthSubmitButton';
 
@@ -20,8 +19,6 @@ export interface LoginFormProps {
   errors?: LoginFormErrors;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSubmit?: (e: React.FormEvent) => void;
-  onGoogleClick?: () => void;
-  onAppleClick?: () => void;
   onForgotPassword?: () => void;
   generalError?: string;
   successMessage?: string;
@@ -35,8 +32,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   errors = {},
   onChange,
   onSubmit,
-  onGoogleClick,
-  onAppleClick,
   onForgotPassword,
   generalError,
   successMessage,
@@ -109,12 +104,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           <span>{generalError}</span>
         </div>
       )}
-
-      {/* Social Login */}
-      <SocialAuthButtons
-        onGoogleClick={onGoogleClick}
-        onAppleClick={onAppleClick}
-      />
 
       {/* Form Content */}
       <div className="auth-form-body">
@@ -244,4 +233,3 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 };
 
 export default LoginForm;
-

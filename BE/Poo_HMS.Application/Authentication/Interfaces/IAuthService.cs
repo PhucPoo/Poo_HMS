@@ -14,6 +14,8 @@ public interface IAuthService
 
     Task<AuthResultDto> ForgotPasswordAsync(ForgotPasswordRequestDto request, CancellationToken cancellationToken = default);
 
+    Task<AuthResultDto> VerifyPasswordResetOtpAsync(VerifyOtpRequestDto request, CancellationToken cancellationToken = default);
+
     Task<AuthResultDto> ResetPasswordAsync(ResetPasswordRequestDto request, CancellationToken cancellationToken = default);
 
     Task<AuthResultDto> ChangePasswordAsync(ChangePasswordRequestDto request, CancellationToken cancellationToken = default);

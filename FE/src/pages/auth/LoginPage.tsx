@@ -22,7 +22,10 @@ export const LoginPage: React.FC = () => {
   const location = useLocation();
   const { login, setHealthProfileComplete } = useAuth();
 
-  const initialAlert = (location.state as { alertMessage?: string } | null)?.alertMessage;
+  const locationState = location.state as
+    | { alertMessage?: string; alertErrorMessage?: string }
+    | null;
+  const initialAlert = locationState?.alertMessage;
 
   const [formData, setFormData] = useState<LoginFormData>({
     email: '',
@@ -31,7 +34,9 @@ export const LoginPage: React.FC = () => {
   });
 
   const [errors, setErrors] = useState<LoginFormErrors>({});
-  const [generalError, setGeneralError] = useState<string | undefined>(undefined);
+  const [generalError, setGeneralError] = useState<string | undefined>(
+    locationState?.alertErrorMessage,
+  );
   const [successMessage, setSuccessMessage] = useState<string | undefined>(initialAlert);
   const [loading, setLoading] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -132,17 +137,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  // Handle Google / Apple login
-  const handleSocialLogin = (
-    provider: 'google' | 'apple'
-  ) => {
-    alert(
-      `Đăng nhập nhanh với ${
-        provider === 'google' ? 'Google' : 'Apple'
-      } đang được phát triển.`
-    );
-  };
-
   return (
     <div className="auth-page-container">
 
@@ -170,8 +164,7 @@ export const LoginPage: React.FC = () => {
           disabled={loading || submitSuccess}
           onChange={handleInputChange}
           onSubmit={handleSubmit}
-          onGoogleClick={() => handleSocialLogin('google')}
-          onAppleClick={() => handleSocialLogin('apple')}
+          onForgotPassword={() => navigate(ROUTES.forgotPassword)}
         />
 
         {/* Footer */}

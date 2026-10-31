@@ -32,6 +32,5 @@ public class Food : AuditableEntity
     public ICollection<FavoriteFood> FavoriteFoods { get; set; } = new List<FavoriteFood>();
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
     public ICollection<Report> Reports { get; set; } = new List<Report>();
-    public ICollection<RestaurantFood> RestaurantFoods { get; set; } = new List<RestaurantFood>();
     public ICollection<Recommendation> Recommendations { get; set; } = new List<Recommendation>();
 }

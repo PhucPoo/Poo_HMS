@@ -116,84 +116,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.ToTable("Allergies", (string)null);
                 });
 
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.Badge", b =>
-                {
-                    b.Property<int>("BadgeID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BadgeID"));
-
-                    b.Property<string>("BadgeName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("Icon")
-                        .HasMaxLength(255)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(255)");
-
-                    b.Property<string>("Requirement")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.HasKey("BadgeID");
-
-                    b.ToTable("Badges", (string)null);
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.Challenge", b =>
-                {
-                    b.Property<int>("ChallengeID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ChallengeID"));
-
-                    b.Property<string>("ChallengeName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateOnly>("EndDate")
-                        .HasColumnType("date");
-
-                    b.Property<int?>("MaxMembers")
-                        .HasColumnType("int");
-
-                    b.Property<DateOnly>("StartDate")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Upcoming");
-
-                    b.HasKey("ChallengeID");
-
-                    b.ToTable("Challenges", (string)null);
-                });
-
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Comment", b =>
                 {
                     b.Property<int>("CommentID")
@@ -266,90 +188,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.HasKey("DiseaseID");
 
                     b.ToTable("Diseases", (string)null);
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.Event", b =>
-                {
-                    b.Property<int>("EventID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EventID"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("EventDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("EventName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("Image")
-                        .HasMaxLength(255)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(255)");
-
-                    b.Property<string>("Location")
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.Property<int?>("MaxParticipants")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Upcoming");
-
-                    b.HasKey("EventID");
-
-                    b.ToTable("Events", (string)null);
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.EventRSVP", b =>
-                {
-                    b.Property<int>("EventRSVPID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EventRSVPID"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<int>("EventID")
-                        .HasColumnType("int");
-
-                    b.Property<string>("RSVPStatus")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Going");
-
-                    b.Property<int>("UserID")
-                        .HasColumnType("int");
-
-                    b.HasKey("EventRSVPID");
-
-                    b.HasIndex("UserID");
-
-                    b.HasIndex("EventID", "UserID")
-                        .IsUnique();
-
-                    b.ToTable("EventRSVPs", (string)null);
                 });
 
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Exercise", b =>
@@ -1199,152 +1037,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.ToTable("Reports", (string)null);
                 });
 
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.Resource", b =>
-                {
-                    b.Property<int>("ResourceID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ResourceID"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("DownloadCount")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
-                    b.Property<string>("FileUrl")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(255)");
-
-                    b.Property<bool>("IsActive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
-                    b.Property<string>("ResourceName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("ResourceType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("ThumbnailUrl")
-                        .HasMaxLength(255)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(255)");
-
-                    b.HasKey("ResourceID");
-
-                    b.ToTable("Resources", (string)null);
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.Restaurant", b =>
-                {
-                    b.Property<int>("RestaurantID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RestaurantID"));
-
-                    b.Property<string>("Address")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<string>("Image")
-                        .HasMaxLength(255)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(255)");
-
-                    b.Property<bool>("IsActive")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
-                    b.Property<decimal?>("Latitude")
-                        .HasPrecision(10, 8)
-                        .HasColumnType("decimal(10,8)");
-
-                    b.Property<decimal?>("Longitude")
-                        .HasPrecision(11, 8)
-                        .HasColumnType("decimal(11,8)");
-
-                    b.Property<string>("Phone")
-                        .HasMaxLength(20)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(20)");
-
-                    b.Property<decimal>("Rating")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(3, 2)
-                        .HasColumnType("decimal(3,2)")
-                        .HasDefaultValue(0m);
-
-                    b.Property<string>("RestaurantName")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.HasKey("RestaurantID");
-
-                    b.ToTable("Restaurants", (string)null);
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.RestaurantFood", b =>
-                {
-                    b.Property<int>("RestaurantFoodID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RestaurantFoodID"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<int>("FoodID")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsAvailable")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
-                    b.Property<decimal>("Price")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("decimal(12,2)");
-
-                    b.Property<int>("RestaurantID")
-                        .HasColumnType("int");
-
-                    b.HasKey("RestaurantFoodID");
-
-                    b.HasIndex("FoodID");
-
-                    b.HasIndex("RestaurantID");
-
-                    b.ToTable("RestaurantFoods", (string)null);
-                });
-
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Review", b =>
                 {
                     b.Property<int>("ReviewID")
@@ -1419,13 +1111,13 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             RoleID = 1,
-                            CreatedAt = new DateTime(2026, 10, 31, 10, 18, 46, 423, DateTimeKind.Utc).AddTicks(1274),
+                            CreatedAt = new DateTime(2026, 10, 31, 15, 22, 43, 827, DateTimeKind.Utc).AddTicks(2306),
                             RoleName = "User"
                         },
                         new
                         {
                             RoleID = 2,
-                            CreatedAt = new DateTime(2026, 10, 31, 10, 18, 46, 423, DateTimeKind.Utc).AddTicks(1276),
+                            CreatedAt = new DateTime(2026, 10, 31, 15, 22, 43, 827, DateTimeKind.Utc).AddTicks(2309),
                             RoleName = "Admin"
                         });
                 });
@@ -1501,11 +1193,11 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             UserID = 1,
-                            CreatedAt = new DateTime(2026, 10, 31, 10, 18, 46, 424, DateTimeKind.Utc).AddTicks(5068),
+                            CreatedAt = new DateTime(2026, 10, 31, 15, 22, 43, 828, DateTimeKind.Utc).AddTicks(948),
                             Email = "admin@gmail.com",
                             FullName = "Administrator",
                             IsEmailVerified = true,
-                            PasswordHash = "$2a$11$uSPIxysIoyTUDEEXDHd.Pug83ABFjZVAUCVX4/NpMZ.FrfDNWIQtK",
+                            PasswordHash = "$2a$11$/8rvjhmIXloBKfu61kleB.DQdGb3qvYE.EwIkw8jQca5ls7URJJYa",
                             RoleID = 2,
                             Status = "Active"
                         });
@@ -1546,77 +1238,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("UserAllergies", (string)null);
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.UserBadge", b =>
-                {
-                    b.Property<int>("UserBadgeID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserBadgeID"));
-
-                    b.Property<int>("BadgeID")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("EarnedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<int>("UserID")
-                        .HasColumnType("int");
-
-                    b.HasKey("UserBadgeID");
-
-                    b.HasIndex("BadgeID");
-
-                    b.HasIndex("UserID", "BadgeID")
-                        .IsUnique();
-
-                    b.ToTable("UserBadges", (string)null);
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.UserChallenge", b =>
-                {
-                    b.Property<int>("UserChallengeID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserChallengeID"));
-
-                    b.Property<int>("ChallengeID")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("JoinedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<decimal>("Progress")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)")
-                        .HasDefaultValue(0m);
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Joined");
-
-                    b.Property<int>("UserID")
-                        .HasColumnType("int");
-
-                    b.HasKey("UserChallengeID");
-
-                    b.HasIndex("ChallengeID");
-
-                    b.HasIndex("UserID", "ChallengeID")
-                        .IsUnique();
-
-                    b.ToTable("UserChallenges", (string)null);
                 });
 
             modelBuilder.Entity("Poo_HMS.Domain.Entities.UserDisease", b =>
@@ -1891,25 +1512,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.EventRSVP", b =>
-                {
-                    b.HasOne("Poo_HMS.Domain.Entities.Event", "Event")
-                        .WithMany("EventRSVPs")
-                        .HasForeignKey("EventID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Poo_HMS.Domain.Entities.User", "User")
-                        .WithMany("EventRSVPs")
-                        .HasForeignKey("UserID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Event");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("Poo_HMS.Domain.Entities.FavoriteFood", b =>
                 {
                     b.HasOne("Poo_HMS.Domain.Entities.Food", "Food")
@@ -2117,25 +1719,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.RestaurantFood", b =>
-                {
-                    b.HasOne("Poo_HMS.Domain.Entities.Food", "Food")
-                        .WithMany("RestaurantFoods")
-                        .HasForeignKey("FoodID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Poo_HMS.Domain.Entities.Restaurant", "Restaurant")
-                        .WithMany("RestaurantFoods")
-                        .HasForeignKey("RestaurantID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Food");
-
-                    b.Navigation("Restaurant");
-                });
-
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Review", b =>
                 {
                     b.HasOne("Poo_HMS.Domain.Entities.Food", "Food")
@@ -2181,44 +1764,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Allergy");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.UserBadge", b =>
-                {
-                    b.HasOne("Poo_HMS.Domain.Entities.Badge", "Badge")
-                        .WithMany("UserBadges")
-                        .HasForeignKey("BadgeID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Poo_HMS.Domain.Entities.User", "User")
-                        .WithMany("UserBadges")
-                        .HasForeignKey("UserID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Badge");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.UserChallenge", b =>
-                {
-                    b.HasOne("Poo_HMS.Domain.Entities.Challenge", "Challenge")
-                        .WithMany("UserChallenges")
-                        .HasForeignKey("ChallengeID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Poo_HMS.Domain.Entities.User", "User")
-                        .WithMany("UserChallenges")
-                        .HasForeignKey("UserID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Challenge");
 
                     b.Navigation("User");
                 });
@@ -2318,16 +1863,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Navigation("UserAllergies");
                 });
 
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.Badge", b =>
-                {
-                    b.Navigation("UserBadges");
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.Challenge", b =>
-                {
-                    b.Navigation("UserChallenges");
-                });
-
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Comment", b =>
                 {
                     b.Navigation("ChildComments");
@@ -2336,11 +1871,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Disease", b =>
                 {
                     b.Navigation("UserDiseases");
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.Event", b =>
-                {
-                    b.Navigation("EventRSVPs");
                 });
 
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Exercise", b =>
@@ -2361,8 +1891,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Recommendations");
 
                     b.Navigation("Reports");
-
-                    b.Navigation("RestaurantFoods");
 
                     b.Navigation("Reviews");
                 });
@@ -2394,11 +1922,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Likes");
                 });
 
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.Restaurant", b =>
-                {
-                    b.Navigation("RestaurantFoods");
-                });
-
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Role", b =>
                 {
                     b.Navigation("Users");
@@ -2407,8 +1930,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Poo_HMS.Domain.Entities.User", b =>
                 {
                     b.Navigation("Comments");
-
-                    b.Navigation("EventRSVPs");
 
                     b.Navigation("FavoriteFoods");
 
@@ -2435,10 +1956,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Reviews");
 
                     b.Navigation("UserAllergies");
-
-                    b.Navigation("UserBadges");
-
-                    b.Navigation("UserChallenges");
 
                     b.Navigation("UserDiseases");
 

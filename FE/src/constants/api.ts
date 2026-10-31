@@ -7,6 +7,7 @@ export const API_ENDPOINTS = {
     verifyEmail: '/auth/verify-email',
     resendOtp: '/auth/resend-otp',
     forgotPassword: '/auth/forgot-password',
+    verifyResetPasswordOtp: '/auth/verify-reset-password-otp',
     resetPassword: '/auth/reset-password',
     changePassword: '/auth/change-password',
     refresh: '/auth/refresh',

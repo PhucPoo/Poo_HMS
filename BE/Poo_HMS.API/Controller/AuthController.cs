@@ -45,6 +45,10 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request,CancellationToken cancellationToken)
         => HandleResult(await _authService.ForgotPasswordAsync(request,cancellationToken));
 
+    [HttpPost("verify-reset-password-otp")]
+    public async Task<IActionResult> VerifyPasswordResetOtp([FromBody] VerifyOtpRequestDto request, CancellationToken cancellationToken)
+        => HandleResult(await _authService.VerifyPasswordResetOtpAsync(request, cancellationToken));
+
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDto request,CancellationToken cancellationToken)
         => HandleResult(await _authService.ResetPasswordAsync(request,cancellationToken));

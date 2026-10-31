@@ -30,9 +30,6 @@ public class User : AuditableEntity
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
     public ICollection<Report> Reports { get; set; } = new List<Report>();
     public ICollection<WaterLog> WaterLogs { get; set; } = new List<WaterLog>();
-    public ICollection<UserChallenge> UserChallenges { get; set; } = new List<UserChallenge>();
-    public ICollection<UserBadge> UserBadges { get; set; } = new List<UserBadge>();
-    public ICollection<EventRSVP> EventRSVPs { get; set; } = new List<EventRSVP>();
     public ICollection<Post> Posts { get; set; } = new List<Post>();
     public ICollection<Comment> Comments { get; set; } = new List<Comment>();
     public ICollection<Like> Likes { get; set; } = new List<Like>();

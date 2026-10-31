@@ -115,10 +115,6 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
-  const handleSocialRegister = (provider: 'google' | 'apple') => {
-    alert(`Đăng ký nhanh với ${provider === 'google' ? 'Google' : 'Apple'} đang được kích hoạt.`);
-  };
-
   return (
     <div className="auth-page-container">
       {/* 1. Register Hero Section */}
@@ -143,8 +139,6 @@ export const RegisterPage: React.FC = () => {
           disabled={loading || submitSuccess}
           onChange={handleInputChange}
           onSubmit={handleSubmit}
-          onGoogleClick={() => handleSocialRegister('google')}
-          onAppleClick={() => handleSocialRegister('apple')}
         />
 
         {/* Footer info */}

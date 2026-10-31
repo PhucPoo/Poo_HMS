@@ -70,8 +70,6 @@ public class AppDbContext : DbContext
     // =========================
     // Restaurant
     // =========================
-    public DbSet<Restaurant> Restaurants { get; set; }
-    public DbSet<RestaurantFood> RestaurantFoods { get; set; }
     public DbSet<Review> Reviews { get; set; }
 
     // =========================
@@ -85,22 +83,7 @@ public class AppDbContext : DbContext
     // =========================
     // Badge & Challenge
     // =========================
-    public DbSet<Badge> Badges { get; set; }
-    public DbSet<UserBadge> UserBadges { get; set; }
-    public DbSet<Challenge> Challenges { get; set; }
-    public DbSet<UserChallenge> UserChallenges { get; set; }
     public DbSet<UserPoint> UserPoints { get; set; }
-
-    // =========================
-    // Event
-    // =========================
-    public DbSet<Event> Events { get; set; }
-    public DbSet<EventRSVP> EventRSVPs { get; set; }
-
-    // =========================
-    // Resource
-    // =========================
-    public DbSet<Resource> Resources { get; set; }
 
     // =========================
     // AI Knowledge

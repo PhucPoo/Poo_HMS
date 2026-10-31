@@ -301,6 +301,29 @@ public class AuthService : IAuthService
         };
     }
 
+    public async Task<AuthResultDto> VerifyPasswordResetOtpAsync(
+        VerifyOtpRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await GetUserForOtpAsync(request.Email, cancellationToken);
+        if (user is null)
+        {
+            return Fail("User was not found.");
+        }
+
+        var otp = await GetValidOtpAsync(user.UserID, request.OtpCode, ResetPasswordPurpose, cancellationToken);
+        if (otp is null)
+        {
+            return Fail("Invalid or expired OTP.");
+        }
+
+        return new AuthResultDto
+        {
+            Success = true,
+            Message = "OTP verified successfully."
+        };
+    }
+
     // function ResetPasswordAsync - Verify reset OTP and update the password hash
     public async Task<AuthResultDto> ResetPasswordAsync(ResetPasswordRequestDto request, CancellationToken cancellationToken = default)
     {

@@ -1,5 +1,4 @@
 import React from 'react';
-import SocialAuthButtons from './SocialAuthButtons';
 import PasswordInput from './PasswordInput';
 import TermsAgreement from './TermsAgreement';
 import AuthSubmitButton from './AuthSubmitButton';
@@ -25,8 +24,6 @@ export interface RegisterFormProps {
   errors?: RegisterFormErrors;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSubmit?: (e: React.FormEvent) => void;
-  onGoogleClick?: () => void;
-  onAppleClick?: () => void;
   generalError?: string;
   loading?: boolean;
   disabled?: boolean;
@@ -38,8 +35,6 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   errors = {},
   onChange,
   onSubmit,
-  onGoogleClick,
-  onAppleClick,
   generalError,
   loading = false,
   disabled = false,
@@ -79,12 +74,6 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
           <span>{generalError}</span>
         </div>
       )}
-
-      {/* 4. Social Auth Buttons & Divider */}
-      <SocialAuthButtons
-        onGoogleClick={onGoogleClick}
-        onAppleClick={onAppleClick}
-      />
 
       {/* Form Content / Inputs */}
       <div className="auth-form-body">
