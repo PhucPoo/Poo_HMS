@@ -64,7 +64,7 @@ export default function WorkoutPage() {
       setError(null);
 
       try {
-        const response = await exerciseApi.getAll();
+        const response = await exerciseApi.getList();
         if (active) {
           setExercises(response.data.filter((exercise) => exercise.isActive));
         }

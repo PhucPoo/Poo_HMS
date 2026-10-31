@@ -313,6 +313,200 @@
   font-weight: 400;
 }
 
+.preferenceGroup {
+  min-width: 0;
+  margin: 8px 0 20px;
+  padding: 18px;
+  border: 1px solid #e1eae1;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fbfdf9, #f6faf4);
+}
+
+.preferenceGroup legend {
+  padding: 0 7px;
+  color: #1c3f32;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.preferenceDescription {
+  margin: 0 0 13px;
+  color: #78877d;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.preferenceOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.preferenceOption {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 76px;
+  padding: 12px;
+  border: 1px solid #dce7dc;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.preferenceOption:hover {
+  border-color: #9dc5a6;
+}
+
+.preferenceOptionSelected {
+  border-color: #3b8b5b;
+  background: #f0f8ee;
+  box-shadow: 0 0 0 2px rgb(44 128 84 / 8%);
+}
+
+.preferenceOption input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.preferenceOption:focus-within {
+  outline: 2px solid rgb(44 128 84 / 28%);
+  outline-offset: 2px;
+}
+
+.conditionIcon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  color: #31734c;
+  background: #eaf4e7;
+  font-size: 21px;
+}
+
+.conditionCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.conditionCopy strong {
+  color: #1c3f32;
+  font-size: 12px;
+}
+
+.conditionCopy small {
+  color: #78877d;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.conditionCheck {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  flex: none;
+  place-items: center;
+  margin-left: auto;
+  border: 1px solid #d5e1d5;
+  border-radius: 50%;
+  color: #698171;
+  background: #fff;
+  font-size: 12px;
+}
+
+.preferenceOptionSelected .conditionCheck {
+  border-color: #2c8054;
+  color: #fff;
+  background: #2c8054;
+}
+
+.medicalDisclaimer {
+  margin: 12px 0 0;
+  color: #78877d;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.ingredientLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.optionalBadge {
+  padding: 4px 8px;
+  border-radius: 20px;
+  color: #66776b;
+  background: #eef3ed;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.ingredientHelp {
+  color: #78877d;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.avoidedIngredientsField {
+  margin-bottom: 16px;
+}
+
+.avoidedIngredientsField textarea {
+  width: 100%;
+  min-height: 82px;
+  padding: 12px 14px;
+  border: 1px solid #dce7dc;
+  border-radius: 10px;
+  color: #183d30;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.avoidedIngredientsField textarea:focus {
+  border-color: #2c8054;
+  outline: 2px solid rgb(44 128 84 / 12%);
+}
+
+.ingredientSuggestions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: #78877d;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.ingredientSuggestion {
+  padding: 5px 9px;
+  border: 1px solid #dce7dc;
+  border-radius: 20px;
+  color: #376548;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.ingredientSuggestion:hover {
+  border-color: #9dc5a6;
+  background: #f0f8ee;
+}
+
 .hint {
   display: flex;
   align-items: flex-start;
@@ -497,5 +691,17 @@
 
   .fields {
     gap: 7px;
+  }
+
+  .preferenceGroup {
+    padding: 14px 11px;
+  }
+
+  .preferenceOptions {
+    grid-template-columns: 1fr;
+  }
+
+  .preferenceOption {
+    min-height: 68px;
   }
 }

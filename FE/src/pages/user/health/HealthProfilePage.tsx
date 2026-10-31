@@ -14,7 +14,15 @@ interface HealthProfile {
   height: number;
   weight: number;
   activityLevel: string;
+  dietaryConditions?: string[];
+  avoidedIngredients?: string[];
 }
+
+const DIETARY_CONDITIONS = [
+  { value: 'Diabetes', label: 'Tiểu đường', icon: '◉', description: 'Nhắc kiểm tra carbohydrate và khẩu phần.' },
+  { value: 'Cardiovascular', label: 'Tim mạch', icon: '♡', description: 'Nhắc lưu ý lượng chất béo trong món ăn.' },
+];
+const SUGGESTED_INGREDIENTS = ['Hành lá', 'Cà rốt', 'Đậu phộng'];
 
 function getApiMessage(error: unknown): string {
   if (
@@ -41,6 +49,8 @@ export default function HealthProfilePage() {
   const [weight, setWeight] = useState('');
   const [age, setAge] = useState('');
   const [gender, setGender] = useState('');
+  const [dietaryConditions, setDietaryConditions] = useState<string[]>([]);
+  const [avoidedIngredients, setAvoidedIngredients] = useState('');
   const [isNewProfile, setIsNewProfile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -81,6 +91,8 @@ export default function HealthProfilePage() {
         setWeight(profile.weight ? String(profile.weight) : '');
         setAge(String(profile.age ?? ''));
         setGender(profile.gender ?? '');
+        setDietaryConditions(profile.dietaryConditions ?? []);
+        setAvoidedIngredients((profile.avoidedIngredients ?? []).join(', '));
         setIsNewProfile(false);
         setErrorMessage('');
         setLoadFailed(false);
@@ -120,6 +132,25 @@ export default function HealthProfilePage() {
   const parseMeasurement = (value: string) =>
     Number(value.trim().replace(',', '.'));
 
+  const toggleDietaryCondition = (condition: string) => {
+    setDietaryConditions((current) =>
+      current.includes(condition)
+        ? current.filter((value) => value !== condition)
+        : [...current, condition],
+    );
+  };
+
+  const addAvoidedIngredient = (ingredient: string) => {
+    const currentIngredients = avoidedIngredients
+      .split(/[,\n;]/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (currentIngredients.some((value) => value.localeCompare(ingredient, 'vi', { sensitivity: 'base' }) === 0)) {
+      return;
+    }
+    setAvoidedIngredients([...currentIngredients, ingredient].join(', '));
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage('');
@@ -152,6 +183,13 @@ export default function HealthProfilePage() {
     const measurements: HealthProfilePayload = {
       height: heightValue,
       weight: weightValue,
+      dietaryConditions,
+      avoidedIngredients: [...new Set(
+        avoidedIngredients
+          .split(/[,\n;]/)
+          .map((ingredient) => ingredient.trim())
+          .filter(Boolean),
+      )],
     };
 
     try {
@@ -201,26 +239,30 @@ export default function HealthProfilePage() {
       </header>
 
       <section className={styles.content}>
-        <p className={styles.eyebrow}>CHÀO MỪNG THÀNH VIÊN MỚI</p>
-        <h1>Chào {firstName}, mừng bạn đến với ĂN KHỎE!</h1>
+        <p className={styles.eyebrow}>{isNewProfile ? 'CÁ NHÂN HÓA TRẢI NGHIỆM' : 'THÔNG TIN CỦA BẠN'}</p>
+        <h1>{isNewProfile ? `Chào ${firstName}, bắt đầu từ hồ sơ của bạn` : 'Hồ sơ sức khỏe'}</h1>
         <p className={styles.intro}>
-          Chỉ còn một bước nhỏ để bắt đầu hành trình ăn uống phù hợp với bạn.
+          {isNewProfile
+            ? 'Thêm chỉ số và lưu ý ăn uống để nhận gợi ý phù hợp hơn.'
+            : 'Cập nhật chỉ số và lưu ý ăn uống để cá nhân hóa gợi ý món ăn.'}
         </p>
 
-        <ol className={styles.progress} aria-label="Tiến trình thiết lập tài khoản">
-          <li className={styles.completed}>
-            <span className={styles.stepNumber}>✓</span>
-            <span>Tạo tài khoản</span>
-          </li>
-          <li className={styles.active} aria-current="step">
-            <span className={styles.stepNumber}>2</span>
-            <span>Chỉ số cơ thể</span>
-          </li>
-          <li className={styles.upcoming}>
-            <span className={styles.stepNumber}>3</span>
-            <span>Nhận gợi ý món ăn</span>
-          </li>
-        </ol>
+        {isNewProfile && (
+          <ol className={styles.progress} aria-label="Tiến trình thiết lập tài khoản">
+            <li className={styles.completed}>
+              <span className={styles.stepNumber}>✓</span>
+              <span>Tạo tài khoản</span>
+            </li>
+            <li className={styles.active} aria-current="step">
+              <span className={styles.stepNumber}>2</span>
+              <span>Hồ sơ sức khỏe</span>
+            </li>
+            <li className={styles.upcoming}>
+              <span className={styles.stepNumber}>3</span>
+              <span>Gợi ý món ăn</span>
+            </li>
+          </ol>
+        )}
 
         <section className={styles.card}>
           <aside className={styles.story}>
@@ -326,6 +368,68 @@ export default function HealthProfilePage() {
                   </label>
                 </div>
 
+                <fieldset className={styles.preferenceGroup}>
+                  <legend>Chế độ ăn &amp; sức khỏe</legend>
+                  <p className={styles.preferenceDescription}>
+                    Chọn tình trạng bạn muốn hệ thống lưu ý khi đưa ra cảnh báo món ăn.
+                  </p>
+                  <div className={styles.preferenceOptions}>
+                    {DIETARY_CONDITIONS.map((condition) => (
+                      <label
+                        key={condition.value}
+                        className={`${styles.preferenceOption} ${dietaryConditions.includes(condition.value) ? styles.preferenceOptionSelected : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={dietaryConditions.includes(condition.value)}
+                          onChange={() => toggleDietaryCondition(condition.value)}
+                        />
+                        <span className={styles.conditionIcon} aria-hidden="true">{condition.icon}</span>
+                        <span className={styles.conditionCopy}>
+                          <strong>{condition.label}</strong>
+                          <small>{condition.description}</small>
+                        </span>
+                        <span className={styles.conditionCheck} aria-hidden="true">
+                          {dietaryConditions.includes(condition.value) ? '✓' : '+'}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <p className={styles.medicalDisclaimer}>
+                    Cảnh báo dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn y tế.
+                  </p>
+                </fieldset>
+
+                <label className={`${styles.field} ${styles.avoidedIngredientsField}`}>
+                  <span className={styles.ingredientLabel}>
+                    Thành phần cần tránh / dị ứng
+                    <span className={styles.optionalBadge}>Tùy chọn</span>
+                  </span>
+                  <textarea
+                    value={avoidedIngredients}
+                    onChange={(event) => setAvoidedIngredients(event.target.value)}
+                    placeholder="Ví dụ: hành lá, cà rốt, đậu phộng"
+                    maxLength={2000}
+                    rows={3}
+                  />
+                  <span className={styles.ingredientHelp}>
+                    Nhập thành phần, phân tách bằng dấu phẩy. Cảnh báo dựa trên dữ liệu nguyên liệu của món.
+                  </span>
+                  <div className={styles.ingredientSuggestions} aria-label="Thành phần thường gặp">
+                    <span>Gợi ý:</span>
+                    {SUGGESTED_INGREDIENTS.map((ingredient) => (
+                      <button
+                        key={ingredient}
+                        type="button"
+                        className={styles.ingredientSuggestion}
+                        onClick={() => addAvoidedIngredient(ingredient)}
+                      >
+                        + {ingredient}
+                      </button>
+                    ))}
+                  </div>
+                </label>
+
                 <p className={styles.hint}>
                   <span aria-hidden="true">ⓘ</span>
                   Chỉ nhập số, không cần thêm đơn vị. Bạn có thể dùng số thập phân cho cân nặng, ví dụ 58,5.
@@ -334,7 +438,7 @@ export default function HealthProfilePage() {
                 {errorMessage && <p className={styles.error} role="alert">{errorMessage}</p>}
 
                 <button className={styles.submit} type="submit" disabled={saving}>
-                  {saving ? 'Đang lưu...' : 'Tiếp tục nhận gợi ý món ăn'}
+                  {saving ? 'Đang lưu...' : isNewProfile ? 'Lưu hồ sơ & tiếp tục' : 'Lưu thay đổi'}
                   {!saving && <span aria-hidden="true">→</span>}
                 </button>
                 <p className={styles.privacy}>

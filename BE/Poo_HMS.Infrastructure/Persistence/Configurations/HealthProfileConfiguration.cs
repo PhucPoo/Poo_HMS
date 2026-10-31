@@ -38,6 +38,18 @@ public class HealthProfileConfiguration : IEntityTypeConfiguration<HealthProfile
             .IsRequired()
             .HasMaxLength(50);
 
+        builder.Property(h => h.DietaryConditions)
+            .HasMaxLength(2000);
+
+        builder.Property(h => h.AvoidedIngredients)
+            .HasMaxLength(2000);
+
+        builder.Property(h => h.DietType)
+            .HasMaxLength(50);
+
+        builder.Property(h => h.FoodPreferences)
+            .HasMaxLength(2000);
+
         builder.Property(h => h.CreatedAt)
             .HasDefaultValueSql("GETDATE()");
 

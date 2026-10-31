@@ -97,6 +97,7 @@ export default function WeeklyMealPlanPage() {
   const [pageError, setPageError] = useState<string | null>(null);
   const [foodError, setFoodError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionWarning, setActionWarning] = useState<string[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [generatingPlan, setGeneratingPlan] = useState(false);
@@ -304,6 +305,7 @@ export default function WeeklyMealPlanPage() {
     if (!Number.isInteger(userId) || userId <= 0) return;
     setActionLoading(true);
     setActionError(null);
+    setActionWarning([]);
     setFeedback(null);
     const payload: MealPlanItemPayload = { foodID: food.foodID, mealType, quantity: 1 };
     try {
@@ -317,6 +319,7 @@ export default function WeeklyMealPlanPage() {
         throw new Error(result.data.message || 'Không thể thêm món vào kế hoạch.');
       }
       setFeedback(`Đã thêm "${food.foodName}" vào ${MEALS.find((meal) => meal.value === mealType)?.label.toLowerCase()}.`);
+      setActionWarning(result.data.warnings ?? []);
       await loadPlans();
     } catch (error) {
       setActionError(getErrorMessage(error, 'Không thể thêm món vào kế hoạch.'));
@@ -409,10 +412,33 @@ export default function WeeklyMealPlanPage() {
           </div>
         </div>
 
-        {(actionError || feedback) && (
-          <div className={`weekly-plan-alert ${actionError ? 'is-error' : 'is-success'}`} role={actionError ? 'alert' : 'status'}>
-            <span>{actionError || feedback}</span>
-            <button type="button" onClick={() => { setActionError(null); setFeedback(null); }} aria-label="Đóng thông báo">×</button>
+        {(actionError || actionWarning.length > 0 || feedback) && (
+          <div className="weekly-plan-feedback">
+            {actionError ? (
+              <div className="weekly-plan-alert is-error" role="alert">
+                <span>{actionError}</span>
+                <button type="button" onClick={() => setActionError(null)} aria-label="Đóng thông báo lỗi">×</button>
+              </div>
+            ) : (
+              <>
+                {feedback && (
+                  <div className="weekly-plan-alert is-success" role="status">
+                    <span>{feedback}</span>
+                  </div>
+                )}
+                {actionWarning.length > 0 && (
+                  <div className="weekly-plan-alert is-warning" role="alert">
+                    <div>
+                      <strong>Vui lòng lưu ý trước khi dùng món này</strong>
+                      <ul>
+                        {actionWarning.map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}
+                      </ul>
+                    </div>
+                    <button type="button" onClick={() => setActionWarning([])} aria-label="Đóng cảnh báo">×</button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         )}
 

@@ -47,7 +47,7 @@ public class NutritionService : INutritionService
         var hp = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
         if (hp == null) return Fail("Health profile not found.");
 
-        var calories = hp.TDEE ?? CalculateBmr(hp.Weight, hp.Height, hp.Age, hp.Gender) * ActivityMultiplier(hp.ActivityLevel);
+        var calories = CalculateBmr(hp.Weight, hp.Height, hp.Age, hp.Gender) * ActivityMultiplier(hp.ActivityLevel);
         var protein = Math.Round(1.6m * hp.Weight, 1);
         var fatCalories = Math.Round(calories * 0.25m, 0);
         var fat = Math.Round(fatCalories / 9m, 1);

@@ -1,4 +1,5 @@
-import { UserProfile } from '../profile/ProfilePage'
+import { useState, type KeyboardEvent } from 'react'
+import type { UserProfile } from '../profile/ProfilePage'
 import styles from './Card.module.css'
 
 const DIET_TYPES = [
@@ -16,9 +17,38 @@ const PRESET_PREFERENCES = [
 
 interface Props {
   profile: UserProfile
+  onChange: (field: keyof UserProfile, value: UserProfile[keyof UserProfile]) => void
 }
 
-export default function DietPreferenceCard({ profile }: Props) {
+export default function DietPreferenceCard({ profile, onChange }: Props) {
+  const [allergyInput, setAllergyInput] = useState('')
+
+  const togglePreference = (preference: string) => {
+    const updatedPreferences = profile.foodPreferences.includes(preference)
+      ? profile.foodPreferences.filter((item) => item !== preference)
+      : [...profile.foodPreferences, preference]
+    onChange('foodPreferences', updatedPreferences)
+  }
+
+  const addAllergy = () => {
+    const ingredient = allergyInput.trim()
+    if (!ingredient || profile.allergies.some(
+      (item) => item.localeCompare(ingredient, 'vi', { sensitivity: 'base' }) === 0,
+    )) {
+      return
+    }
+
+    onChange('allergies', [...profile.allergies, ingredient])
+    setAllergyInput('')
+  }
+
+  const handleAllergyKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      addAllergy()
+    }
+  }
+
   return (
     <div className={styles.card}>
       <div className={styles.cardHeader}>
@@ -30,45 +60,91 @@ export default function DietPreferenceCard({ profile }: Props) {
           </svg>
         </div>
         <div>
-          <h2 className={styles.cardTitle}>Chế độ ăn & sở thích</h2>
+          <h2 className={styles.cardTitle}>Chế độ ăn &amp; sở thích</h2>
           <p className={styles.cardSubtitle}>Điều chỉnh thực đơn theo thói quen của bạn</p>
         </div>
       </div>
 
       <div className={styles.cardBody}>
         <div className={styles.formGroup}>
-          <label className={styles.label}>Chế độ ăn chính</label>
-          <select className={styles.select} value={profile.dietType} disabled>
-            <option value="">Chưa cập nhật</option>
-            {DIET_TYPES.map(diet => (
+          <label className={styles.label} htmlFor="profile-diet-type">Chế độ ăn chính</label>
+          <select
+            id="profile-diet-type"
+            className={styles.select}
+            value={profile.dietType}
+            onChange={(event) => onChange('dietType', event.target.value)}
+          >
+            <option value="">Chưa chọn</option>
+            {DIET_TYPES.map((diet) => (
               <option key={diet.value} value={diet.value}>{diet.label}</option>
             ))}
           </select>
         </div>
 
         <div className={styles.formGroup}>
-          <label className={styles.label}>Sở thích món ăn</label>
+          <span className={styles.label}>Sở thích món ăn</span>
           <div className={styles.chipGroup}>
-            {PRESET_PREFERENCES.map(preference => (
-              <button key={preference} className={styles.chip} disabled>
-                {preference}
-              </button>
-            ))}
+            {PRESET_PREFERENCES.map((preference) => {
+              const isSelected = profile.foodPreferences.includes(preference)
+              return (
+                <button
+                  key={preference}
+                  type="button"
+                  className={`${styles.chip} ${isSelected ? styles.chipActive : ''}`}
+                  aria-pressed={isSelected}
+                  onClick={() => togglePreference(preference)}
+                >
+                  {isSelected && <span aria-hidden="true">✓</span>}
+                  {preference}
+                </button>
+              )
+            })}
           </div>
         </div>
 
         <div className={styles.formGroup}>
-          <label className={styles.label}>Dị ứng / cần tránh</label>
+          <label className={styles.label} htmlFor="profile-avoid-ingredient">Dị ứng / cần tránh</label>
           <div className={styles.allergyRow}>
-            <input className={styles.input} value="" placeholder="" disabled />
-            <button className={styles.addBtn} disabled>+</button>
+            <input
+              id="profile-avoid-ingredient"
+              className={styles.input}
+              value={allergyInput}
+              onChange={(event) => setAllergyInput(event.target.value)}
+              onKeyDown={handleAllergyKeyDown}
+              placeholder="Ví dụ: đậu phộng, hành lá"
+              maxLength={100}
+            />
+            <button
+              className={styles.addBtn}
+              type="button"
+              onClick={addAllergy}
+              disabled={!allergyInput.trim()}
+              aria-label="Thêm thành phần cần tránh"
+            >
+              +
+            </button>
           </div>
-          <div className={styles.chipGroup} style={{ marginTop: 8 }}>
-            {profile.allergies.map(item => (
-              <span key={item} className={`${styles.chip} ${styles.chipActive}`}>{item}</span>
-            ))}
-          </div>
+          {profile.allergies.length > 0 ? (
+            <div className={styles.chipGroup} aria-label="Danh sách thành phần cần tránh">
+              {profile.allergies.map((item) => (
+                <span key={item} className={`${styles.chip} ${styles.chipActive}`}>
+                  {item}
+                  <button
+                    className={styles.chipRemove}
+                    type="button"
+                    onClick={() => onChange('allergies', profile.allergies.filter((allergy) => allergy !== item))}
+                    aria-label={`Xóa ${item} khỏi danh sách cần tránh`}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className={styles.hintText}>Thêm nguyên liệu bạn bị dị ứng hoặc muốn tránh.</span>
+          )}
         </div>
+        <span className={styles.hintText}>Nhấn “Lưu thay đổi” ở đầu trang để áp dụng các lựa chọn.</span>
       </div>
     </div>
   )

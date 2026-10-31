@@ -29,6 +29,7 @@ export interface MealPlanResultDto {
   message: string;
   data: MealPlanDto | null;
   items: MealPlanDto[] | null;
+  warnings?: string[] | null;
 }
 
 export interface FoodRecommendationDto {

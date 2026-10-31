@@ -14,6 +14,10 @@ public class HealthProfile : AuditableEntity
     public decimal? BMR { get; set; }
     public decimal? TDEE { get; set; }
     public string ActivityLevel { get; set; } = null!;
+    public string? DietaryConditions { get; set; }
+    public string? AvoidedIngredients { get; set; }
+    public string? DietType { get; set; }
+    public string? FoodPreferences { get; set; }
 
     // Navigation
     public User User { get; set; } = null!;

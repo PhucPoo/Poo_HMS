@@ -27,6 +27,12 @@ public class HealthProfileService : IHealthProfileService
 
     public async Task<HealthProfileResultDto> CreateAsync(int userId, CreateHealthProfileRequestDto request, CancellationToken cancellationToken = default)
     {
+        if (ProfileValuesExceedMaxLength(request.DietaryConditions) ||
+            ProfileValuesExceedMaxLength(request.AvoidedIngredients) ||
+            ProfileValuesExceedMaxLength(request.FoodPreferences) ||
+            request.DietType?.Length > 50)
+            return Fail("Danh sách chế độ ăn hoặc thành phần cần tránh vượt quá giới hạn cho phép.");
+
         var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
         if (user is null) return Fail("User not found.");
 
@@ -40,7 +46,11 @@ public class HealthProfileService : IHealthProfileService
             Gender = request.Gender,
             Height = request.Height,
             Weight = request.Weight,
-            ActivityLevel = request.ActivityLevel
+            ActivityLevel = request.ActivityLevel,
+            DietaryConditions = JoinProfileValues(request.DietaryConditions),
+            AvoidedIngredients = JoinProfileValues(request.AvoidedIngredients),
+            DietType = string.IsNullOrWhiteSpace(request.DietType) ? null : request.DietType.Trim(),
+            FoodPreferences = JoinProfileValues(request.FoodPreferences)
         };
 
         await _healthProfileRepository.AddAsync(hp, cancellationToken);
@@ -53,6 +63,12 @@ public class HealthProfileService : IHealthProfileService
 
     public async Task<HealthProfileResultDto> UpdateAsync(int userId, UpdateHealthProfileRequestDto request, CancellationToken cancellationToken = default)
     {
+        if (ProfileValuesExceedMaxLength(request.DietaryConditions) ||
+            ProfileValuesExceedMaxLength(request.AvoidedIngredients) ||
+            ProfileValuesExceedMaxLength(request.FoodPreferences) ||
+            request.DietType?.Length > 50)
+            return Fail("Danh sách chế độ ăn hoặc thành phần cần tránh vượt quá giới hạn cho phép.");
+
         var hp = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
         if (hp is null) return Fail("Health profile not found.");
 
@@ -61,6 +77,14 @@ public class HealthProfileService : IHealthProfileService
         if (request.Height.HasValue) hp.Height = request.Height.Value;
         if (request.Weight.HasValue) hp.Weight = request.Weight.Value;
         if (!string.IsNullOrWhiteSpace(request.ActivityLevel)) hp.ActivityLevel = request.ActivityLevel!;
+        if (request.DietaryConditions is not null)
+            hp.DietaryConditions = JoinProfileValues(request.DietaryConditions);
+        if (request.AvoidedIngredients is not null)
+            hp.AvoidedIngredients = JoinProfileValues(request.AvoidedIngredients);
+        if (request.DietType is not null)
+            hp.DietType = string.IsNullOrWhiteSpace(request.DietType) ? null : request.DietType.Trim();
+        if (request.FoodPreferences is not null)
+            hp.FoodPreferences = JoinProfileValues(request.FoodPreferences);
 
         _healthProfileRepository.Update(hp);
         await _healthProfileRepository.SaveChangesAsync(cancellationToken);
@@ -194,8 +218,32 @@ public class HealthProfileService : IHealthProfileService
             BMI = hp.BMI,
             BMR = hp.BMR,
             TDEE = hp.TDEE,
-            ActivityLevel = hp.ActivityLevel
+            ActivityLevel = hp.ActivityLevel,
+            DietaryConditions = SplitProfileValues(hp.DietaryConditions),
+            AvoidedIngredients = SplitProfileValues(hp.AvoidedIngredients),
+            DietType = hp.DietType,
+            FoodPreferences = SplitProfileValues(hp.FoodPreferences)
         };
+    }
+
+    private static string? JoinProfileValues(IEnumerable<string>? values)
+    {
+        var normalized = values?
+            .Select(value => value.Trim())
+            .Where(value => value.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList() ?? [];
+        return normalized.Count == 0 ? null : string.Join('\n', normalized);
+    }
+
+    private static bool ProfileValuesExceedMaxLength(IEnumerable<string>? values)
+        => JoinProfileValues(values)?.Length > 2000;
+
+    private static List<string> SplitProfileValues(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value)
+            ? []
+            : value.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
     }
 
     private static HealthProfileResultDto Fail(string message)

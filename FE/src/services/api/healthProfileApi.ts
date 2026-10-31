@@ -6,6 +6,10 @@ export interface HealthProfilePayload {
   height?: number;
   weight?: number;
   activityLevel?: string;
+  dietaryConditions?: string[];
+  avoidedIngredients?: string[];
+  dietType?: string | null;
+  foodPreferences?: string[];
 }
 
 export const healthProfileApi = {

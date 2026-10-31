@@ -6,4 +6,5 @@ public class MealPlanResultDto
     public string Message { get; set; } = null!;
     public MealPlanDto? Data { get; set; }
     public IReadOnlyList<MealPlanDto>? Items { get; set; }
+    public IReadOnlyList<string> Warnings { get; set; } = [];
 }

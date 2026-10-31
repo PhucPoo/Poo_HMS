@@ -101,7 +101,31 @@
   font-size: 0.88rem;
 }
 
+.weekly-plan-feedback {
+  display: grid;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.weekly-plan-alert > div {
+  min-width: 0;
+}
+
+.weekly-plan-alert strong {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+.weekly-plan-alert ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.15rem;
+  line-height: 1.5;
+}
+
 .weekly-plan-alert button {
+  flex: none;
   color: inherit;
   font-size: 1.25rem;
   line-height: 1;
@@ -117,6 +141,12 @@
   color: #236743;
   border-color: #cce7d3;
   background: #f2fbf4;
+}
+
+.weekly-plan-alert.is-warning {
+  color: #805b0d;
+  border-color: #f1d591;
+  background: #fff9e8;
 }
 
 .weekly-dialog-backdrop {

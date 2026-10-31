@@ -103,6 +103,7 @@ public class MealPlanService : IMealPlanService
         var planDate = request.PlanDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
         var existing = await _mealPlanRepository.GetByUserAndDateAsync(userId, planDate, cancellationToken);
         if (existing != null) return Fail("Meal plan already exists for this date.");
+        var warnings = new List<string>();
 
         var mp = new MealPlan
         {
@@ -118,6 +119,12 @@ public class MealPlanService : IMealPlanService
             foreach (var item in request.Items)
             {
                 var food = await _foodRepository.GetByIdAsync(item.FoodID, cancellationToken);
+                warnings.AddRange(await GetFoodWarningsAsync(
+                    userId,
+                    item.FoodID,
+                    (food?.Carb ?? 0m) * item.Quantity,
+                    (food?.Fat ?? 0m) * item.Quantity,
+                    cancellationToken));
                 var detail = new MealPlanDetail
                 {
                     MealPlan = mp,
@@ -136,7 +143,9 @@ public class MealPlanService : IMealPlanService
         await _mealPlanRepository.SaveChangesAsync(cancellationToken);
         await RecalculateTotalsAsync(mp, cancellationToken);
 
-        return Success("Meal plan created.", MapToDto(mp));
+        var result = Success("Meal plan created.", MapToDto(mp));
+        result.Warnings = warnings.Distinct(StringComparer.Ordinal).ToList();
+        return result;
     }
 
     public async Task<MealPlanResultDto> GeneratePersonalizedMealPlanAsync(
@@ -238,9 +247,21 @@ public class MealPlanService : IMealPlanService
         await RecalculateTotalsAsync(mealPlan, cancellationToken);
 
         var savedMealPlan = await _mealPlanRepository.GetWithDetailsAsync(mealPlan.MealPlanID, cancellationToken);
-        return Success(
+        var result = Success(
             "Đã tạo thực đơn phù hợp với hồ sơ sức khỏe và mục tiêu của bạn.",
             MapToDto(savedMealPlan ?? mealPlan));
+        var warnings = new List<string>();
+        foreach (var food in selectedFoods)
+        {
+            warnings.AddRange(await GetFoodWarningsAsync(
+                userId,
+                food.FoodID,
+                food.Carb,
+                food.Fat,
+                cancellationToken));
+        }
+        result.Warnings = warnings.Distinct(StringComparer.Ordinal).ToList();
+        return result;
     }
 
     public async Task<MealPlanResultDto> UpdateMealPlanAsync(int mealPlanId, UpdateMealPlanRequestDto request, CancellationToken cancellationToken = default)
@@ -272,6 +293,12 @@ public class MealPlanService : IMealPlanService
         if (mp == null) return Fail("Meal plan not found.");
         var food = await _foodRepository.GetByIdAsync(request.FoodID, cancellationToken);
         if (food == null) return Fail("Food not found.");
+        var warnings = await GetFoodWarningsAsync(
+            mp.UserID,
+            food.FoodID,
+            food.Carb * request.Quantity,
+            food.Fat * request.Quantity,
+            cancellationToken);
 
         var detail = new MealPlanDetail
         {
@@ -289,7 +316,9 @@ public class MealPlanService : IMealPlanService
         await _mealPlanRepository.SaveChangesAsync(cancellationToken);
         await RecalculateTotalsAsync(mp, cancellationToken);
 
-        return Success("Food added to plan.", MapToDto(mp));
+        var result = Success("Food added to plan.", MapToDto(mp));
+        result.Warnings = warnings;
+        return result;
     }
 
     public async Task<MealPlanResultDto> RemoveFoodFromPlanAsync(int mealPlanDetailId, CancellationToken cancellationToken = default)
@@ -358,6 +387,72 @@ public class MealPlanService : IMealPlanService
                 FoodImage = d.Food?.Image
             }).ToList()
         };
+    }
+
+    private async Task<IReadOnlyList<string>> GetFoodWarningsAsync(
+        int userId,
+        int foodId,
+        decimal carbs,
+        decimal fat,
+        CancellationToken cancellationToken)
+    {
+        var profile = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (profile is null)
+            return [];
+
+        var warnings = new List<string>();
+        var avoidedIngredients = SplitProfileValues(profile.AvoidedIngredients);
+        if (avoidedIngredients.Count > 0)
+        {
+            var food = await _foodRepository.GetWithIngredientsAsync(foodId, cancellationToken);
+            var ingredients = food?.FoodIngredients
+                .Select(item => item.Ingredient.IngredientName)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .ToList() ?? [];
+            var matchedIngredients = ingredients
+                .Where(ingredient => avoidedIngredients.Any(avoided =>
+                    NormalizeForMatching(ingredient).Contains(NormalizeForMatching(avoided), StringComparison.Ordinal)))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (matchedIngredients.Count > 0)
+            {
+                warnings.Add(
+                    $"Món ăn có thành phần {string.Join(", ", matchedIngredients)} nằm trong danh sách bạn cần tránh.");
+            }
+        }
+
+        var conditions = SplitProfileValues(profile.DietaryConditions)
+            .Select(NormalizeForMatching)
+            .ToHashSet(StringComparer.Ordinal);
+        if (conditions.Contains("diabetes") && carbs >= 30m)
+        {
+            warnings.Add(
+                $"Món ăn có {carbs:0.#} g carbohydrate theo dữ liệu hiện có. Nếu bạn bị tiểu đường, hãy kiểm tra khẩu phần và lời khuyên từ chuyên gia.");
+        }
+        if (conditions.Contains("cardiovascular") && fat >= 20m)
+        {
+            warnings.Add(
+                $"Món ăn có {fat:0.#} g chất béo theo dữ liệu hiện có. Nếu bạn có bệnh tim mạch, hãy kiểm tra khẩu phần; hệ thống chưa có dữ liệu natri và chất béo bão hòa.");
+        }
+
+        return warnings;
+    }
+
+    private static List<string> SplitProfileValues(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value)
+            ? []
+            : value.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+    }
+
+    private static string NormalizeForMatching(string value)
+    {
+        return RemoveDiacritics(value)
+            .Replace('đ', 'd')
+            .Replace('Đ', 'D')
+            .Trim()
+            .ToLowerInvariant();
     }
 
     private static MealPlanResultDto Fail(string message) => new() { Success = false, Message = message };

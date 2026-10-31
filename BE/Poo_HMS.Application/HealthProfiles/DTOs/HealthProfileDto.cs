@@ -12,4 +12,8 @@ public class HealthProfileDto
     public decimal? BMR { get; set; }
     public decimal? TDEE { get; set; }
     public string ActivityLevel { get; set; } = null!;
+    public List<string> DietaryConditions { get; set; } = [];
+    public List<string> AvoidedIngredients { get; set; } = [];
+    public string? DietType { get; set; }
+    public List<string> FoodPreferences { get; set; } = [];
 }

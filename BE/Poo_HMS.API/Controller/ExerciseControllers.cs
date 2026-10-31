@@ -23,6 +23,7 @@ public class ExerciseController : ControllerBase
 
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> GetList([FromQuery] ExerciseFilterDto filter, CancellationToken cancellationToken)
         => Ok(await _exerciseService.GetListAsync(filter, cancellationToken));
 
@@ -32,10 +33,12 @@ public class ExerciseController : ControllerBase
         => Ok(await _exerciseService.GetAllForAdminAsync(cancellationToken));
 
     [HttpGet("{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
         => HandleResult(await _exerciseService.GetByIdAsync(id, cancellationToken));
 
     [HttpGet("suggest")]
+    [AllowAnonymous]
     public async Task<IActionResult> SuggestByBmi([FromQuery] double bmi, [FromQuery] string goal, [FromQuery] string fitnessLevel, CancellationToken cancellationToken)
         => Ok(await _exerciseService.SuggestByBmiAsync(bmi, goal, fitnessLevel, cancellationToken));
 

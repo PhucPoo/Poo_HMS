@@ -41,6 +41,9 @@ interface HealthProfileData {
   height?: number
   weight?: number
   activityLevel?: string
+  dietType?: string | null
+  foodPreferences?: string[]
+  avoidedIngredients?: string[]
 }
 
 function isNotFound(error: unknown): boolean {
@@ -160,9 +163,9 @@ export default function ProfilePage() {
           activityLevel: healthData.activityLevel?.toLowerCase() ?? '',
           targetWeight: savedGoal?.targetWeightKg ?? '',
           healthGoal: savedGoal ? String(savedGoal.goalID) : '',
-          dietType: '',
-          foodPreferences: [],
-          allergies: [],
+          dietType: healthData.dietType ?? '',
+          foodPreferences: healthData.foodPreferences ?? [],
+          allergies: healthData.avoidedIngredients ?? [],
         }
 
         setProfile(profileData)
@@ -246,6 +249,9 @@ export default function ProfilePage() {
         height: profile.height === '' ? undefined : profile.height,
         weight: profile.weight === '' ? undefined : profile.weight,
         activityLevel: profile.activityLevel || undefined,
+        dietType: profile.dietType,
+        foodPreferences: profile.foodPreferences,
+        avoidedIngredients: profile.allergies,
       }
 
       if (hasHealthProfile) {
@@ -363,7 +369,7 @@ export default function ProfilePage() {
             </div>
             <div className={styles.row}>
               <ChangePasswordCard />
-              <DietPreferenceCard profile={profile} />
+              <DietPreferenceCard profile={profile} onChange={handleChange} />
             </div>
           </div>
         </div>
