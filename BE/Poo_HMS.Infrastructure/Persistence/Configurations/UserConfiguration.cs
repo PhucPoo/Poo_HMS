@@ -34,6 +34,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(20)
             .IsUnicode(false);
 
+        builder.Property(u => u.DateOfBirth)
+            .HasColumnType("date");
+
         builder.Property(u => u.Avatar)
             .HasMaxLength(255)
             .IsUnicode(false);

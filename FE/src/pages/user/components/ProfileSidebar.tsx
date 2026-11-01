@@ -1,13 +1,12 @@
 // src/pages/user/components/ProfileSidebar.tsx
-import { UserProfile } from '../profile/ProfilePage'
+import { Link, useLocation } from 'react-router-dom'
+import { ROUTES } from '@/constants/routes'
+import type { UserProfile } from '../profile/ProfilePage'
 import styles from './ProfileSidebar.module.css'
 
 const menuItems = [
-  { key: 'info',     icon: '👤', label: 'Thông tin cá nhân' },
-  { key: 'goal',     icon: '🎯', label: 'Mục tiêu sức khỏe' },
-  { key: 'diet',     icon: '🥗', label: 'Chế độ ăn' },
-  { key: 'notify',   icon: '🔔', label: 'Thông báo' },
-  { key: 'security', icon: '🔒', label: 'Bảo mật' },
+  { key: 'info', icon: '👤', label: 'Thông tin cá nhân', path: ROUTES.profile },
+  { key: 'diet', icon: '🥗', label: 'Chế độ ăn', path: ROUTES.diet },
 ]
 
 interface Props {
@@ -15,7 +14,7 @@ interface Props {
 }
 
 export default function ProfileSidebar({ profile }: Props) {
-  const activeKey = 'info'
+  const { pathname } = useLocation()
   const initials = `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`
   const completedFields = [
     profile.firstName,
@@ -41,14 +40,16 @@ export default function ProfileSidebar({ profile }: Props) {
       {/* Menu */}
       <nav className={styles.menu}>
         {menuItems.map(item => (
-          <button
+          <Link
             key={item.key}
-            className={`${styles.menuItem} ${item.key === activeKey ? styles.active : ''}`}
+            to={item.path}
+            className={`${styles.menuItem} ${pathname === item.path ? styles.active : ''}`}
+            aria-current={pathname === item.path ? 'page' : undefined}
           >
             <span className={styles.menuIcon}>{item.icon}</span>
             <span className={styles.menuLabel}>{item.label}</span>
-            {item.key === activeKey && <span className={styles.indicator} />}
-          </button>
+            {pathname === item.path && <span className={styles.indicator} />}
+          </Link>
         ))}
       </nav>
 

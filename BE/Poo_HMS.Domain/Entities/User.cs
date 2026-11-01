@@ -9,6 +9,7 @@ public class User : AuditableEntity
     public string Email { get; set; } = null!;
     public string PasswordHash { get; set; } = null!;
     public string? Phone { get; set; }
+    public DateOnly? DateOfBirth { get; set; }
     public string? Avatar { get; set; }
     public int RoleID { get; set; }
     public string Status { get; set; } = "Active";

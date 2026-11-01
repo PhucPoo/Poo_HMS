@@ -83,6 +83,7 @@ export const Header: React.FC = () => {
             className="notification-btn"
             aria-label="Thông báo"
             title="Thông báo"
+            onClick={() => navigate(ROUTES.update)}
           >
             <svg
               width="19"

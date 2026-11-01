@@ -378,8 +378,22 @@ export default function WeeklyMealPlanPage() {
     setActionError(null);
     setActionWarning([]);
     setFeedback(null);
-    const payload: MealPlanItemPayload = { foodID: food.foodID, mealType: targetMealType, quantity: 1 };
     try {
+      const warningResponse = await mealPlanApi.getFoodWarnings(userId, food.foodID);
+      if (!warningResponse.data.success) {
+        throw new Error(warningResponse.data.message || 'Không thể kiểm tra lưu ý sức khỏe cho món ăn.');
+      }
+
+      const warnings = warningResponse.data.warnings ?? [];
+      setActionWarning(warnings);
+      if (
+        warnings.length > 0 &&
+        !window.confirm(`${warnings.join('\n\n')}\n\nBạn vẫn muốn thêm món này vào thực đơn?`)
+      ) {
+        return;
+      }
+
+      const payload: MealPlanItemPayload = { foodID: food.foodID, mealType: targetMealType, quantity: 1 };
       const result = selectedPlan
         ? await mealPlanApi.addFood(selectedPlan.mealPlanID, payload)
         : await mealPlanApi.createForUser(userId, {
@@ -390,7 +404,7 @@ export default function WeeklyMealPlanPage() {
         throw new Error(result.data.message || 'Không thể thêm món vào kế hoạch.');
       }
       setFeedback(`Đã thêm "${food.foodName}" vào ${MEALS.find((meal) => meal.value === targetMealType)?.label.toLowerCase()}.`);
-      setActionWarning(result.data.warnings ?? []);
+      setActionWarning(result.data.warnings ?? warnings);
       await loadPlans();
     } catch (error) {
       setActionError(getErrorMessage(error, 'Không thể thêm món vào kế hoạch.'));

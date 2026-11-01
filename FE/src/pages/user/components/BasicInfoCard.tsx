@@ -117,8 +117,8 @@ export default function BasicInfoCard({ profile, onChange }: Props) {
               className={styles.input}
               type="date"
               value={profile.dateOfBirth}
-              disabled
-              title="Chưa có API lưu ngày sinh"
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={event => onChange('dateOfBirth', event.target.value)}
             />
           </div>
         </div>

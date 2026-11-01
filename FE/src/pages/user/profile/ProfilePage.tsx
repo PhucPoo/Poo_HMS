@@ -4,7 +4,6 @@ import ProfileSidebar from '../components/ProfileSidebar'
 import BasicInfoCard from '../components/BasicInfoCard'
 import ChangePasswordCard from '../components/ChangePasswordCard'
 import HealthGoalCard from '../components/HealthGoalCard'
-import DietPreferenceCard from '../components/DietPreferenceCard'
 import styles from './ProfilePage.module.css'
 
 import { useAuth } from '@/contexts/AuthContext'
@@ -34,6 +33,7 @@ interface UserProfileData {
   fullName?: string
   email?: string
   phone?: string | null
+  dateOfBirth?: string | null
 }
 
 interface HealthProfileData {
@@ -157,7 +157,7 @@ export default function ProfilePage() {
           email: userData.email ?? user.email,
           phone: userData.phone ?? '',
           gender: healthData.gender?.toLowerCase() ?? '',
-          dateOfBirth: '',
+          dateOfBirth: userData.dateOfBirth?.slice(0, 10) ?? '',
           height: healthData.height ?? '',
           weight: healthData.weight ?? '',
           activityLevel: healthData.activityLevel?.toLowerCase() ?? '',
@@ -272,6 +272,7 @@ export default function ProfilePage() {
       await userProfileApi.updateProfile(user.id, {
         fullName,
         phone: profile.phone.trim() || null,
+        dateOfBirth: profile.dateOfBirth || null,
       })
 
       const savedProfile = {
@@ -369,7 +370,6 @@ export default function ProfilePage() {
             </div>
             <div className={styles.row}>
               <ChangePasswordCard />
-              <DietPreferenceCard profile={profile} onChange={handleChange} />
             </div>
           </div>
         </div>

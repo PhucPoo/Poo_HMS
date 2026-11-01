@@ -59,6 +59,10 @@ public class UserService : IUserService
         {
             return Fail("Full name is required.");
         }
+        if (request.DateOfBirth > DateOnly.FromDateTime(DateTime.UtcNow))
+        {
+            return Fail("Date of birth cannot be in the future.");
+        }
 
         var user = await _userRepository.GetByIdWithRoleAsync(userId, cancellationToken);
         if (user is null)
@@ -78,6 +82,7 @@ public class UserService : IUserService
 
         user.FullName = request.FullName.Trim();
         user.Phone = phone;
+        user.DateOfBirth = request.DateOfBirth;
         user.UpdatedAt = DateTime.UtcNow;
 
         _userRepository.Update(user);
@@ -581,6 +586,7 @@ public class UserService : IUserService
             FullName = user.FullName,
             Email = user.Email,
             Phone = user.Phone,
+            DateOfBirth = user.DateOfBirth,
             Avatar = user.Avatar,
             RoleID = user.RoleID,
             RoleName = user.Role?.RoleName ?? "Unknown",

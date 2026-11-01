@@ -19,8 +19,8 @@ interface HealthProfile {
 }
 
 const DIETARY_CONDITIONS = [
-  { value: 'Diabetes', label: 'Tiểu đường', icon: '◉', description: 'Nhắc kiểm tra carbohydrate và khẩu phần.' },
-  { value: 'Cardiovascular', label: 'Tim mạch', icon: '♡', description: 'Nhắc lưu ý lượng chất béo trong món ăn.' },
+  { value: 'Diabetes', label: 'Tiểu đường', icon: '◉', description: 'Nên hạn chế nước ngọt, trà sữa, bánh kẹo, chè ngọt và món nhiều tinh bột tinh chế.' },
+  { value: 'Cardiovascular', label: 'Tim mạch', icon: '♡', description: 'Nên hạn chế thịt chế biến, món chiên, đồ muối và thực phẩm nhiều muối hoặc chất béo bão hòa.' },
 ];
 const SUGGESTED_INGREDIENTS = ['Hành lá', 'Cà rốt', 'Đậu phộng'];
 

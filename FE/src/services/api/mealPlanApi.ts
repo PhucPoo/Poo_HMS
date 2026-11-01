@@ -11,6 +11,8 @@ export const mealPlanApi = {
     apiClient.get<MealPlanResultDto>(`/meal-plans/user/${userId}/week`, {
       params: { weekStart },
     }),
+  getFoodWarnings: (userId: number, foodId: number) =>
+    apiClient.get<MealPlanResultDto>(`/meal-plans/user/${userId}/foods/${foodId}/warnings`),
   createForUser: (userId: number, payload: CreateMealPlanPayload) =>
     apiClient.post<MealPlanResultDto>(`/meal-plans/user/${userId}`, payload),
   generatePersonalized: (userId: number, planDate: string) =>

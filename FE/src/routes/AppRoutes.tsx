@@ -11,6 +11,8 @@ import FoodManagementPage from '@/pages/admin/foods/FoodManagementPage';
 import MealPlanManagementPage from '@/pages/admin/meal-plans/MealPlanManagementPage';
 import ExerciseManagementPage from '@/pages/admin/exercises/ExerciseManagementPage';
 import ProfilePage from '@/pages/user/profile/ProfilePage';
+import DietPage from '@/pages/user/diet/DietPage';
+import UpdatePage from '@/pages/user/update/UpdatePage';
 import HealthProfilePage from '@/pages/user/health/HealthProfilePage';
 import WeeklyMealPlanPage from '@/pages/user/meal-plans/WeeklyMealPlanPage';
 import NutritionPage from '@/pages/user/nutrition/NutritionPage';
@@ -55,6 +57,8 @@ function AppRoutes() {
       {/* Protected Routes */}
       <Route element={<ProtectedRoute />}>
         <Route path={ROUTES.profile} element={<ProfilePage />} />
+        <Route path={ROUTES.diet} element={<DietPage />} />
+        <Route path={ROUTES.update} element={<UpdatePage />} />
         <Route path={ROUTES.health} element={<HealthProfilePage />} />
         <Route path={ROUTES.mealPlans} element={<WeeklyMealPlanPage />} />
         <Route path={ROUTES.nutrition} element={<NutritionPage />} />

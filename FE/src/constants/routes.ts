@@ -9,6 +9,8 @@ export const ROUTES = {
   forgotPasswordAlias: '/auth/forgot-password',
   dashboard: '/dashboard',
   profile: '/profile',
+  diet: '/profile/diet',
+  update: '/update',
   health: '/health',
   nutrition: '/nutrition',
   foods: '/foods',

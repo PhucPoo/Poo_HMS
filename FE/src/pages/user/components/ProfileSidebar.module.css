@@ -72,6 +72,7 @@
   font-size: 13px;
   color: #718078;
   text-align: left;
+  text-decoration: none;
   transition: background 0.15s;
   position: relative;
 }

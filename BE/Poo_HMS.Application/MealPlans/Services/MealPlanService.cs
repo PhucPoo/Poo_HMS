@@ -9,6 +9,21 @@ namespace Poo_HMS.Application.MealPlans.Services;
 
 public class MealPlanService : IMealPlanService
 {
+    private static readonly string[] DiabetesFoodKeywords =
+    [
+        "nuoc ngot", "tra sua", "banh kem", "banh ngot", "keo", "che",
+        "kem", "sua dac", "mut", "siro", "nuoc tang luc", "gao nep", "xoi",
+        "mi goi", "banh mi trang", "sugar", "syrup", "sweetened"
+    ];
+
+    private static readonly string[] CardiovascularFoodKeywords =
+    [
+        "xuc xich", "lap xuong", "thit xong khoi", "thit nguoi", "thit muoi",
+        "do hop", "mi goi", "ga ran", "khoai tay chien", "do chien", "thuc an nhanh",
+        "dua muoi", "ca muoi", "noi tang", "thit mo", "mo heo", "saturated fat",
+        "processed meat", "high sodium"
+    ];
+
     private readonly IMealPlanRepository _mealPlanRepository;
     private readonly IRepository<MealPlanDetail> _detailRepository;
     private readonly IFoodRepository _foodRepository;
@@ -98,6 +113,28 @@ public class MealPlanService : IMealPlanService
         return Success("Meal plan details.", MapToDto(mp));
     }
 
+    public async Task<MealPlanResultDto> GetFoodWarningsAsync(
+        int userId,
+        int foodId,
+        CancellationToken cancellationToken = default)
+    {
+        var food = await _foodRepository.GetByIdAsync(foodId, cancellationToken);
+        if (food is null) return Fail("Food not found.");
+
+        var result = new MealPlanResultDto
+        {
+            Success = true,
+            Message = "Food warnings retrieved.",
+            Warnings = await BuildFoodWarningsAsync(
+                userId,
+                foodId,
+                food.Carb,
+                food.Fat,
+                cancellationToken)
+        };
+        return result;
+    }
+
     public async Task<MealPlanResultDto> CreateMealPlanAsync(int userId, CreateMealPlanRequestDto request, CancellationToken cancellationToken = default)
     {
         var planDate = request.PlanDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
@@ -119,7 +156,7 @@ public class MealPlanService : IMealPlanService
             foreach (var item in request.Items)
             {
                 var food = await _foodRepository.GetByIdAsync(item.FoodID, cancellationToken);
-                warnings.AddRange(await GetFoodWarningsAsync(
+                warnings.AddRange(await BuildFoodWarningsAsync(
                     userId,
                     item.FoodID,
                     (food?.Carb ?? 0m) * item.Quantity,
@@ -253,7 +290,7 @@ public class MealPlanService : IMealPlanService
         var warnings = new List<string>();
         foreach (var food in selectedFoods)
         {
-            warnings.AddRange(await GetFoodWarningsAsync(
+            warnings.AddRange(await BuildFoodWarningsAsync(
                 userId,
                 food.FoodID,
                 food.Carb,
@@ -293,7 +330,7 @@ public class MealPlanService : IMealPlanService
         if (mp == null) return Fail("Meal plan not found.");
         var food = await _foodRepository.GetByIdAsync(request.FoodID, cancellationToken);
         if (food == null) return Fail("Food not found.");
-        var warnings = await GetFoodWarningsAsync(
+        var warnings = await BuildFoodWarningsAsync(
             mp.UserID,
             food.FoodID,
             food.Carb * request.Quantity,
@@ -389,7 +426,7 @@ public class MealPlanService : IMealPlanService
         };
     }
 
-    private async Task<IReadOnlyList<string>> GetFoodWarningsAsync(
+    private async Task<IReadOnlyList<string>> BuildFoodWarningsAsync(
         int userId,
         int foodId,
         decimal carbs,
@@ -401,14 +438,30 @@ public class MealPlanService : IMealPlanService
             return [];
 
         var warnings = new List<string>();
+        var conditions = SplitProfileValues(profile.DietaryConditions)
+            .Select(NormalizeForMatching)
+            .ToHashSet(StringComparer.Ordinal);
         var avoidedIngredients = SplitProfileValues(profile.AvoidedIngredients);
-        if (avoidedIngredients.Count > 0)
+        List<string> ingredients = [];
+        List<string> foodSignals = [];
+        if (avoidedIngredients.Count > 0 ||
+            conditions.Contains("diabetes") ||
+            conditions.Contains("cardiovascular"))
         {
             var food = await _foodRepository.GetWithIngredientsAsync(foodId, cancellationToken);
-            var ingredients = food?.FoodIngredients
+            ingredients = food?.FoodIngredients
                 .Select(item => item.Ingredient.IngredientName)
                 .Where(name => !string.IsNullOrWhiteSpace(name))
                 .ToList() ?? [];
+            foodSignals = new[] { food?.FoodName }
+                .Concat(ingredients)
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Select(value => value!)
+                .ToList();
+        }
+
+        if (avoidedIngredients.Count > 0)
+        {
             var matchedIngredients = ingredients
                 .Where(ingredient => avoidedIngredients.Any(avoided =>
                     NormalizeForMatching(ingredient).Contains(NormalizeForMatching(avoided), StringComparison.Ordinal)))
@@ -422,9 +475,26 @@ public class MealPlanService : IMealPlanService
             }
         }
 
-        var conditions = SplitProfileValues(profile.DietaryConditions)
-            .Select(NormalizeForMatching)
-            .ToHashSet(StringComparer.Ordinal);
+        if (conditions.Contains("diabetes"))
+        {
+            var matches = FindFoodKeywordMatches(foodSignals, DiabetesFoodKeywords);
+            if (matches.Count > 0)
+            {
+                warnings.Add(
+                    $"Món ăn có tên hoặc thành phần ({string.Join(", ", matches)}) thường gặp ở thực phẩm nhiều đường/tinh bột tinh chế. Người bị tiểu đường nên kiểm tra khẩu phần và lượng carbohydrate; cảnh báo chỉ mang tính tham khảo.");
+            }
+        }
+
+        if (conditions.Contains("cardiovascular"))
+        {
+            var matches = FindFoodKeywordMatches(foodSignals, CardiovascularFoodKeywords);
+            if (matches.Count > 0)
+            {
+                warnings.Add(
+                    $"Món ăn có tên hoặc thành phần ({string.Join(", ", matches)}) thuộc nhóm thường nhiều muối, chất béo bão hòa hoặc đã qua chế biến. Người có bệnh tim mạch nên cân nhắc khẩu phần; cảnh báo chỉ mang tính tham khảo.");
+            }
+        }
+
         if (conditions.Contains("diabetes") && carbs >= 30m)
         {
             warnings.Add(
@@ -439,11 +509,23 @@ public class MealPlanService : IMealPlanService
         return warnings;
     }
 
+    private static List<string> FindFoodKeywordMatches(
+        IEnumerable<string> foodSignals,
+        IEnumerable<string> keywords)
+    {
+        var normalizedKeywords = keywords.Select(NormalizeForMatching).ToList();
+        return foodSignals
+            .Where(signal => normalizedKeywords.Any(keyword =>
+                NormalizeForMatching(signal).Contains(keyword, StringComparison.Ordinal)))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     private static List<string> SplitProfileValues(string? value)
     {
         return string.IsNullOrWhiteSpace(value)
             ? []
-            : value.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            : value.Split(new[] { '\r', '\n', ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
     }
 
     private static string NormalizeForMatching(string value)

@@ -16,8 +16,11 @@ const PRESET_PREFERENCES = [
 ]
 
 interface Props {
-  profile: UserProfile
-  onChange: (field: keyof UserProfile, value: UserProfile[keyof UserProfile]) => void
+  profile: Pick<UserProfile, 'dietType' | 'foodPreferences' | 'allergies'>
+  onChange: (
+    field: 'dietType' | 'foodPreferences' | 'allergies',
+    value: string | string[],
+  ) => void
 }
 
 export default function DietPreferenceCard({ profile, onChange }: Props) {
@@ -144,7 +147,7 @@ export default function DietPreferenceCard({ profile, onChange }: Props) {
             <span className={styles.hintText}>Thêm nguyên liệu bạn bị dị ứng hoặc muốn tránh.</span>
           )}
         </div>
-        <span className={styles.hintText}>Nhấn “Lưu thay đổi” ở đầu trang để áp dụng các lựa chọn.</span>
+        <span className={styles.hintText}>Nhấn nút lưu để áp dụng các lựa chọn.</span>
       </div>
     </div>
   )
