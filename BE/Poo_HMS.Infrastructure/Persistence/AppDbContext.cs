@@ -23,7 +23,6 @@ public class AppDbContext : DbContext
     public DbSet<HealthProfile> HealthProfiles { get; set; }
     public DbSet<HealthRecord> HealthRecords { get; set; }
     public DbSet<ProgressTracking> ProgressTrackings { get; set; }
-    public DbSet<WaterLog> WaterLogs { get; set; }
 
     // =========================
     // Allergy & Disease
@@ -83,7 +82,6 @@ public class AppDbContext : DbContext
     // =========================
     // Badge & Challenge
     // =========================
-    public DbSet<UserPoint> UserPoints { get; set; }
 
     // =========================
     // AI Knowledge

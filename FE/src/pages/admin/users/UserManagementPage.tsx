@@ -526,10 +526,6 @@ export const UserManagementPage: React.FC = () => {
                       <span className="admin-detail-label">Mức độ vận động</span>
                       <span className="admin-detail-value">{selectedUser.activityLevel || '—'}</span>
                     </div>
-                    <div className="admin-detail-field">
-                      <span className="admin-detail-label">Tổng điểm thưởng</span>
-                      <span className="admin-detail-value">{selectedUser.totalPoints ?? 0} điểm</span>
-                    </div>
                   </div>
                 </div>
               </div>

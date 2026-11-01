@@ -10,11 +10,9 @@ public class AdminUserService : IAdminUserService
     private readonly IUserRepository _userRepository;
     private readonly IRepository<Role> _roleRepository;
     private readonly IHealthProfileRepository _healthProfileRepository;
-    private readonly IRepository<UserPoint> _userPointRepository;
     private readonly IWorkoutRepository _workoutRepository;
     private readonly IMealPlanRepository _mealPlanRepository;
     private readonly IProgressRepository _progressRepository;
-    private readonly IWaterLogRepository _waterLogRepository;
     private readonly IRepository<Post> _postRepository;
     private readonly IRepository<Comment> _commentRepository;
 
@@ -22,22 +20,18 @@ public class AdminUserService : IAdminUserService
         IUserRepository userRepository,
         IRepository<Role> roleRepository,
         IHealthProfileRepository healthProfileRepository,
-        IRepository<UserPoint> userPointRepository,
         IWorkoutRepository workoutRepository,
         IMealPlanRepository mealPlanRepository,
         IProgressRepository progressRepository,
-        IWaterLogRepository waterLogRepository,
         IRepository<Post> postRepository,
         IRepository<Comment> commentRepository)
     {
         _userRepository = userRepository;
         _roleRepository = roleRepository;
         _healthProfileRepository = healthProfileRepository;
-        _userPointRepository = userPointRepository;
         _workoutRepository = workoutRepository;
         _mealPlanRepository = mealPlanRepository;
         _progressRepository = progressRepository;
-        _waterLogRepository = waterLogRepository;
         _postRepository = postRepository;
         _commentRepository = commentRepository;
     }
@@ -62,9 +56,7 @@ public class AdminUserService : IAdminUserService
         {
             return Fail("User was not found.");
         }
-
         var healthProfile = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
-        var userPoint = await _userPointRepository.FirstOrDefaultAsync(p => p.UserID == userId, cancellationToken);
 
         var detail = new UserDetailDto
         {
@@ -89,13 +81,7 @@ public class AdminUserService : IAdminUserService
             BMI = healthProfile?.BMI,
             BMR = healthProfile?.BMR,
             TDEE = healthProfile?.TDEE,
-            ActivityLevel = healthProfile?.ActivityLevel,
-
-            // UserPoint entity properties
-            UserPointID = userPoint?.UserPointID,
-            TotalPoints = userPoint?.TotalPoints,
-            WeeklyPoints = userPoint?.WeeklyPoints,
-            MonthlyPoints = userPoint?.MonthlyPoints
+            ActivityLevel = healthProfile?.ActivityLevel
         };
 
         return new UserResultDto
@@ -300,23 +286,17 @@ public class AdminUserService : IAdminUserService
         var workouts = await _workoutRepository.GetByUserIdAsync(userId, cancellationToken);
         var mealPlans = await _mealPlanRepository.GetByUserIdAsync(userId, cancellationToken);
         var progressLogs = await _progressRepository.GetByUserIdAsync(userId, cancellationToken);
-        var waterLogs = await _waterLogRepository.GetByUserIdAsync(userId, cancellationToken);
         var posts = await _postRepository.FindAsync(p => p.UserID == userId, cancellationToken);
         var comments = await _commentRepository.FindAsync(c => c.UserID == userId, cancellationToken);
-        var userPoint = await _userPointRepository.FirstOrDefaultAsync(p => p.UserID == userId, cancellationToken);
 
         var activity = new UserActivityDto
         {
             UserID = user.UserID,
             FullName = user.FullName,
             Email = user.Email,
-            TotalPoints = userPoint?.TotalPoints ?? 0,
-            WeeklyPoints = userPoint?.WeeklyPoints ?? 0,
-            MonthlyPoints = userPoint?.MonthlyPoints ?? 0,
             WorkoutCount = workouts.Count,
             MealPlanCount = mealPlans.Count,
             ProgressTrackingCount = progressLogs.Count,
-            WaterLogCount = waterLogs.Count,
             PostCount = posts.Count,
             CommentCount = comments.Count,
             UpdatedAt = user.UpdatedAt ?? user.CreatedAt

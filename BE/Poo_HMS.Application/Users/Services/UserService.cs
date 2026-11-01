@@ -15,10 +15,8 @@ public class UserService : IUserService
     private readonly IWorkoutRepository _workoutRepository;
     private readonly IMealPlanRepository _mealPlanRepository;
     private readonly IProgressRepository _progressRepository;
-    private readonly IWaterLogRepository _waterLogRepository;
     private readonly IRepository<Post> _postRepository;
     private readonly IRepository<Comment> _commentRepository;
-    private readonly IRepository<UserPoint> _userPointRepository;
     private readonly IRepository<OTPVerification> _otpRepository;
 
     public UserService(
@@ -26,20 +24,16 @@ public class UserService : IUserService
         IWorkoutRepository workoutRepository,
         IMealPlanRepository mealPlanRepository,
         IProgressRepository progressRepository,
-        IWaterLogRepository waterLogRepository,
         IRepository<Post> postRepository,
         IRepository<Comment> commentRepository,
-        IRepository<UserPoint> userPointRepository,
         IRepository<OTPVerification> otpRepository)
     {
         _userRepository = userRepository;
         _workoutRepository = workoutRepository;
         _mealPlanRepository = mealPlanRepository;
         _progressRepository = progressRepository;
-        _waterLogRepository = waterLogRepository;
         _postRepository = postRepository;
         _commentRepository = commentRepository;
-        _userPointRepository = userPointRepository;
         _otpRepository = otpRepository;
     }
 
@@ -407,23 +401,17 @@ public class UserService : IUserService
         var workouts = await _workoutRepository.GetByUserIdAsync(userId, cancellationToken);
         var mealPlans = await _mealPlanRepository.GetByUserIdAsync(userId, cancellationToken);
         var progressLogs = await _progressRepository.GetByUserIdAsync(userId, cancellationToken);
-        var waterLogs = await _waterLogRepository.GetByUserIdAsync(userId, cancellationToken);
         var posts = await _postRepository.FindAsync(p => p.UserID == userId, cancellationToken);
         var comments = await _commentRepository.FindAsync(c => c.UserID == userId, cancellationToken);
-        var userPoint = await _userPointRepository.FirstOrDefaultAsync(p => p.UserID == userId, cancellationToken);
 
         var activity = new UserActivityDto
         {
             UserID = user.UserID,
             FullName = user.FullName,
             Email = user.Email,
-            TotalPoints = userPoint?.TotalPoints ?? 0,
-            WeeklyPoints = userPoint?.WeeklyPoints ?? 0,
-            MonthlyPoints = userPoint?.MonthlyPoints ?? 0,
             WorkoutCount = workouts.Count,
             MealPlanCount = mealPlans.Count,
             ProgressTrackingCount = progressLogs.Count,
-            WaterLogCount = waterLogs.Count,
             PostCount = posts.Count,
             CommentCount = comments.Count,
             UpdatedAt = user.UpdatedAt ?? user.CreatedAt

@@ -17,7 +17,6 @@ public class User : AuditableEntity
     // Navigation
     public Role Role { get; set; } = null!;
     public HealthProfile? HealthProfile { get; set; }
-    public UserPoint? UserPoint { get; set; }
 
     public ICollection<OTPVerification> OTPVerifications { get; set; } = new List<OTPVerification>();
     public ICollection<ProgressTracking> ProgressTrackings { get; set; } = new List<ProgressTracking>();
@@ -29,7 +28,6 @@ public class User : AuditableEntity
     public ICollection<FavoriteFood> FavoriteFoods { get; set; } = new List<FavoriteFood>();
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
     public ICollection<Report> Reports { get; set; } = new List<Report>();
-    public ICollection<WaterLog> WaterLogs { get; set; } = new List<WaterLog>();
     public ICollection<Post> Posts { get; set; } = new List<Post>();
     public ICollection<Comment> Comments { get; set; } = new List<Comment>();
     public ICollection<Like> Likes { get; set; } = new List<Like>();

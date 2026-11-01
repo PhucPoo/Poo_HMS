@@ -25,10 +25,4 @@ public class UserDetailDto
     public decimal? BMR { get; set; }
     public decimal? TDEE { get; set; }
     public string? ActivityLevel { get; set; }
-
-    // UserPoint entity properties
-    public int? UserPointID { get; set; }
-    public int? TotalPoints { get; set; }
-    public int? WeeklyPoints { get; set; }
-    public int? MonthlyPoints { get; set; }
 }

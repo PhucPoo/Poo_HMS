@@ -1111,13 +1111,13 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             RoleID = 1,
-                            CreatedAt = new DateTime(2026, 10, 31, 15, 22, 43, 827, DateTimeKind.Utc).AddTicks(2306),
+                            CreatedAt = new DateTime(2026, 11, 1, 15, 40, 40, 223, DateTimeKind.Utc).AddTicks(9987),
                             RoleName = "User"
                         },
                         new
                         {
                             RoleID = 2,
-                            CreatedAt = new DateTime(2026, 10, 31, 15, 22, 43, 827, DateTimeKind.Utc).AddTicks(2309),
+                            CreatedAt = new DateTime(2026, 11, 1, 15, 40, 40, 223, DateTimeKind.Utc).AddTicks(9992),
                             RoleName = "Admin"
                         });
                 });
@@ -1193,11 +1193,11 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             UserID = 1,
-                            CreatedAt = new DateTime(2026, 10, 31, 15, 22, 43, 828, DateTimeKind.Utc).AddTicks(948),
+                            CreatedAt = new DateTime(2026, 11, 1, 15, 40, 40, 227, DateTimeKind.Utc).AddTicks(5081),
                             Email = "admin@gmail.com",
                             FullName = "Administrator",
                             IsEmailVerified = true,
-                            PasswordHash = "$2a$11$/8rvjhmIXloBKfu61kleB.DQdGb3qvYE.EwIkw8jQca5ls7URJJYa",
+                            PasswordHash = "$2a$11$FsuV6tNsvfKLVIjHpAb2vOq6gP20KuDr40FUwCfuhKIEisi1pwtzu",
                             RoleID = 2,
                             Status = "Active"
                         });
@@ -1335,74 +1335,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserID");
 
                     b.ToTable("UserGoals", (string)null);
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.UserPoint", b =>
-                {
-                    b.Property<int>("UserPointID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserPointID"));
-
-                    b.Property<int>("MonthlyPoints")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
-                    b.Property<int>("TotalPoints")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<int>("UserID")
-                        .HasColumnType("int");
-
-                    b.Property<int>("WeeklyPoints")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
-                    b.HasKey("UserPointID");
-
-                    b.HasIndex("UserID")
-                        .IsUnique();
-
-                    b.ToTable("UserPoints", (string)null);
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.WaterLog", b =>
-                {
-                    b.Property<int>("WaterLogID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("WaterLogID"));
-
-                    b.Property<int>("AmountML")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<DateOnly>("LogDate")
-                        .HasColumnType("date");
-
-                    b.Property<int>("UserID")
-                        .HasColumnType("int");
-
-                    b.HasKey("WaterLogID");
-
-                    b.HasIndex("UserID");
-
-                    b.ToTable("WaterLogs", (string)null);
                 });
 
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Workout", b =>
@@ -1806,28 +1738,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.UserPoint", b =>
-                {
-                    b.HasOne("Poo_HMS.Domain.Entities.User", "User")
-                        .WithOne("UserPoint")
-                        .HasForeignKey("Poo_HMS.Domain.Entities.UserPoint", "UserID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Poo_HMS.Domain.Entities.WaterLog", b =>
-                {
-                    b.HasOne("Poo_HMS.Domain.Entities.User", "User")
-                        .WithMany("WaterLogs")
-                        .HasForeignKey("UserID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Workout", b =>
                 {
                     b.HasOne("Poo_HMS.Domain.Entities.User", "User")
@@ -1960,10 +1870,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Navigation("UserDiseases");
 
                     b.Navigation("UserGoals");
-
-                    b.Navigation("UserPoint");
-
-                    b.Navigation("WaterLogs");
 
                     b.Navigation("Workouts");
                 });

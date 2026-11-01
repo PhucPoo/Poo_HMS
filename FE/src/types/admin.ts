@@ -53,10 +53,6 @@ export interface AdminUserDetailDto extends AdminUserDto {
   bmr?: number;
   tdee?: number;
   activityLevel?: string;
-  userPointID?: number;
-  totalPoints?: number;
-  weeklyPoints?: number;
-  monthlyPoints?: number;
 }
 
 export interface AdminUserResultDto {
