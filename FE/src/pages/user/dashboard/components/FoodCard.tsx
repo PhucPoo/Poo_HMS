@@ -7,6 +7,7 @@ interface FoodCardProps {
   favoriteDisabled: boolean;
   isUpdatingFavorite: boolean;
   onToggleFavorite: (food: FoodRecommendationDto) => void;
+  onViewDetails: (food: FoodRecommendationDto) => void;
 }
 
 export const FoodCard: React.FC<FoodCardProps> = ({
@@ -15,15 +16,23 @@ export const FoodCard: React.FC<FoodCardProps> = ({
   favoriteDisabled,
   isUpdatingFavorite,
   onToggleFavorite,
+  onViewDetails,
 }) => {
   return (
     <article className="food-card">
       <div className="food-card-media">
-        {food.image ? (
-          <img src={food.image} alt={food.foodName} className="food-card-img" loading="lazy" />
-        ) : (
-          <div className="food-card-img" role="img" aria-label={`Chưa có ảnh cho ${food.foodName}`} />
-        )}
+        <button
+          type="button"
+          className="food-card-image-button"
+          onClick={() => onViewDetails(food)}
+          aria-label={`Xem chi tiết ${food.foodName}`}
+        >
+          {food.image ? (
+            <img src={food.image} alt={food.foodName} className="food-card-img" loading="lazy" />
+          ) : (
+            <span className="food-card-img" role="img" aria-label={`Chưa có ảnh cho ${food.foodName}`} />
+          )}
+        </button>
 
         <button
           type="button"

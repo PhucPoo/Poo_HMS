@@ -12,6 +12,7 @@ interface RecommendationSectionProps {
   favoriteActionError: string | null;
   updatingFavoriteIds: Set<number>;
   onToggleFavorite: (food: FoodRecommendationDto) => void;
+  onViewDetails: (food: FoodRecommendationDto) => void;
 }
 
 export const RecommendationSection: React.FC<RecommendationSectionProps> = ({
@@ -24,6 +25,7 @@ export const RecommendationSection: React.FC<RecommendationSectionProps> = ({
   favoriteActionError,
   updatingFavoriteIds,
   onToggleFavorite,
+  onViewDetails,
 }) => {
 
   return (
@@ -56,6 +58,7 @@ export const RecommendationSection: React.FC<RecommendationSectionProps> = ({
               favoriteDisabled={favoritesLoading || Boolean(favoritesError)}
               isUpdatingFavorite={updatingFavoriteIds.has(food.foodID)}
               onToggleFavorite={onToggleFavorite}
+              onViewDetails={onViewDetails}
             />
           ))}
         </div>

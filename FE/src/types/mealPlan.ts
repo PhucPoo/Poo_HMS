@@ -46,14 +46,37 @@ export interface FoodRecommendationDto {
   difficulty: string | null;
 }
 
+export interface FoodIngredientDto {
+  ingredientID: number;
+  ingredientName: string;
+  quantity: number;
+  unit: string | null;
+}
+
+export interface FoodDetailDto extends FoodRecommendationDto {
+  categoryID: number;
+  fiber: number | null;
+  vitaminA: number | null;
+  vitaminC: number | null;
+  vitaminD: number | null;
+  calcium: number | null;
+  iron: number | null;
+  zinc: number | null;
+  magnesium: number | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+  ingredients: FoodIngredientDto[];
+  averageRating: number;
+  reviewCount: number;
+  isFavorite: boolean;
+}
+
 export interface FoodResultDto {
   success: boolean;
   message: string;
   foods: FoodRecommendationDto[] | null;
-  foodDetail?: {
-    foodID: number;
-    image: string | null;
-  } | null;
+  foodDetail?: FoodDetailDto | null;
   data?: {
     foodID: number;
     image: string | null;

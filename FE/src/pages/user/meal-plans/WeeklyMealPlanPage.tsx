@@ -7,6 +7,7 @@ import { ROUTES } from '@/constants/routes';
 import { foodApi } from '@/services/api/foodApi';
 import { mealPlanApi } from '@/services/api/mealPlanApi';
 import type {
+  FoodDetailDto,
   FoodRecommendationDto,
   MealPlanDto,
   MealPlanItemPayload,
@@ -80,6 +81,26 @@ function normalizeMealType(value: string) {
   return null;
 }
 
+function normalizeCategory(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim()
+    .toLowerCase();
+}
+
+function mealTypeForCategory(categoryName: string): MealPlanItemPayload['mealType'] | null {
+  const category = normalizeCategory(categoryName);
+  if (/(^|\s)canh($|\s)/.test(category) || /(^|\s)soup($|\s)/.test(category)) return 'Soup';
+  if (category.includes('trang mieng') || category.includes('dessert')) return 'Dessert';
+  if (category.includes('bua sang') || category.includes('breakfast')) return 'Breakfast';
+  if (category.includes('bua trua') || category.includes('lunch')) return 'Lunch';
+  if (category.includes('bua toi') || category.includes('dinner')) return 'Dinner';
+  if (category.includes('bua phu') || category.includes('snack') || category.includes('an vat')) return 'Snack';
+  return null;
+}
+
 export default function WeeklyMealPlanPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -90,6 +111,11 @@ export default function WeeklyMealPlanPage() {
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(initialSelectedDate));
   const [plans, setPlans] = useState<MealPlanDto[]>([]);
   const [foods, setFoods] = useState<FoodRecommendationDto[]>([]);
+  const [selectedFood, setSelectedFood] = useState<FoodRecommendationDto | null>(null);
+  const [foodDetail, setFoodDetail] = useState<FoodDetailDto | null>(null);
+  const [foodDetailLoading, setFoodDetailLoading] = useState(false);
+  const [foodDetailError, setFoodDetailError] = useState<string | null>(null);
+  const [foodCategory, setFoodCategory] = useState('');
   const [foodImages, setFoodImages] = useState<Record<number, string>>({});
   const [mealType, setMealType] = useState<MealPlanItemPayload['mealType']>('Breakfast');
   const [loadingPlans, setLoadingPlans] = useState(true);
@@ -121,6 +147,18 @@ export default function WeeklyMealPlanPage() {
     [plans],
   );
   const selectedPlan = plansByDate.get(selectedDate);
+  const foodCategories = useMemo(() => {
+    const categories = new Map<string, string>();
+    foods.forEach((food) => {
+      const key = normalizeCategory(food.categoryName);
+      if (key && !categories.has(key)) categories.set(key, food.categoryName.trim());
+    });
+    return [...categories.entries()];
+  }, [foods]);
+  const filteredFoods = useMemo(
+    () => foods.filter((food) => !foodCategory || normalizeCategory(food.categoryName) === foodCategory),
+    [foodCategory, foods],
+  );
 
   const loadPlans = useCallback(async () => {
     if (!Number.isInteger(userId) || userId <= 0) {
@@ -233,6 +271,37 @@ export default function WeeklyMealPlanPage() {
     };
   }, [userId]);
 
+  useEffect(() => {
+    const foodId = selectedFood?.foodID;
+    if (foodId == null) return;
+
+    let active = true;
+    async function loadFoodDetail() {
+      setFoodDetail(null);
+      setFoodDetailError(null);
+      setFoodDetailLoading(true);
+      try {
+        const response = await foodApi.getById(String(foodId));
+        if (!response.data.success || !response.data.foodDetail) {
+          throw new Error(response.data.message || 'Máy chủ không thể tải chi tiết món ăn.');
+        }
+        if (active) setFoodDetail(response.data.foodDetail);
+      } catch (error) {
+        if (active) {
+          console.error('Failed to load recommended food details:', error);
+          setFoodDetailError(getErrorMessage(error, 'Không thể tải chi tiết món ăn.'));
+        }
+      } finally {
+        if (active) setFoodDetailLoading(false);
+      }
+    }
+
+    void loadFoodDetail();
+    return () => {
+      active = false;
+    };
+  }, [selectedFood]);
+
   const changeWeek = (offset: number) => {
     const nextWeek = addDays(weekStart, offset * 7);
     setWeekStart(nextWeek);
@@ -303,11 +372,13 @@ export default function WeeklyMealPlanPage() {
 
   const addFoodToSelectedPlan = async (food: FoodRecommendationDto) => {
     if (!Number.isInteger(userId) || userId <= 0) return;
+    const targetMealType = mealTypeForCategory(food.categoryName) ?? mealType;
+    setMealType(targetMealType);
     setActionLoading(true);
     setActionError(null);
     setActionWarning([]);
     setFeedback(null);
-    const payload: MealPlanItemPayload = { foodID: food.foodID, mealType, quantity: 1 };
+    const payload: MealPlanItemPayload = { foodID: food.foodID, mealType: targetMealType, quantity: 1 };
     try {
       const result = selectedPlan
         ? await mealPlanApi.addFood(selectedPlan.mealPlanID, payload)
@@ -318,7 +389,7 @@ export default function WeeklyMealPlanPage() {
       if (!result.data.success) {
         throw new Error(result.data.message || 'Không thể thêm món vào kế hoạch.');
       }
-      setFeedback(`Đã thêm "${food.foodName}" vào ${MEALS.find((meal) => meal.value === mealType)?.label.toLowerCase()}.`);
+      setFeedback(`Đã thêm "${food.foodName}" vào ${MEALS.find((meal) => meal.value === targetMealType)?.label.toLowerCase()}.`);
       setActionWarning(result.data.warnings ?? []);
       await loadPlans();
     } catch (error) {
@@ -587,18 +658,27 @@ export default function WeeklyMealPlanPage() {
               <h2 id="weekly-recommendations-title">Món ăn gợi ý</h2>
               <p>Dữ liệu được tải từ danh sách gợi ý của máy chủ.</p>
             </div>
-            <label className="weekly-meal-selector">
-              Thêm vào
-              <select
-                value={mealType}
-                onChange={(event) => {
-                  const selectedMeal = MEALS.find((meal) => meal.value === event.target.value);
-                  if (selectedMeal) setMealType(selectedMeal.value);
-                }}
-              >
-                {MEALS.map((meal) => <option value={meal.value} key={meal.value}>{meal.label}</option>)}
-              </select>
-            </label>
+            <div className="weekly-recommendation-filters">
+              <label className="weekly-meal-selector">
+                Thêm vào
+                <select
+                  value={mealType}
+                  onChange={(event) => {
+                    const selectedMeal = MEALS.find((meal) => meal.value === event.target.value);
+                    if (selectedMeal) setMealType(selectedMeal.value);
+                  }}
+                >
+                  {MEALS.map((meal) => <option value={meal.value} key={meal.value}>{meal.label}</option>)}
+                </select>
+              </label>
+              <label className="weekly-category-selector">
+                Danh mục
+                <select value={foodCategory} onChange={(event) => setFoodCategory(event.target.value)}>
+                  <option value="">Tất cả danh mục</option>
+                  {foodCategories.map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+                </select>
+              </label>
+            </div>
           </div>
 
           {foodError ? (
@@ -608,11 +688,13 @@ export default function WeeklyMealPlanPage() {
             </div>
           ) : loadingFoods ? (
             <div className="weekly-plan-state" role="status">Đang tải món gợi ý từ máy chủ…</div>
-          ) : foods.length === 0 ? (
-            <div className="weekly-plan-state">Máy chủ hiện chưa có món ăn gợi ý.</div>
+          ) : filteredFoods.length === 0 ? (
+            <div className="weekly-plan-state">
+              {foods.length === 0 ? 'Máy chủ hiện chưa có món ăn gợi ý.' : 'Không có món ăn thuộc danh mục đã chọn.'}
+            </div>
           ) : (
             <div className="weekly-food-grid">
-              {foods.map((food) => (
+              {filteredFoods.map((food) => (
                 <article className="weekly-food-card" key={food.foodID}>
                   {food.image ? (
                     <img className="weekly-food-image" src={food.image} alt={food.foodName} />
@@ -630,15 +712,113 @@ export default function WeeklyMealPlanPage() {
                     <h3>{food.foodName}</h3>
                     <p>{formatNumber(food.calories)} kcal · P {formatNumber(food.protein)}g · C {formatNumber(food.carb)}g · F {formatNumber(food.fat)}g</p>
                     {food.cookingTime != null && <span className="weekly-food-time">{food.cookingTime} phút</span>}
-                    <button type="button" onClick={() => void addFoodToSelectedPlan(food)} disabled={actionLoading}>
-                      {actionLoading ? 'Đang lưu…' : '+ Thêm vào thực đơn'}
-                    </button>
+                    <div className="weekly-food-actions">
+                      <button
+                        type="button"
+                        className="weekly-food-detail-button"
+                        onClick={() => setSelectedFood(food)}
+                      >
+                        Chi tiết
+                      </button>
+                      <button
+                        type="button"
+                        className="weekly-food-add-button"
+                        onClick={() => void addFoodToSelectedPlan(food)}
+                        disabled={actionLoading}
+                      >
+                        {actionLoading ? 'Đang lưu…' : '+ Thêm vào thực đơn'}
+                      </button>
+                    </div>
                   </div>
                 </article>
               ))}
             </div>
           )}
         </section>
+
+        {selectedFood && (
+          <div
+            className="weekly-food-detail-backdrop"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setSelectedFood(null);
+            }}
+          >
+            <section
+              className="weekly-food-detail-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="weekly-food-detail-title"
+            >
+              <button
+                type="button"
+                className="weekly-food-detail-close"
+                onClick={() => setSelectedFood(null)}
+                aria-label="Đóng chi tiết món ăn"
+              >
+                ×
+              </button>
+              <div className="weekly-food-detail-heading">
+                {(foodDetail?.image || selectedFood.image) && (
+                  <img
+                    src={foodDetail?.image || selectedFood.image || ''}
+                    alt={foodDetail?.foodName || selectedFood.foodName}
+                  />
+                )}
+                <div>
+                  <span>{foodDetail?.categoryName || selectedFood.categoryName}</span>
+                  <h2 id="weekly-food-detail-title">{foodDetail?.foodName || selectedFood.foodName}</h2>
+                  {foodDetail?.description && <p>{foodDetail.description}</p>}
+                </div>
+              </div>
+              {foodDetailLoading ? (
+                <p className="weekly-food-detail-state" role="status">Đang tải chi tiết món ăn…</p>
+              ) : foodDetailError ? (
+                <p className="weekly-food-detail-state is-error" role="alert">{foodDetailError}</p>
+              ) : (
+                <>
+                  {foodDetail && (
+                    <div className="weekly-food-detail-extra">
+                      <section className="weekly-food-detail-section">
+                        <h3>Thông tin món ăn</h3>
+                        <div className="weekly-food-detail-grid">
+                          <div><span>Mã món ăn</span><strong>{foodDetail.foodID}</strong></div>
+                          <div><span>Mã danh mục</span><strong>{foodDetail.categoryID}</strong></div>
+                          <div><span>Thời gian nấu</span><strong>{foodDetail.cookingTime != null ? `${foodDetail.cookingTime} phút` : 'Chưa cập nhật'}</strong></div>
+                          <div><span>Độ khó</span><strong>{foodDetail.difficulty || 'Chưa cập nhật'}</strong></div>
+                        </div>
+                      </section>
+
+                      <section className="weekly-food-detail-section">
+                        <h3>Thành phần dinh dưỡng trên mỗi khẩu phần</h3>
+                        <div className="weekly-food-detail-grid">
+                          {[
+                            { label: 'Calories', value: foodDetail.calories, unit: 'kcal' },
+                            { label: 'Protein', value: foodDetail.protein, unit: 'g' },
+                            { label: 'Carbohydrate', value: foodDetail.carb, unit: 'g' },
+                            { label: 'Chất béo', value: foodDetail.fat, unit: 'g' },
+                            { label: 'Chất xơ', value: foodDetail.fiber, unit: 'g' },
+                            { label: 'Vitamin A', value: foodDetail.vitaminA, unit: 'µg' },
+                            { label: 'Vitamin C', value: foodDetail.vitaminC, unit: 'mg' },
+                            { label: 'Vitamin D', value: foodDetail.vitaminD, unit: 'µg' },
+                            { label: 'Canxi', value: foodDetail.calcium, unit: 'mg' },
+                            { label: 'Sắt', value: foodDetail.iron, unit: 'mg' },
+                            { label: 'Kẽm', value: foodDetail.zinc, unit: 'mg' },
+                            { label: 'Magie', value: foodDetail.magnesium, unit: 'mg' },
+                          ].map(({ label, value, unit }) => (
+                            <div key={label}>
+                              <span>{label}</span>
+                              <strong>{value == null ? 'Chưa cập nhật' : `${value} ${unit}`}</strong>
+                            </div>
+                          ))}
+                        </div>
+                      </section>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+        )}
 
         {showGenerateDialog && (
           <div
