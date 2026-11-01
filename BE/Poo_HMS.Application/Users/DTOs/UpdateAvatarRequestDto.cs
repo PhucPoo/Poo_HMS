@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Http;
+
 namespace Poo_HMS.Application.Users.DTOs;
 
 public class UpdateAvatarRequestDto
 {
-    public string Avatar { get; set; } = null!;
+    public IFormFile? Image { get; set; }
 }

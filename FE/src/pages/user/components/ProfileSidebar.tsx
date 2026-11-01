@@ -1,4 +1,5 @@
 // src/pages/user/components/ProfileSidebar.tsx
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ROUTES } from '@/constants/routes'
 import type { UserProfile } from '../profile/ProfilePage'
@@ -11,10 +12,17 @@ const menuItems = [
 
 interface Props {
   profile: UserProfile
+  avatar?: string
+  onAvatarSave?: (image: File) => Promise<boolean>
 }
 
-export default function ProfileSidebar({ profile }: Props) {
+export default function ProfileSidebar({ profile, avatar, onAvatarSave }: Props) {
   const { pathname } = useLocation()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [selectedImage, setSelectedImage] = useState<File | null>(null)
+  const [imageError, setImageError] = useState('')
+  const [savingImage, setSavingImage] = useState(false)
+  const [previewUrl, setPreviewUrl] = useState('')
   const initials = `${profile.firstName.charAt(0)}${profile.lastName.charAt(0)}`
   const completedFields = [
     profile.firstName,
@@ -28,11 +36,94 @@ export default function ProfileSidebar({ profile }: Props) {
   ].filter(value => value !== '' && value !== null && value !== undefined).length
   const completion = Math.round((completedFields / 8) * 100)
 
+  useEffect(() => {
+    if (!selectedImage) {
+      setPreviewUrl('')
+      return
+    }
+
+    const url = URL.createObjectURL(selectedImage)
+    setPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [selectedImage])
+
+  const handleImageChange = (image: File | undefined) => {
+    setImageError('')
+    if (!image) return
+    if (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(image.type)) {
+      setSelectedImage(null)
+      setImageError('Chỉ hỗ trợ ảnh JPEG, PNG, GIF hoặc WebP.')
+      return
+    }
+    if (image.size > 5 * 1024 * 1024) {
+      setSelectedImage(null)
+      setImageError('Ảnh đại diện không được vượt quá 5 MB.')
+      return
+    }
+    setSelectedImage(image)
+  }
+
+  const saveImage = async () => {
+    if (!selectedImage || !onAvatarSave) return
+    setSavingImage(true)
+    try {
+      if (await onAvatarSave(selectedImage)) {
+        setSelectedImage(null)
+        setImageError('')
+      }
+    } finally {
+      setSavingImage(false)
+    }
+  }
+
   return (
     <aside className={styles.sidebar}>
       {/* Avatar + info */}
       <div className={styles.userCard}>
-        <div className={styles.avatar}>{initials || '?'}</div>
+        {onAvatarSave ? (
+          <>
+            <button
+              type="button"
+              className={styles.avatarButton}
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Chọn ảnh đại diện"
+              title="Chọn ảnh đại diện"
+            >
+              {previewUrl || avatar ? (
+                <img className={styles.avatarImage} src={previewUrl || avatar} alt="Ảnh đại diện" />
+              ) : (
+                <span className={styles.avatar}>{initials || '?'}</span>
+              )}
+              <span className={styles.avatarOverlay}>Đổi ảnh</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              className={styles.fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              onChange={(event) => {
+                handleImageChange(event.target.files?.[0])
+                event.target.value = ''
+              }}
+              aria-label="Chọn tệp ảnh đại diện"
+            />
+            {selectedImage && (
+              <button
+                type="button"
+                className={styles.saveAvatarButton}
+                onClick={() => void saveImage()}
+                disabled={savingImage}
+              >
+                {savingImage ? 'Đang lưu...' : 'Lưu ảnh'}
+              </button>
+            )}
+            {imageError && <span className={styles.avatarError} role="alert">{imageError}</span>}
+          </>
+        ) : avatar ? (
+          <img className={styles.avatarImage} src={avatar} alt="Ảnh đại diện" />
+        ) : (
+          <div className={styles.avatar}>{initials || '?'}</div>
+        )}
         <div className={styles.userName}>{`${profile.firstName} ${profile.lastName}`.trim()}</div>
         <div className={styles.userEmail}>{profile.email}</div>
       </div>

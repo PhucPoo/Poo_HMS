@@ -106,6 +106,10 @@
   padding-left: 38px;
 }
 
+.inputWrapper .inputUnit {
+  padding-left: 12px;
+}
+
 .inputWrapper .inputWithIconRight {
   padding-right: 42px;
 }

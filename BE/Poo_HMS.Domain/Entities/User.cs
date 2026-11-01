@@ -11,6 +11,8 @@ public class User : AuditableEntity
     public string? Phone { get; set; }
     public DateOnly? DateOfBirth { get; set; }
     public string? Avatar { get; set; }
+    public byte[]? AvatarData { get; set; }
+    public string? AvatarContentType { get; set; }
     public int RoleID { get; set; }
     public string Status { get; set; } = "Active";
     public bool IsEmailVerified { get; set; }

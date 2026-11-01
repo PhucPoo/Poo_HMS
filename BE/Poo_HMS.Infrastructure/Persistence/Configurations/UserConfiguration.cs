@@ -41,6 +41,12 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(255)
             .IsUnicode(false);
 
+        builder.Property(u => u.AvatarData)
+            .HasColumnType("varbinary(max)");
+
+        builder.Property(u => u.AvatarContentType)
+            .HasMaxLength(100);
+
         builder.Property(u => u.Status)
             .IsRequired()
             .HasMaxLength(20)

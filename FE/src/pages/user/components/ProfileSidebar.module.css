@@ -35,6 +35,81 @@
   letter-spacing: 1px;
 }
 
+.avatarButton {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  margin-bottom: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.avatarButton .avatar {
+  margin: 0;
+}
+
+.avatarImage {
+  display: block;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatarButton .avatarImage {
+  margin-bottom: 0;
+}
+
+.avatarOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(25, 55, 37, 0.65);
+  color: #fff;
+  font-size: 11px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.avatarButton:hover .avatarOverlay,
+.avatarButton:focus-visible .avatarOverlay {
+  opacity: 1;
+}
+
+.fileInput {
+  display: none;
+}
+
+.saveAvatarButton {
+  margin: -2px 0 10px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #2e7d4f;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.saveAvatarButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.avatarError {
+  margin: -4px 0 8px;
+  color: #a13535;
+  font-size: 11px;
+}
+
 .userName {
   font-size: 14px;
   font-weight: 700;

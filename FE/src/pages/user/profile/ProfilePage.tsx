@@ -16,6 +16,7 @@ export interface UserProfile {
   firstName: string
   lastName: string
   email: string
+  avatar?: string
   phone: string
   gender: string
   dateOfBirth: string
@@ -34,6 +35,7 @@ interface UserProfileData {
   email?: string
   phone?: string | null
   dateOfBirth?: string | null
+  avatar?: string | null
 }
 
 interface HealthProfileData {
@@ -77,7 +79,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function ProfilePage() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, updateUser } = useAuth()
   const navigate = useNavigate()
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [originalProfile, setOriginalProfile] = useState<UserProfile | null>(null)
@@ -155,6 +157,7 @@ export default function ProfilePage() {
           firstName: (userData.fullName ?? user.fullName).trim().split(/\s+/)[0] ?? '',
           lastName: (userData.fullName ?? user.fullName).trim().split(/\s+/).slice(1).join(' '),
           email: userData.email ?? user.email,
+          avatar: userData.avatar ?? user.avatar ?? '',
           phone: userData.phone ?? '',
           gender: healthData.gender?.toLowerCase() ?? '',
           dateOfBirth: userData.dateOfBirth?.slice(0, 10) ?? '',
@@ -204,6 +207,28 @@ export default function ProfilePage() {
     setProfile(originalProfile)
     setSuccessMsg('')
     setErrorMsg('')
+  }
+
+  const handleAvatarSave = async (image: File): Promise<boolean> => {
+    if (!user) return false
+    try {
+      const response = await userProfileApi.updateAvatar(user.id, image)
+      const avatar = response.data?.data?.avatar
+      if (!response.data?.success || typeof avatar !== 'string' || !avatar.startsWith('data:image/')) {
+        throw new Error(response.data?.message || 'Máy chủ không trả về ảnh đại diện đã lưu.')
+      }
+
+      setProfile((current) => current ? { ...current, avatar } : current)
+      setOriginalProfile((current) => current ? { ...current, avatar } : current)
+      updateUser({ avatar })
+      setErrorMsg('')
+      setSuccessMsg('Cập nhật ảnh đại diện thành công.')
+      return true
+    } catch (error) {
+      console.error('Failed to update avatar:', error)
+      setErrorMsg(`Cập nhật ảnh đại diện thất bại. ${getErrorMessage(error)}`)
+      return false
+    }
   }
 
   const handleSave = async () => {
@@ -357,7 +382,11 @@ export default function ProfilePage() {
         {errorMsg && <div className={styles.errorBanner} role="alert">{errorMsg}</div>}
 
         <div className={styles.layout}>
-          <ProfileSidebar profile={profile} />
+          <ProfileSidebar
+            profile={profile}
+            avatar={profile.avatar}
+            onAvatarSave={handleAvatarSave}
+          />
           <div className={styles.main}>
             <div className={styles.row}>
               <BasicInfoCard profile={profile} onChange={handleChange} />

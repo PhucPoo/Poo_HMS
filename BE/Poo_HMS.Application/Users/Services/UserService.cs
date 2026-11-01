@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Poo_HMS.Application.Users.DTOs;
 using Poo_HMS.Application.Users.Interfaces;
 using Poo_HMS.Domain.Entities;
@@ -10,6 +11,7 @@ public class UserService : IUserService
     private const string EmailVerificationPurpose = "EmailVerification";
     private const int OtpExpireMinutes = 10;
     private const int MinPasswordLength = 6;
+    private const long MaxAvatarSizeBytes = 5 * 1024 * 1024;
 
     private readonly IUserRepository _userRepository;
     private readonly IWorkoutRepository _workoutRepository;
@@ -254,9 +256,20 @@ public class UserService : IUserService
         UpdateAvatarRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(request.Avatar))
+        if (request.Image is null || request.Image.Length == 0)
         {
-            return Fail("Avatar URL or image path is required.");
+            return Fail("Vui lòng chọn ảnh đại diện.");
+        }
+
+        if (request.Image.Length > MaxAvatarSizeBytes)
+        {
+            return Fail("Ảnh đại diện không được vượt quá 5 MB.");
+        }
+
+        var imageContentType = await GetImageContentTypeAsync(request.Image, cancellationToken);
+        if (imageContentType is null)
+        {
+            return Fail("Định dạng ảnh không hợp lệ. Hãy chọn ảnh PNG, JPEG, GIF hoặc WebP.");
         }
 
         var user = await _userRepository.GetByIdWithRoleAsync(userId, cancellationToken);
@@ -265,13 +278,48 @@ public class UserService : IUserService
             return Fail("User was not found.");
         }
 
-        user.Avatar = request.Avatar.Trim();
+        await using var imageStream = new MemoryStream();
+        await request.Image.CopyToAsync(imageStream, cancellationToken);
+        user.AvatarData = imageStream.ToArray();
+        user.AvatarContentType = imageContentType;
+        user.Avatar = null;
         user.UpdatedAt = DateTime.UtcNow;
 
         _userRepository.Update(user);
         await _userRepository.SaveChangesAsync(cancellationToken);
 
         return Success("Avatar updated successfully.", MapToDto(user));
+    }
+
+    private static async Task<string?> GetImageContentTypeAsync(
+        IFormFile image,
+        CancellationToken cancellationToken)
+    {
+        var header = new byte[12];
+        await using var stream = image.OpenReadStream();
+        var bytesRead = 0;
+        while (bytesRead < header.Length)
+        {
+            var count = await stream.ReadAsync(header.AsMemory(bytesRead), cancellationToken);
+            if (count == 0) break;
+            bytesRead += count;
+        }
+
+        if (bytesRead >= 8 &&
+            header.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
+            return "image/png";
+        if (bytesRead >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
+            return "image/jpeg";
+        if (bytesRead >= 6 &&
+            (System.Text.Encoding.ASCII.GetString(header, 0, 6) == "GIF87a" ||
+             System.Text.Encoding.ASCII.GetString(header, 0, 6) == "GIF89a"))
+            return "image/gif";
+        if (bytesRead >= 12 &&
+            System.Text.Encoding.ASCII.GetString(header, 0, 4) == "RIFF" &&
+            System.Text.Encoding.ASCII.GetString(header, 8, 4) == "WEBP")
+            return "image/webp";
+
+        return null;
     }
 
     // function GetAccountStatusAsync - View account status
@@ -587,7 +635,9 @@ public class UserService : IUserService
             Email = user.Email,
             Phone = user.Phone,
             DateOfBirth = user.DateOfBirth,
-            Avatar = user.Avatar,
+            Avatar = user.AvatarData is { Length: > 0 } && !string.IsNullOrWhiteSpace(user.AvatarContentType)
+                ? $"data:{user.AvatarContentType};base64,{Convert.ToBase64String(user.AvatarData)}"
+                : user.Avatar,
             RoleID = user.RoleID,
             RoleName = user.Role?.RoleName ?? "Unknown",
             Status = user.Status,

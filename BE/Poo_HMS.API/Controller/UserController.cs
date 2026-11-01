@@ -51,7 +51,8 @@ namespace Poo_HMS.API.Controller
             => HandleResult(await _userService.ChangePasswordAsync(userId, request, cancellationToken));
 
         [HttpPatch("{userId:int}/avatar")]
-        public async Task<IActionResult> UpdateAvatar(int userId, [FromBody] UpdateAvatarRequestDto request, CancellationToken cancellationToken)
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> UpdateAvatar(int userId, [FromForm] UpdateAvatarRequestDto request, CancellationToken cancellationToken)
             => HandleResult(await _userService.UpdateAvatarAsync(userId, request, cancellationToken));
 
         [HttpGet("{userId:int}/status")]
