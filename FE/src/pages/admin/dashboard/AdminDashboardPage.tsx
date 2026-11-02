@@ -8,10 +8,6 @@ import { ROUTES } from '@/constants/routes';
 import '@/pages/admin/admin.css';
 
 export const AdminDashboardPage: React.FC = () => {
-  const handleExport = () => {
-    alert('Tính năng xuất báo cáo hệ thống (.CSV / .PDF) đang được xử lý!');
-  };
-
   return (
     <AdminLayout>
       <div className="admin-page-content">
@@ -19,7 +15,6 @@ export const AdminDashboardPage: React.FC = () => {
         <AdminTitleBar
           title="Tổng quan hệ thống"
           subtitle="Theo dõi hoạt động và tăng trưởng của nền tảng ĂN KHỎE"
-          onExportClick={handleExport}
         />
 
         {/* 1. Thẻ thống kê từ API Backend */}

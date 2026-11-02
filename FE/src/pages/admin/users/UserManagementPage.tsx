@@ -41,10 +41,16 @@ export const UserManagementPage: React.FC = () => {
       if (statusFilter !== 'all') params.status = statusFilter;
 
       const response = await adminApi.getUsers(params);
-      if (response.data.success && response.data.users) {
-        setUsers(response.data.users);
+      const fetchedUsers = response.data.users;
+      if (response.data.success && fetchedUsers) {
+        setUsers(fetchedUsers);
+        setCurrentPage((page) => Math.min(
+          page,
+          Math.max(1, Math.ceil(fetchedUsers.length / pageSize)),
+        ));
       } else {
         setUsers([]);
+        setCurrentPage(1);
       }
     } catch (err) {
       console.error('Failed to load users:', err);
@@ -155,7 +161,7 @@ export const UserManagementPage: React.FC = () => {
       if (res.data.success) {
         setFeedbackMessage({
           type: 'success',
-          text: `Đã xóa tài khoản ${deleteConfirmUser.fullName} vĩnh viễn.`,
+          text: `Đã chuyển tài khoản ${deleteConfirmUser.fullName} sang trạng thái không hoạt động.`,
         });
         setDeleteConfirmUser(null);
         fetchUsers();
@@ -299,13 +305,15 @@ export const UserManagementPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedUsers.map((u) => {
+                  {paginatedUsers.map((u, index) => {
                     const isLocked = u.status.toLowerCase() === 'locked';
                     const isAdmin = u.roleID === 2 || u.roleName.toLowerCase() === 'admin';
 
                     return (
                       <tr key={u.userID}>
-                        <td style={{ fontWeight: 700, color: '#64748b' }}>#{u.userID}</td>
+                        <td style={{ fontWeight: 700, color: '#64748b' }}>
+                          {(currentPage - 1) * pageSize + index + 1}
+                        </td>
                         <td>
                           <div className="admin-table-user-cell">
                             <div className="admin-table-avatar">
@@ -337,7 +345,7 @@ export const UserManagementPage: React.FC = () => {
                               ? 'Hoạt động'
                               : u.status === 'Locked'
                               ? 'Đã khóa'
-                              : 'Tạm ngưng'}
+                              : 'Không hoạt động'}
                           </span>
                         </td>
                         <td>
@@ -443,7 +451,7 @@ export const UserManagementPage: React.FC = () => {
           <div className="admin-modal-overlay">
             <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
-                <h3 className="admin-modal-title">Chi tiết người dùng #{selectedUser.userID}</h3>
+                <h3 className="admin-modal-title">Chi tiết người dùng</h3>
                 <button className="admin-modal-close-btn" onClick={() => setSelectedUser(null)}>
                   ✕
                 </button>
@@ -605,7 +613,7 @@ export const UserManagementPage: React.FC = () => {
                   {deleteConfirmUser.email}) không?
                 </p>
                 <p style={{ margin: 0, fontSize: '0.82rem', color: '#dc2626', fontWeight: 600 }}>
-                  ⚠️ Hành động này không thể hoàn tác và sẽ xóa toàn bộ dữ liệu liên quan.
+                  Tài khoản sẽ chuyển sang trạng thái không hoạt động và không thể đăng nhập. Dữ liệu vẫn được giữ nguyên.
                 </p>
               </div>
 
@@ -623,7 +631,7 @@ export const UserManagementPage: React.FC = () => {
                   onClick={handleConfirmDelete}
                   disabled={actionLoading}
                 >
-                  {actionLoading ? 'Đang xóa...' : 'Xóa vĩnh viễn'}
+                  {actionLoading ? 'Đang cập nhật...' : 'Xác nhận'}
                 </button>
               </div>
             </div>

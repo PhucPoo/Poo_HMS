@@ -227,7 +227,7 @@ public class AdminUserService : IAdminUserService
         return Success("User account has been deactivated.", MapToDto(user));
     }
 
-    // function DeleteAccountAsync - Admin: Delete user account
+    // function DeleteAccountAsync - Admin: Deactivate user account
     public async Task<UserResultDto> DeleteAccountAsync(int userId, CancellationToken cancellationToken = default)
     {
         var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
@@ -236,13 +236,16 @@ public class AdminUserService : IAdminUserService
             return Fail("User was not found.");
         }
 
-        _userRepository.Remove(user);
+        user.Status = "Inactive";
+        user.UpdatedAt = DateTime.UtcNow;
+
+        _userRepository.Update(user);
         await _userRepository.SaveChangesAsync(cancellationToken);
 
         return new UserResultDto
         {
             Success = true,
-            Message = "User account has been deleted permanently."
+            Message = "User account has been deactivated."
         };
     }
 

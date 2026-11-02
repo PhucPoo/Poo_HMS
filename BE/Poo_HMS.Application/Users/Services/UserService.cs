@@ -429,13 +429,16 @@ public class UserService : IUserService
             return Fail("User was not found.");
         }
 
-        _userRepository.Remove(user);
+        user.Status = "Inactive";
+        user.UpdatedAt = DateTime.UtcNow;
+
+        _userRepository.Update(user);
         await _userRepository.SaveChangesAsync(cancellationToken);
 
         return new UserResultDto
         {
             Success = true,
-            Message = "Account deleted successfully."
+            Message = "Account has been deactivated."
         };
     }
 
