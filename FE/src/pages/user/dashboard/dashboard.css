@@ -352,6 +352,40 @@
   gap: 1.25rem;
 }
 
+.recommendation-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  color: #4b5e53;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.recommendation-pagination button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid #d5e4d8;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--color-primary);
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.recommendation-pagination button:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: #f0f8f2;
+}
+
+.recommendation-pagination button:disabled {
+  color: #a7b3aa;
+  cursor: not-allowed;
+}
+
 /* ================= FOOD CARD ================= */
 .food-card {
   background-color: #ffffff;

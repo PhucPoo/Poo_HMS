@@ -101,19 +101,19 @@ export const UserDashboardPage: React.FC = () => {
       }
     }
 
-    async function loadRecommendations() {
+    async function loadFoods() {
       setRecommendationsLoading(true);
       setRecommendationsError(null);
       try {
-        const response = await foodApi.getRecommended(userId);
+        const response = await foodApi.getAll();
         if (!response.data.success) {
-          throw new Error(response.data.message || 'Máy chủ không thể tải món ăn gợi ý.');
+          throw new Error(response.data.message || 'Máy chủ không thể tải danh sách món ăn.');
         }
         if (active) setRecommendations(response.data.foods ?? []);
       } catch (error) {
         if (active) {
-          console.error('Failed to load dashboard recommendations:', error);
-          setRecommendationsError(getErrorMessage(error, 'Không thể tải món ăn gợi ý từ máy chủ.'));
+          console.error('Failed to load dashboard foods:', error);
+          setRecommendationsError(getErrorMessage(error, 'Không thể tải danh sách món ăn từ máy chủ.'));
         }
       } finally {
         if (active) setRecommendationsLoading(false);
@@ -142,7 +142,7 @@ export const UserDashboardPage: React.FC = () => {
     }
 
     void loadNutrition();
-    void loadRecommendations();
+    void loadFoods();
     void loadFavorites();
 
     return () => {

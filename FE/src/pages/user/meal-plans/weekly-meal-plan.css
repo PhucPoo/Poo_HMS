@@ -592,6 +592,36 @@
   gap: 0.85rem;
 }
 
+.weekly-food-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  color: #385441;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.weekly-food-pagination button {
+  border: 1px solid #dfe9e1;
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  background: #fff;
+  color: #2d7746;
+  font: inherit;
+  cursor: pointer;
+}
+
+.weekly-food-pagination button:hover:not(:disabled) {
+  background: #edf7ed;
+}
+
+.weekly-food-pagination button:disabled {
+  color: #9aa79d;
+  cursor: not-allowed;
+}
+
 .weekly-food-card {
   overflow: hidden;
   border: 1px solid #eaf0eb;

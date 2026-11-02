@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { FoodRecommendationDto } from '@/types/mealPlan';
 import FoodCard from './FoodCard';
 
@@ -27,16 +27,25 @@ export const RecommendationSection: React.FC<RecommendationSectionProps> = ({
   onToggleFavorite,
   onViewDetails,
 }) => {
+  const [page, setPage] = useState(1);
+  const foodsPerPage = 12;
+  const pageCount = Math.max(1, Math.ceil(foods.length / foodsPerPage));
+  const currentPage = Math.min(page, pageCount);
+  const visibleFoods = foods.slice((currentPage - 1) * foodsPerPage, currentPage * foodsPerPage);
+
+  useEffect(() => {
+    setPage(1);
+  }, [foods]);
 
   return (
     <section className="recommendation-section" aria-labelledby="recommendation-heading">
       <div className="recommendation-header-row">
         <div className="recommendation-title-group">
           <h2 id="recommendation-heading" className="recommendation-title">
-            Gợi ý dành riêng cho bạn
+            Khám phá món ăn
           </h2>
           <p className="recommendation-subtitle">
-            Món ăn được gợi ý dựa trên thông tin sức khỏe của bạn
+            Danh sách các món ăn hiện có
           </p>
         </div>
       </div>
@@ -45,23 +54,46 @@ export const RecommendationSection: React.FC<RecommendationSectionProps> = ({
       {favoritesError && <p role="alert">{favoritesError}</p>}
       {favoriteActionError && <p role="alert">{favoriteActionError}</p>}
       {loading ? (
-        <p role="status">Đang tải món ăn gợi ý...</p>
+        <p role="status">Đang tải danh sách món ăn...</p>
       ) : error ? null : foods.length === 0 ? (
-        <p>Hiện chưa có món ăn gợi ý. Hãy cập nhật hồ sơ sức khỏe để nhận gợi ý phù hợp.</p>
+        <p>Hiện chưa có món ăn.</p>
       ) : (
-        <div className="food-cards-grid">
-          {foods.map((food) => (
-            <FoodCard
-              key={food.foodID}
-              food={food}
-              isFavorite={favorites.has(food.foodID)}
-              favoriteDisabled={favoritesLoading || Boolean(favoritesError)}
-              isUpdatingFavorite={updatingFavoriteIds.has(food.foodID)}
-              onToggleFavorite={onToggleFavorite}
-              onViewDetails={onViewDetails}
-            />
-          ))}
-        </div>
+        <>
+          <div className="food-cards-grid">
+            {visibleFoods.map((food) => (
+              <FoodCard
+                key={food.foodID}
+                food={food}
+                isFavorite={favorites.has(food.foodID)}
+                favoriteDisabled={favoritesLoading || Boolean(favoritesError)}
+                isUpdatingFavorite={updatingFavoriteIds.has(food.foodID)}
+                onToggleFavorite={onToggleFavorite}
+                onViewDetails={onViewDetails}
+              />
+            ))}
+          </div>
+          {pageCount > 1 && (
+            <nav className="recommendation-pagination" aria-label="Phân trang món ăn">
+              <button
+                type="button"
+                onClick={() => setPage(currentPage - 1)}
+                disabled={currentPage === 1}
+                aria-label="Trang trước"
+              >
+                ←
+              </button>
+              <span aria-live="polite">Trang {currentPage} / {pageCount}</span>
+              <button
+                type="button"
+                onClick={() => setPage(currentPage + 1)}
+                disabled={currentPage === pageCount}
+                aria-label="Trang sau"
+              >
+                →
+              </button>
+            </nav>
+          )}
+        </>
       )}
     </section>
   );
