@@ -10,7 +10,7 @@ public class UserService : IUserService
 {
     private const string EmailVerificationPurpose = "EmailVerification";
     private const int OtpExpireMinutes = 10;
-    private const int MinPasswordLength = 6;
+    private const int MinPasswordLength = 8;
     private const long MaxAvatarSizeBytes = 5 * 1024 * 1024;
 
     private readonly IUserRepository _userRepository;
@@ -226,6 +226,14 @@ public class UserService : IUserService
             return Fail($"New password must be at least {MinPasswordLength} characters.");
         }
 
+        if (!request.NewPassword.Any(char.IsUpper) ||
+            !request.NewPassword.Any(char.IsLower) ||
+            !request.NewPassword.Any(char.IsDigit) ||
+            request.NewPassword.All(char.IsLetterOrDigit))
+        {
+            return Fail("New password must include uppercase and lowercase letters, a number, and a special character.");
+        }
+
         var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
         if (user is null)
         {
@@ -235,6 +243,11 @@ public class UserService : IUserService
         if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
         {
             return Fail("Current password is incorrect.");
+        }
+
+        if (BCrypt.Net.BCrypt.Verify(request.NewPassword, user.PasswordHash))
+        {
+            return Fail("New password must be different from the current password.");
         }
 
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);

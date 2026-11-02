@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ProfileSidebar from '../components/ProfileSidebar'
 import BasicInfoCard from '../components/BasicInfoCard'
-import ChangePasswordCard from '../components/ChangePasswordCard'
 import HealthGoalCard from '../components/HealthGoalCard'
 import styles from './ProfilePage.module.css'
 
@@ -396,9 +395,6 @@ export default function ProfilePage() {
                 loadingGoals={loadingGoals}
                 onChange={handleChange}
               />
-            </div>
-            <div className={styles.row}>
-              <ChangePasswordCard />
             </div>
           </div>
         </div>

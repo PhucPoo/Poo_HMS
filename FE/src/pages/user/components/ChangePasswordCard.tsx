@@ -50,7 +50,17 @@ export default function ChangePasswordCard() {
   const handleUpdate = async () => {
     const newErrors: PwErrors = {}
     if (!fields.current) newErrors.current = 'Vui lòng nhập mật khẩu hiện tại.'
-    if (fields.newPw.length < 8) newErrors.newPw = 'Mật khẩu mới phải ít nhất 8 ký tự.'
+    if (fields.newPw && fields.newPw === fields.current) {
+      newErrors.newPw = 'Mật khẩu mới phải khác mật khẩu hiện tại.'
+    } else if (
+      fields.newPw.length < 8 ||
+      !/\p{Lu}/u.test(fields.newPw) ||
+      !/\p{Ll}/u.test(fields.newPw) ||
+      !/\p{Nd}/u.test(fields.newPw) ||
+      !/[^\p{L}\p{Nd}]/u.test(fields.newPw)
+    ) {
+      newErrors.newPw = 'Mật khẩu cần ít nhất 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.'
+    }
     if (fields.confirm !== fields.newPw) newErrors.confirm = 'Xác nhận mật khẩu không khớp.'
     setErrors(newErrors)
     if (Object.keys(newErrors).length !== 0) return
@@ -102,6 +112,7 @@ export default function ChangePasswordCard() {
         <input
           className={`${styles.input} ${styles.inputWithIcon} ${styles.inputWithIconRight} ${errors[field] ? styles.inputError : ''}`}
           type={show[field] ? 'text' : 'password'}
+          autoComplete={field === 'current' ? 'current-password' : 'new-password'}
           value={fields[field]}
           placeholder={placeholder}
           onChange={e => setField(field, e.target.value)}
@@ -145,9 +156,12 @@ export default function ChangePasswordCard() {
         {pwInput('current', 'Mật khẩu hiện tại')}
 
         <div className={styles.formRow}>
-          {pwInput('newPw', 'Mật khẩu mới', 'Ít nhất 8 ký tự')}
+          {pwInput('newPw', 'Mật khẩu mới', 'Ít nhất 8 ký tự, đủ điều kiện bảo mật')}
           {pwInput('confirm', 'Xác nhận mật khẩu')}
         </div>
+        <p className={styles.hintText}>
+          Mật khẩu mới cần có ít nhất 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt; không được trùng mật khẩu hiện tại.
+        </p>
 
         <div className={styles.cardFooter}>
           <button className={styles.btnPrimary} onClick={handleUpdate} disabled={saving}>

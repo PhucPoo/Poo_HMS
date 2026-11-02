@@ -8,6 +8,7 @@ import styles from './ProfileSidebar.module.css'
 const menuItems = [
   { key: 'info', icon: '👤', label: 'Thông tin cá nhân', path: ROUTES.profile },
   { key: 'diet', icon: '🥗', label: 'Chế độ ăn', path: ROUTES.diet },
+  { key: 'password', icon: '🔒', label: 'Đổi mật khẩu', path: ROUTES.password },
 ]
 
 interface Props {
