@@ -48,6 +48,17 @@ public class FoodRepository : Repository<Food>, IFoodRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Food>> GetActiveForRecommendationAsync(CancellationToken cancellationToken = default)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(f => f.IsActive)
+            .Include(f => f.FoodCategory)
+            .Include(f => f.FoodIngredients)
+                .ThenInclude(fi => fi.Ingredient)
+            .ToListAsync(cancellationToken);
+    }
+
     // function GetWithIngredientsAsync - Load a food with its ingredients
     public async Task<Food?> GetWithIngredientsAsync(int foodId, CancellationToken cancellationToken = default)
     {

@@ -1,258 +1,356 @@
-﻿using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Poo_HMS.Application.Nutrition.DTOs;
 using Poo_HMS.Application.Nutrition.Interfaces;
 using Poo_HMS.Application.Recommendations.DTOs;
+using Poo_HMS.Domain.Entities;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
 
 namespace Poo_HMS.Application.Nutrition.Services;
 
 public class NutritionRecommendationService : INutritionRecommendationService
 {
-    private readonly IHttpClientFactory _httpFactory;
-    private readonly IConfiguration _configuration;
+    private const int MaximumMealsPerDay = 6;
+    private const int FoodsPerMeal = 3;
+
     private readonly IHealthProfileRepository _healthProfileRepository;
-    private readonly ILogger<NutritionRecommendationService> _logger;
-    private readonly JsonSerializerOptions _jsonOpts = new() { PropertyNameCaseInsensitive = true };
+    private readonly IFoodRepository _foodRepository;
 
     public NutritionRecommendationService(
-        IHttpClientFactory httpFactory,
-        IConfiguration configuration,
         IHealthProfileRepository healthProfileRepository,
-        ILogger<NutritionRecommendationService> logger)
+        IFoodRepository foodRepository)
     {
-        _httpFactory = httpFactory;
-        _configuration = configuration;
         _healthProfileRepository = healthProfileRepository;
-        _logger = logger;
+        _foodRepository = foodRepository;
     }
 
-    public async Task<RecommendationResultDto> RecommendAsync(RecommendationRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<RecommendationResultDto> RecommendAsync(
+        RecommendationRequestDto request,
+        CancellationToken cancellationToken = default)
     {
-        if (request == null) return new RecommendationResultDto { Success = false, Message = "Request is required." };
+        if (request is null)
+            return Failure("Request is required.");
 
-        var hp = await _healthProfileRepository.GetByUserIdAsync(request.UserID, cancellationToken);
-        if (hp is null)
-            return new RecommendationResultDto { Success = false, Message = "Health profile not found for user." };
+        if (request.UserID <= 0)
+            return Failure("A valid user ID is required.");
 
-        // Build a short structured prompt for the AI
-        var prompt = BuildPrompt(hp, request);
+        if (request.MealsPerDay is < 1 or > MaximumMealsPerDay)
+            return Failure($"MealsPerDay must be between 1 and {MaximumMealsPerDay}.");
 
-        var prefer = _configuration["AI:PreferProvider"]?.ToLowerInvariant() ?? "openai";
+        if (request.TargetCalories is <= 0)
+            return Failure("TargetCalories must be greater than zero.");
 
-        string aiText = string.Empty;
-        try
+        var healthProfile = await _healthProfileRepository.GetByUserIdAsync(
+            request.UserID, cancellationToken);
+        if (healthProfile is null)
+            return Failure("Health profile not found for user.");
+
+        var foods = await _foodRepository.GetActiveForRecommendationAsync(cancellationToken);
+        if (foods.Count == 0)
+            return Failure("No active foods are available for recommendations.");
+
+        var favorites = await _foodRepository.GetFavoritesByUserIdAsync(
+            request.UserID, cancellationToken);
+        var foodsWithNutrition = foods.Where(food => food.Calories > 0).ToList();
+        if (foodsWithNutrition.Count == 0)
+            return Failure("No active foods have valid calorie data for recommendations.");
+
+        var avoidedIngredients = ReadProfileValues(healthProfile.AvoidedIngredients);
+        var eligibleFoods = foodsWithNutrition
+            .Where(food => !ContainsAvoidedIngredient(food, avoidedIngredients))
+            .ToList();
+
+        if (eligibleFoods.Count == 0)
+            return Failure("No active foods match the ingredients to avoid in the health profile.");
+
+        var dailyCalories = request.TargetCalories ?? healthProfile.TDEE ?? 2000m;
+        var goal = Normalize(request.Goal);
+        if (goal.Contains("lose", StringComparison.Ordinal) ||
+            goal.Contains("weight loss", StringComparison.Ordinal))
         {
-            if (prefer == "gemini" && !string.IsNullOrWhiteSpace(_configuration["AI:Gemini:ApiKey"]))
-            {
-                aiText = await CallGeminiAsync(prompt, cancellationToken);
-            }
-            else if (!string.IsNullOrWhiteSpace(_configuration["AI:OpenAI:ApiKey"]))
-            {
-                aiText = await CallOpenAiAsync(prompt, cancellationToken);
-            }
+            dailyCalories = Math.Max(1000m, dailyCalories - 500m);
         }
-        catch (Exception ex)
+        else if (goal.Contains("gain", StringComparison.Ordinal) ||
+                 goal.Contains("weight gain", StringComparison.Ordinal))
         {
-            _logger.LogError(ex, "AI provider call failed, falling back.");
-        }
-
-        // Try to parse AI output as JSON list of MealPlanDto
-        if (!string.IsNullOrWhiteSpace(aiText))
-        {
-            try
-            {
-                var maybe = JsonSerializer.Deserialize<List<MealPlanDto>>(aiText, _jsonOpts);
-                if (maybe is not null && maybe.Count > 0)
-                {
-                    return new RecommendationResultDto
-                    {
-                        Success = true,
-                        Message = "Recommendations generated by AI.",
-                        Plans = maybe
-                    };
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to parse AI response as structured JSON; returning as message with fallback.");
-            }
+            dailyCalories += 300m;
         }
 
-        // Fallback deterministic plan
-        var fallback = GenerateFallbackPlan(hp, request);
-        return new RecommendationResultDto
+        var caloriesPerMeal = dailyCalories / request.MealsPerDay;
+        var caloriesPerFood = caloriesPerMeal / Math.Min(FoodsPerMeal, eligibleFoods.Count);
+        var preferenceTerms = ReadProfileValues(healthProfile.FoodPreferences)
+            .Concat(ReadProfileValues(healthProfile.DietaryConditions))
+            .Concat(request.Conditions ?? [])
+            .Concat(ReadProfileValues(healthProfile.DietType))
+            .Concat(favorites
+                .Where(favorite => favorite.Food is not null)
+                .Select(favorite => favorite.Food.FoodName))
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var conditions = ReadProfileValues(healthProfile.DietaryConditions)
+            .Concat(request.Conditions ?? [])
+            .Select(Normalize)
+            .ToList();
+        var targetMacros = GetTargetMacros(goal);
+        var hasFavorites = favorites.Any(favorite => favorite.Food is not null);
+
+        var rankedFoods = eligibleFoods
+            .Select(food => ScoreFood(
+                food,
+                preferenceTerms,
+                favorites,
+                caloriesPerFood,
+                targetMacros,
+                conditions,
+                hasFavorites))
+            .OrderByDescending(scoredFood => scoredFood.Score)
+            .ThenBy(scoredFood => scoredFood.Food.FoodID)
+            .ToList();
+
+        var plans = new List<MealPlanDto>(request.MealsPerDay);
+        for (var mealIndex = 0; mealIndex < request.MealsPerDay; mealIndex++)
         {
-            Success = true,
-            Message = "Generated recommendation using built-in rules (AI unavailable or returned non-structured response).",
-            Plans = fallback
-        };
-    }
-
-    private string BuildPrompt(dynamic hp, RecommendationRequestDto req)
-    {
-        // Build short, structured prompt; ask AI to return a JSON array of MealPlanDto
-        var conditions = req.Conditions is not null && req.Conditions.Count > 0
-            ? string.Join(", ", req.Conditions)
-            : "none";
-
-        var goal = req.Goal ?? "maintain";
-
-        var lang = req.Language ?? "en";
-
-        var targetCaloriesText = req.TargetCalories.HasValue ? $"Use target calories: {req.TargetCalories} kcal." : "Estimate calories based on TDEE.";
-
-        var prompt = $@"
-You are a nutrition assistant. Return a JSON array where each element has: MealType, Items (Name, Quantity, Unit, Calories, Protein, Carbs, Fat), Calories, Protein, Carbs, Fat, Notes.
-User data: Age={hp.Age}, Gender={hp.Gender}, Height_cm={hp.Height}, Weight_kg={hp.Weight}, BMI={hp.BMI}, TDEE={hp.TDEE}.
-Goal: {goal}. Conditions: {conditions}. MealsPerDay={req.MealsPerDay}. Language={lang}.
-Requirement: Return only valid JSON (a top-level array). {targetCaloriesText}
-Examples: keep items short and realistic. If user has diabetes or cardiovascular disease prioritize low glycemic index, controlled saturated fat, and suitable portion sizes.
-";
-        return prompt;
-    }
-
-    private async Task<string> CallOpenAiAsync(string prompt, CancellationToken cancellationToken)
-    {
-        var apiKey = _configuration["AI:OpenAI:ApiKey"];
-        var model = _configuration["AI:OpenAI:Model"] ?? "gpt-4o-mini";
-        if (string.IsNullOrWhiteSpace(apiKey)) throw new InvalidOperationException("OpenAI key not configured.");
-
-        var client = _httpFactory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-
-        var requestBody = new
-        {
-            model = model,
-            messages = new[]
-            {
-                new { role = "system", content = "You are a helpful nutrition assistant that outputs only JSON arrays." },
-                new { role = "user", content = prompt }
-            },
-            max_tokens = 800,
-            temperature = 0.2
-        };
-
-        var resp = await client.PostAsync("https://api.openai.com/v1/chat/completions",
-            new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json"),
-            cancellationToken);
-
-        resp.EnsureSuccessStatusCode();
-        using var stream = await resp.Content.ReadAsStreamAsync(cancellationToken);
-        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-        // Standard OpenAI Chat response structure
-        if (doc.RootElement.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0)
-        {
-            var content = choices[0].GetProperty("message").GetProperty("content").GetString();
-            return content ?? string.Empty;
-        }
-
-        return string.Empty;
-    }
-
-    private async Task<string> CallGeminiAsync(string prompt, CancellationToken cancellationToken)
-    {
-        // Gemini endpoint and authentication differ per setup. Expect configuration:
-        // AI:Gemini:ApiKey, AI:Gemini:Endpoint (optional). This method is generic; adjust to your Gemini API.
-        var apiKey = _configuration["AI:Gemini:ApiKey"];
-        var endpoint = _configuration["AI:Gemini:Endpoint"] ?? "https://gemini.api.example/v1/generate";
-        if (string.IsNullOrWhiteSpace(apiKey)) throw new InvalidOperationException("Gemini key not configured.");
-
-        var client = _httpFactory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-
-        var requestBody = new
-        {
-            prompt = prompt,
-            // model selection configurable
-            model = _configuration["AI:Gemini:Model"] ?? "gemini-1.0",
-            max_output_tokens = 800,
-            temperature = 0.2
-        };
-
-        var resp = await client.PostAsync(endpoint,
-            new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json"),
-            cancellationToken);
-        resp.EnsureSuccessStatusCode();
-        var text = await resp.Content.ReadAsStringAsync(cancellationToken);
-        // Many Gemini wrappers return raw text or a JSON wrapper — attempt to find text
-        try
-        {
-            var doc = JsonDocument.Parse(text);
-            if (doc.RootElement.TryGetProperty("candidates", out var c) && c.GetArrayLength() > 0)
-            {
-                var t = c[0].GetProperty("content").GetString();
-                return t ?? string.Empty;
-            }
-        }
-        catch
-        {
-            // not JSON, return raw text
-        }
-
-        return text;
-    }
-
-    private List<MealPlanDto> GenerateFallbackPlan(dynamic hp, RecommendationRequestDto req)
-    {
-        // Basic deterministic split of estimated calories into meals
-        var tdee = (decimal?)(hp.TDEE) ?? 2000m;
-        decimal target = req.TargetCalories ?? tdee;
-
-        // Adjust for goal
-        if (req.Goal == "lose_weight") target = Math.Max(1000m, target - 500m);
-        else if (req.Goal == "gain_weight") target = target + 300m;
-
-        var perMeal = Math.Round(target / Math.Max(1, req.MealsPerDay), 0);
-        var plans = new List<MealPlanDto>();
-        var mealTypes = new[] { "Breakfast", "Lunch", "Dinner", "Snack" };
-
-        for (int i = 0; i < req.MealsPerDay; i++)
-        {
-            var mt = i < mealTypes.Length ? mealTypes[i] : $"Meal {i + 1}";
-            // simple macro split: protein 25%, fat 25%, carbs 50% of calories
-            var calories = perMeal;
-            var protein = Math.Round((calories * 0.25m) / 4m, 1);
-            var fat = Math.Round((calories * 0.25m) / 9m, 1);
-            var carbs = Math.Round((calories * 0.50m) / 4m, 1);
-
-            var items = new List<MealItemDto>
-            {
-                new MealItemDto { Name = "Whole grain base (rice/bread/porridge)", Quantity = 1, Unit = "serving", Calories = Math.Round(calories*0.4m,0) },
-                new MealItemDto { Name = "Lean protein (chicken/fish/tofu)", Quantity = 1, Unit = "serving", Calories = Math.Round(calories*0.3m,0) },
-                new MealItemDto { Name = "Vegetables / salad", Quantity = 1, Unit = "serving", Calories = Math.Round(calories*0.1m,0) }
-            };
-
-            var notes = BuildNotesForConditions(req.Conditions);
+            var selectedFoods = SelectFoodsForMeal(rankedFoods, mealIndex);
+            var caloriesPerItem = caloriesPerMeal / selectedFoods.Count;
+            var items = selectedFoods
+                .Select(scoredFood => ToMealItem(scoredFood.Food, caloriesPerItem))
+                .ToList();
 
             plans.Add(new MealPlanDto
             {
-                MealType = mt,
+                MealType = GetMealType(mealIndex),
                 Items = items,
-                Calories = calories,
-                Protein = protein,
-                Carbs = carbs,
-                Fat = fat,
-                Notes = notes
+                Calories = items.Sum(item => item.Calories ?? 0m),
+                Protein = items.Sum(item => item.Protein ?? 0m),
+                Carbs = items.Sum(item => item.Carbs ?? 0m),
+                Fat = items.Sum(item => item.Fat ?? 0m),
+                Notes = "Recommended using content-based filtering from your health profile, food preferences, and nutrition data."
             });
         }
 
-        return plans;
+        return new RecommendationResultDto
+        {
+            Success = true,
+            Message = "Recommendations generated using content-based filtering.",
+            Plans = plans
+        };
     }
 
-    private string? BuildNotesForConditions(List<string>? conditions)
+    private static ScoredFood ScoreFood(
+        Food food,
+        IReadOnlyCollection<string> preferenceTerms,
+        IReadOnlyList<FavoriteFood> favorites,
+        decimal targetCalories,
+        (decimal Protein, decimal Carbs, decimal Fat) targetMacros,
+        IReadOnlyCollection<string> conditions,
+        bool hasFavorites)
     {
-        if (conditions == null || conditions.Count == 0) return null;
-        var sb = new StringBuilder();
-        if (conditions.Contains("diabetes", StringComparer.OrdinalIgnoreCase))
-            sb.Append("Prefer low-GI carbs, avoid sugary drinks. ");
-        if (conditions.Contains("dyslipidemia", StringComparer.OrdinalIgnoreCase))
-            sb.Append("Limit saturated fat, prefer oily fish and nuts. ");
-        if (conditions.Contains("cardiovascular", StringComparer.OrdinalIgnoreCase))
-            sb.Append("Lower sodium, increase fiber and omega-3. ");
-        return sb.ToString().Trim();
+        var features = GetFoodFeatures(food);
+        var matchingPreferences = preferenceTerms.Count == 0
+            ? 0.5m
+            : (decimal)preferenceTerms.Count(term => ContainsPhrase(features, term)) / preferenceTerms.Count;
+        var favoriteSimilarity = hasFavorites
+            ? favorites
+                .Where(favorite => favorite.Food is not null)
+                .Select(favorite => GetContentSimilarity(food, favorite.Food))
+                .DefaultIfEmpty(0m)
+                .Max()
+            : 0m;
+
+        var calorieFit = Similarity(food.Calories, targetCalories);
+        var proteinRatio = food.Protein * 4m / food.Calories;
+        var carbRatio = food.Carb * 4m / food.Calories;
+        var fatRatio = food.Fat * 9m / food.Calories;
+        var macroFit = (
+            Similarity(proteinRatio, targetMacros.Protein) +
+            Similarity(carbRatio, targetMacros.Carbs) +
+            Similarity(fatRatio, targetMacros.Fat)) / 3m;
+        var fiberFit = Math.Clamp((food.Fiber ?? 0m) * 200m / food.Calories, 0m, 1m);
+        var healthFit = (calorieFit * 0.4m) + (macroFit * 0.35m) + (fiberFit * 0.25m);
+
+        if (conditions.Any(condition => condition.Contains("diabet", StringComparison.Ordinal)))
+        {
+            healthFit = (healthFit * 0.75m) +
+                        (Similarity(carbRatio, 0.4m) * 0.15m) +
+                        (fiberFit * 0.1m);
+        }
+        else if (conditions.Any(condition =>
+                     condition.Contains("cardiovascular", StringComparison.Ordinal) ||
+                     condition.Contains("dyslipid", StringComparison.Ordinal) ||
+                     condition.Contains("heart", StringComparison.Ordinal)))
+        {
+            healthFit = (healthFit * 0.8m) +
+                        (Similarity(fatRatio, 0.25m) * 0.1m) +
+                        (fiberFit * 0.1m);
+        }
+
+        var score = hasFavorites
+            ? (matchingPreferences * 0.3m) + (favoriteSimilarity * 0.3m) + (healthFit * 0.4m)
+            : (matchingPreferences * 0.4m) + (healthFit * 0.6m);
+
+        return new ScoredFood(food, score);
     }
+
+    private static decimal GetContentSimilarity(Food food, Food favorite)
+    {
+        var foodTokens = Tokenize(GetFoodFeatures(food)).ToHashSet(StringComparer.Ordinal);
+        var favoriteTokens = Tokenize(GetFoodFeatures(favorite)).ToHashSet(StringComparer.Ordinal);
+        var unionCount = foodTokens.Union(favoriteTokens).Count();
+        var textSimilarity = unionCount == 0
+            ? 0m
+            : (decimal)foodTokens.Intersect(favoriteTokens).Count() / unionCount;
+
+        var foodCalories = Math.Max(food.Calories, 1m);
+        var favoriteCalories = Math.Max(favorite.Calories, 1m);
+        var nutrientSimilarity = (
+            Similarity(food.Protein / foodCalories, favorite.Protein / favoriteCalories) +
+            Similarity(food.Carb / foodCalories, favorite.Carb / favoriteCalories) +
+            Similarity(food.Fat / foodCalories, favorite.Fat / favoriteCalories) +
+            Similarity((food.Fiber ?? 0m) / foodCalories, (favorite.Fiber ?? 0m) / favoriteCalories)) / 4m;
+
+        return (textSimilarity * 0.4m) + (nutrientSimilarity * 0.6m);
+    }
+
+    private static List<ScoredFood> SelectFoodsForMeal(
+        IReadOnlyList<ScoredFood> rankedFoods,
+        int mealIndex)
+    {
+        var count = Math.Min(FoodsPerMeal, rankedFoods.Count);
+        var startIndex = (mealIndex * count) % rankedFoods.Count;
+        var selected = new List<ScoredFood>(count);
+        var categories = new HashSet<int>();
+
+        for (var offset = 0; offset < rankedFoods.Count && selected.Count < count; offset++)
+        {
+            var candidate = rankedFoods[(startIndex + offset) % rankedFoods.Count];
+            if (categories.Add(candidate.Food.CategoryID))
+                selected.Add(candidate);
+        }
+
+        for (var offset = 0; offset < rankedFoods.Count && selected.Count < count; offset++)
+        {
+            var candidate = rankedFoods[(startIndex + offset) % rankedFoods.Count];
+            if (!selected.Contains(candidate))
+                selected.Add(candidate);
+        }
+
+        return selected;
+    }
+
+    private static MealItemDto ToMealItem(Food food, decimal targetCalories)
+    {
+        var quantity = targetCalories / food.Calories;
+        return new MealItemDto
+        {
+            Name = food.FoodName,
+            Quantity = Math.Round(quantity, 2),
+            Unit = "serving",
+            Calories = Math.Round(food.Calories * quantity, 1),
+            Protein = Math.Round(food.Protein * quantity, 1),
+            Carbs = Math.Round(food.Carb * quantity, 1),
+            Fat = Math.Round(food.Fat * quantity, 1)
+        };
+    }
+
+    private static (decimal Protein, decimal Carbs, decimal Fat) GetTargetMacros(string goal)
+    {
+        if (goal.Contains("lose", StringComparison.Ordinal) ||
+            goal.Contains("weight loss", StringComparison.Ordinal))
+            return (0.3m, 0.4m, 0.3m);
+
+        if (goal.Contains("gain", StringComparison.Ordinal) ||
+            goal.Contains("weight gain", StringComparison.Ordinal))
+            return (0.3m, 0.45m, 0.25m);
+
+        return (0.25m, 0.5m, 0.25m);
+    }
+
+    private static string GetMealType(int mealIndex)
+    {
+        var standardMealTypes = new[] { "Breakfast", "Lunch", "Dinner", "Snack", "Snack 2", "Snack 3" };
+        return standardMealTypes[mealIndex];
+    }
+
+    private static bool ContainsAvoidedIngredient(Food food, IEnumerable<string> avoidedIngredients)
+    {
+        var foodFeatures = GetFoodFeatures(food);
+        return avoidedIngredients.Any(ingredient => ContainsPhrase(foodFeatures, ingredient));
+    }
+
+    private static string GetFoodFeatures(Food food)
+    {
+        var features = new List<string>
+        {
+            food.FoodName,
+            food.Description ?? string.Empty,
+            food.FoodCategory?.CategoryName ?? string.Empty
+        };
+        features.AddRange(food.FoodIngredients
+            .Where(foodIngredient => foodIngredient.Ingredient is not null)
+            .Select(foodIngredient => foodIngredient.Ingredient.IngredientName));
+        return string.Join(' ', features);
+    }
+
+    private static List<string> ReadProfileValues(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value)
+            ? []
+            : value.Split(['\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(item => item.Length > 0)
+                .ToList();
+    }
+
+    private static string Normalize(string? value)
+    {
+        return string.Join(' ', Tokenize(value ?? string.Empty));
+    }
+
+    private static string[] Tokenize(string value)
+    {
+        var tokens = new List<string>();
+        var current = new System.Text.StringBuilder();
+        foreach (var character in value.ToLowerInvariant())
+        {
+            if (char.IsLetterOrDigit(character))
+            {
+                current.Append(character);
+            }
+            else if (current.Length > 0)
+            {
+                tokens.Add(current.ToString());
+                current.Clear();
+            }
+        }
+
+        if (current.Length > 0)
+            tokens.Add(current.ToString());
+
+        return tokens.ToArray();
+    }
+
+    private static bool ContainsPhrase(string features, string phrase)
+    {
+        var normalizedFeatures = $" {Normalize(features)} ";
+        var normalizedPhrase = $" {Normalize(phrase)} ";
+        return normalizedPhrase.Length > 2 &&
+               normalizedFeatures.Contains(normalizedPhrase, StringComparison.Ordinal);
+    }
+
+    private static decimal Similarity(decimal value, decimal target)
+    {
+        if (target <= 0m)
+            return value <= 0m ? 1m : 0m;
+
+        return Math.Clamp(1m - (Math.Abs(value - target) / target), 0m, 1m);
+    }
+
+    private static RecommendationResultDto Failure(string message)
+    {
+        return new RecommendationResultDto
+        {
+            Success = false,
+            Message = message
+        };
+    }
+
+    private sealed record ScoredFood(Food Food, decimal Score);
 }

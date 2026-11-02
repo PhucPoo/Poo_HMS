@@ -12,6 +12,8 @@ public interface IFoodRepository : IRepository<Food>
 
     Task<IReadOnlyList<Food>> GetActiveAsync(CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<Food>> GetActiveForRecommendationAsync(CancellationToken cancellationToken = default);
+
     Task<Food?> GetWithIngredientsAsync(int foodId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<FavoriteFood>> GetFavoritesByUserIdAsync(int userId, CancellationToken cancellationToken = default);
