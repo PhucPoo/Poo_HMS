@@ -39,6 +39,17 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETDATE()");
 
+                    b.Property<string>("Embedding")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EmbeddingContentHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("EmbeddingModel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -1111,13 +1122,13 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             RoleID = 1,
-                            CreatedAt = new DateTime(2026, 11, 1, 15, 40, 40, 223, DateTimeKind.Utc).AddTicks(9987),
+                            CreatedAt = new DateTime(2026, 11, 3, 8, 50, 38, 108, DateTimeKind.Utc).AddTicks(3305),
                             RoleName = "User"
                         },
                         new
                         {
                             RoleID = 2,
-                            CreatedAt = new DateTime(2026, 11, 1, 15, 40, 40, 223, DateTimeKind.Utc).AddTicks(9992),
+                            CreatedAt = new DateTime(2026, 11, 3, 8, 50, 38, 108, DateTimeKind.Utc).AddTicks(3309),
                             RoleName = "Admin"
                         });
                 });
@@ -1203,11 +1214,11 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         new
                         {
                             UserID = 1,
-                            CreatedAt = new DateTime(2026, 11, 1, 15, 40, 40, 227, DateTimeKind.Utc).AddTicks(5081),
+                            CreatedAt = new DateTime(2026, 11, 3, 8, 50, 38, 109, DateTimeKind.Utc).AddTicks(3155),
                             Email = "admin@gmail.com",
                             FullName = "Administrator",
                             IsEmailVerified = true,
-                            PasswordHash = "$2a$11$FsuV6tNsvfKLVIjHpAb2vOq6gP20KuDr40FUwCfuhKIEisi1pwtzu",
+                            PasswordHash = "$2a$11$ZYbXOAbgQF.BzZleB5vLy.BddgAFhtMMlp5v..1805FmIUjBRMXSW",
                             RoleID = 2,
                             Status = "Active"
                         });

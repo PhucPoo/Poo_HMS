@@ -22,6 +22,15 @@ public class AiKnowledgeMessageConfiguration : IEntityTypeConfiguration<AiKnowle
         builder.Property(message => message.Keywords)
             .HasMaxLength(1000);
 
+        builder.Property(message => message.Embedding)
+            .HasColumnType("nvarchar(max)");
+
+        builder.Property(message => message.EmbeddingModel)
+            .HasMaxLength(100);
+
+        builder.Property(message => message.EmbeddingContentHash)
+            .HasMaxLength(64);
+
         builder.Property(message => message.IsActive)
             .HasDefaultValue(true);
 

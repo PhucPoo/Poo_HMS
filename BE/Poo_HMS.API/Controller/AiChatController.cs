@@ -52,7 +52,7 @@ public class AiChatController : ControllerBase
         return Ok(new AiChatResponseDto
         {
             Success = true,
-            Message = "Answered from the knowledge base.",
+            Message = "Đã tổng hợp thông tin phù hợp.",
             Reply = reply
         });
     }

@@ -48,6 +48,40 @@ public class FoodRepository : Repository<Food>, IFoodRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Food>> SearchForChatAsync(
+        decimal? minProtein,
+        decimal? maxCalories,
+        string? category,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbSet
+            .AsNoTracking()
+            .Include(food => food.FoodCategory)
+            .Where(food => food.IsActive);
+
+        if (minProtein.HasValue)
+        {
+            query = query.Where(food => food.Protein >= minProtein.Value);
+        }
+
+        if (maxCalories.HasValue)
+        {
+            query = query.Where(food => food.Calories <= maxCalories.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(category))
+        {
+            query = query.Where(food => food.FoodCategory.CategoryName.Contains(category));
+        }
+
+        return await query
+            .OrderByDescending(food => food.Protein)
+            .ThenBy(food => food.Calories)
+            .ThenBy(food => food.FoodName)
+            .Take(8)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Food>> GetActiveForRecommendationAsync(CancellationToken cancellationToken = default)
     {
         return await _dbSet

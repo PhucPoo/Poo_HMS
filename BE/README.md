@@ -1,13 +1,19 @@
 
 ## Trợ lý chat AI
 
-Trợ lý tra cứu các cặp câu hỏi–trả lời trong bảng `AiKnowledgeMessages` của SQL Server; không cần API key hay kết nối dịch vụ AI bên ngoài. Chạy migration để tạo bảng và thêm dữ liệu kiến thức mẫu:
+Chat API dùng Ollama để phân tích ý định, tạo embedding tìm tài liệu và tổng hợp câu trả lời. Món ăn được lọc trực tiếp trong SQL Server theo protein, calories và danh mục; kiến thức được tìm theo độ tương đồng embedding trong `AiKnowledgeMessages`.
+
+Cài Ollama và tải cả model chat lẫn model embedding:
 
 ```powershell
+ollama pull qwen3:4b
+ollama pull nomic-embed-text
 dotnet ef database update --project Poo_HMS.Infrastructure --startup-project Poo_HMS.API
 ```
 
-Mỗi bản ghi gồm câu hỏi mẫu (`Question`), câu trả lời (`Answer`), từ khóa bổ sung tùy chọn (`Keywords`) và trạng thái hoạt động (`IsActive`). Có thể thêm kiến thức bằng cách chèn bản ghi mới vào bảng; trợ lý chỉ trả lời khi tìm được nội dung phù hợp, nếu không sẽ thông báo chưa có câu trả lời trong kho dữ liệu.
+Mặc định Ollama chạy tại `http://localhost:11434`. Có thể đổi `Ollama:BaseUrl`, `Ollama:ChatModel` và `Ollama:EmbeddingModel` trong cấu hình ứng dụng. Các embedding của tài liệu được tạo khi tài liệu được tìm lần đầu và lưu cùng bản ghi; chạy migration để thêm cột embedding.
+
+Mỗi bản ghi kiến thức gồm câu hỏi (`Question`), câu trả lời (`Answer`), từ khóa tùy chọn (`Keywords`) và trạng thái (`IsActive`). Thêm tài liệu bằng cách chèn bản ghi mới vào bảng; embedding của bản ghi mới sẽ tự được tạo khi tìm kiếm.
 
 Ví dụ thêm một cặp hỏi–đáp:
 
