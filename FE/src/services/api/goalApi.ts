@@ -37,6 +37,9 @@ export const goalApi = {
   update: (id: string, payload: unknown) => apiClient.put(`/Goal/${id}`, payload),
   getOptions: () => apiClient.get<GoalOptionsResponse>('/Goal/options'),
   getUserGoal: (userId: string) => apiClient.get<UserGoalResponse>(`/Goal/user/${userId}`),
-  saveUserGoal: (userId: string, payload: { goalID: number; targetWeightKg: number | null }) =>
+  saveUserGoal: (userId: string, payload: {
+    goalID: number;
+    targetWeightKg: number | null;
+  }) =>
     apiClient.put<UserGoalResponse>(`/Goal/user/${userId}`, payload),
 };

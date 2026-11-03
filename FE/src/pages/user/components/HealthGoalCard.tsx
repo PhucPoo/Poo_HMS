@@ -71,7 +71,7 @@ export default function HealthGoalCard({ profile, goals, loadingGoals, onChange 
 
         <div className={styles.formRow}>
           <div className={styles.formGroup}>
-            <label className={styles.label} htmlFor="profile-target-weight">Cân nặng mục tiêu</label>
+            <label className={styles.label} htmlFor="profile-target-weight">Cân nặng mục tiêu tháng tới</label>
             <div className={styles.inputWrapper}>
               <input
                 id="profile-target-weight"

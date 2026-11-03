@@ -101,6 +101,38 @@ public class GoalService : IGoalService
             return new UserGoalResultDto { Success = false, Message = "Health goal not found." };
         }
 
+        if (request.TargetWeightKg is < 20m or > 300m)
+        {
+            return new UserGoalResultDto
+            {
+                Success = false,
+                Message = "Cân nặng mục tiêu cần nằm trong khoảng từ 20 đến 300 kg."
+            };
+        }
+
+        if (request.TargetWeightKg.HasValue)
+        {
+            var healthProfile = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
+            if (healthProfile == null)
+            {
+                return new UserGoalResultDto
+                {
+                    Success = false,
+                    Message = "Vui lòng cập nhật cân nặng hiện tại trong hồ sơ sức khỏe."
+                };
+            }
+
+            var monthlyChange = request.TargetWeightKg.Value - healthProfile.Weight;
+            if (monthlyChange < -5m || monthlyChange > 5m)
+            {
+                return new UserGoalResultDto
+                {
+                    Success = false,
+                    Message = $"Mục tiêu không khả dụng: mức thay đổi là {monthlyChange:0.##} kg/tháng. Mức cho phép từ -5 đến +5 kg/tháng."
+                };
+            }
+        }
+
         var userGoals = await _userGoalRepository.FindAsync(
             item => item.UserID == userId && item.Status == "Active",
             cancellationToken);

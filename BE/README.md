@@ -24,7 +24,9 @@ VALUES (N'...', N'...', N'từ khóa 1, từ khóa 2', 1);
 
 ## Mục tiêu sức khỏe
 
-Trang hồ sơ tải danh mục mục tiêu và mục tiêu đang chọn từ API; lựa chọn được lưu vào `UserGoals`, không dùng dữ liệu mẫu phía frontend. Chạy migration để thêm cân nặng mục tiêu và các lựa chọn ban đầu:
+Trang hồ sơ tải danh mục mục tiêu và mục tiêu đang chọn từ API; lựa chọn được lưu vào `UserGoals`, không dùng dữ liệu mẫu phía frontend. Cân nặng mục tiêu là cân nặng dự kiến cho tháng tới. Hệ thống tính mức thay đổi bằng `TargetWeightKg - cân nặng hiện tại trong HealthProfile` và chỉ cho lưu khi kết quả nằm trong khoảng từ -5 đến +5 kg.
+
+Chạy migration để cập nhật cấu trúc cơ sở dữ liệu:
 
 ```powershell
 dotnet ef database update --project Poo_HMS.Infrastructure --startup-project Poo_HMS.API

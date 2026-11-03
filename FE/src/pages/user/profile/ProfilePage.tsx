@@ -259,6 +259,23 @@ export default function ProfilePage() {
       setErrorMsg('Cân nặng mục tiêu cần nằm trong khoảng từ 20 đến 300 kg.')
       return
     }
+    if (profile.targetWeight !== '') {
+      if (profile.weight === '') {
+        setErrorMsg('Vui lòng cập nhật cân nặng hiện tại trong hồ sơ sức khỏe trước.')
+        return
+      }
+      const monthlyChange = profile.targetWeight - profile.weight
+      if (monthlyChange < -5 || monthlyChange > 5) {
+        setProfile((current) => current && originalProfile
+          ? { ...current, targetWeight: originalProfile.targetWeight }
+          : current)
+        setErrorMsg('')
+        window.alert(
+          `Mục tiêu không khả dụng: cân nặng mục tiêu tháng tới chỉ được chênh lệch từ -5 đến +5 kg so với cân nặng hiện tại.`
+        )
+        return
+      }
+    }
     if (profile.targetWeight !== '' && !profile.healthGoal) {
       setErrorMsg('Vui lòng chọn mục tiêu sức khỏe trước khi nhập cân nặng mục tiêu.')
       return

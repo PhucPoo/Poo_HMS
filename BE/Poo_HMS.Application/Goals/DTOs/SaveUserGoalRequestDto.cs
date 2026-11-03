@@ -9,4 +9,5 @@ public class SaveUserGoalRequestDto
 
     [Range(typeof(decimal), "20", "300")]
     public decimal? TargetWeightKg { get; set; }
+
 }
