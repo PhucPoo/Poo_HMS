@@ -133,6 +133,7 @@ export default function WeeklyMealPlanPage() {
   const [foodDetailLoading, setFoodDetailLoading] = useState(false);
   const [foodDetailError, setFoodDetailError] = useState<string | null>(null);
   const [foodCategory, setFoodCategory] = useState('');
+  const [foodNameSearch, setFoodNameSearch] = useState('');
   const [foodPage, setFoodPage] = useState(1);
   const [foodImages, setFoodImages] = useState<Record<number, string>>({});
   const [mealType, setMealType] = useState<MealPlanItemPayload['mealType']>('Breakfast');
@@ -174,8 +175,11 @@ export default function WeeklyMealPlanPage() {
     return [...categories.entries()];
   }, [foods]);
   const filteredFoods = useMemo(
-    () => foods.filter((food) => !foodCategory || normalizeCategory(food.categoryName) === foodCategory),
-    [foodCategory, foods],
+    () => foods.filter((food) =>
+      (!foodCategory || normalizeCategory(food.categoryName) === foodCategory)
+      && (!foodNameSearch || normalizeCategory(food.foodName).includes(normalizeCategory(foodNameSearch))),
+    ),
+    [foodCategory, foodNameSearch, foods],
   );
   const foodPageCount = Math.max(1, Math.ceil(filteredFoods.length / FOODS_PER_PAGE));
   const currentFoodPage = Math.min(foodPage, foodPageCount);
@@ -713,6 +717,19 @@ export default function WeeklyMealPlanPage() {
               <p>Chọn món ăn có sẵn để thêm vào thực đơn của bạn.</p>
             </div>
             <div className="weekly-recommendation-filters">
+              <label className="weekly-food-search">
+                Tìm món
+                <input
+                  type="search"
+                  value={foodNameSearch}
+                  onChange={(event) => {
+                    setFoodNameSearch(event.target.value);
+                    setFoodPage(1);
+                  }}
+                  placeholder="Nhập tên món ăn"
+                  aria-label="Tìm món ăn theo tên"
+                />
+              </label>
               <label className="weekly-meal-selector">
                 Thêm vào
                 <select
@@ -750,7 +767,11 @@ export default function WeeklyMealPlanPage() {
             <div className="weekly-plan-state" role="status">Đang tải danh sách món ăn…</div>
           ) : filteredFoods.length === 0 ? (
             <div className="weekly-plan-state">
-              {foods.length === 0 ? 'Hiện chưa có món ăn.' : 'Không có món ăn thuộc danh mục đã chọn.'}
+              {foods.length === 0
+                ? 'Hiện chưa có món ăn.'
+                : foodNameSearch.trim()
+                  ? 'Không tìm thấy món ăn có tên phù hợp.'
+                  : 'Không có món ăn thuộc danh mục đã chọn.'}
             </div>
           ) : (
             <>

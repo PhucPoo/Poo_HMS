@@ -568,6 +568,29 @@
   font-weight: 600;
 }
 
+.weekly-food-search {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #6d7e73;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.weekly-food-search input {
+  width: 190px;
+  border: 1px solid #dfe9e1;
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  background: #fff;
+  color: #385441;
+  font: inherit;
+}
+
+.weekly-food-search input::placeholder {
+  color: #9aa79d;
+}
+
 .weekly-meal-selector select {
   border: 1px solid #dfe9e1;
   border-radius: 8px;
@@ -976,6 +999,11 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 0.6rem;
+  }
+
+  .weekly-food-search,
+  .weekly-food-search input {
+    width: 100%;
   }
 
   .weekly-calendar-toolbar {
