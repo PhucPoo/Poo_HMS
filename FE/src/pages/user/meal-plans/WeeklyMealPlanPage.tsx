@@ -150,6 +150,9 @@ export default function WeeklyMealPlanPage() {
   const [scoreLoading, setScoreLoading] = useState(false);
   const [scoreError, setScoreError] = useState<string | null>(null);
   const [menuScore, setMenuScore] = useState<MealPlanScoreDto | null>(null);
+  const [recommendations, setRecommendations] = useState<MealPlanDto[]>([]);
+  const [recommendationWarnings, setRecommendationWarnings] = useState<string[]>([]);
+  const [recommendationError, setRecommendationError] = useState<string | null>(null);
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
   const [generationDate, setGenerationDate] = useState(() => toDateKey(initialSelectedDate));
 
@@ -375,34 +378,73 @@ export default function WeeklyMealPlanPage() {
     setGenerationDate(
       !plansByDate.has(selectedDate) ? selectedDate : firstAvailableDate ? toDateKey(firstAvailableDate) : selectedDate,
     );
+    setRecommendations([]);
+    setRecommendationWarnings([]);
+    setRecommendationError(null);
     setShowGenerateDialog(true);
   };
 
   const generatePersonalizedPlan = async () => {
     if (!Number.isInteger(userId) || userId <= 0) return;
     if (plansByDate.has(generationDate)) {
-      setActionError('Ngày đã chọn đã có thực đơn. Hãy chọn một ngày còn trống.');
-      setShowGenerateDialog(false);
+      setRecommendationError('Ngày đã chọn đã có thực đơn. Hãy chọn một ngày còn trống.');
       return;
     }
 
-    setSelectedDate(generationDate);
-    setShowGenerateDialog(false);
     setActionLoading(true);
     setGeneratingPlan(true);
-    setActionError(null);
-    setFeedback(null);
+    setRecommendationError(null);
+    setRecommendations([]);
+    setRecommendationWarnings([]);
     try {
-      const response = await mealPlanApi.generatePersonalized(userId, generationDate);
-      if (!response.data.success) {
+      const response = await mealPlanApi.getPersonalizedRecommendations(userId, generationDate);
+      if (!response.data.success || !response.data.items?.length) {
         throw new Error(response.data.message || 'Không thể tạo thực đơn cho ngày đã chọn.');
       }
-      setFeedback(response.data.message || 'Đã tạo thực đơn theo hồ sơ sức khỏe và mục tiêu cân nặng cho ngày đã chọn.');
-      await loadPlans();
+      setRecommendations(response.data.items);
+      setRecommendationWarnings(response.data.warnings ?? []);
     } catch (error) {
-      setActionError(getErrorMessage(error, 'Không thể tạo thực đơn cho ngày đã chọn.'));
+      setRecommendationError(getErrorMessage(error, 'Không thể gợi ý thực đơn cho ngày đã chọn.'));
     } finally {
       setGeneratingPlan(false);
+      setActionLoading(false);
+    }
+  };
+
+  const saveRecommendedPlan = async (recommendation: MealPlanDto) => {
+    if (!Number.isInteger(userId) || userId <= 0) return;
+    setActionLoading(true);
+    setRecommendationError(null);
+    try {
+      const items = (recommendation.details ?? []).map((detail) => {
+        const meal = MEALS.find((option) => option.value === detail.mealType);
+        if (!meal) {
+          throw new Error(`Loại bữa "${detail.mealType}" trong gợi ý không hợp lệ.`);
+        }
+        return { foodID: detail.foodID, mealType: meal.value, quantity: detail.quantity };
+      });
+      if (items.length === 0) {
+        throw new Error('Thực đơn gợi ý không có món ăn để lưu.');
+      }
+
+      const response = await mealPlanApi.createForUser(userId, {
+        planDate: generationDate,
+        notes: `Thực đơn Knowledge-Based Recommendation (điểm ${recommendation.recommendationScore?.totalScore.toFixed(1) ?? '—'}/100).`,
+        items,
+      });
+      if (!response.data.success) {
+        throw new Error(response.data.message || 'Không thể lưu thực đơn được chọn.');
+      }
+      setSelectedDate(generationDate);
+      setShowGenerateDialog(false);
+      setRecommendations([]);
+      setRecommendationWarnings([]);
+      setFeedback('Đã lưu thực đơn bạn chọn từ danh sách gợi ý theo cơ sở tri thức.');
+      setActionWarning(response.data.warnings ?? []);
+      await loadPlans();
+    } catch (error) {
+      setRecommendationError(getErrorMessage(error, 'Không thể lưu thực đơn được chọn.'));
+    } finally {
       setActionLoading(false);
     }
   };
@@ -562,9 +604,9 @@ export default function WeeklyMealPlanPage() {
               className="weekly-plan-ai-button"
               onClick={openGenerateDialog}
               disabled={actionLoading}
-              title="Chọn một ngày để tạo thực đơn theo hồ sơ sức khỏe và mục tiêu cân nặng"
+              title="Nhận các thực đơn được lọc và xếp hạng theo mục tiêu, bệnh lý và dị ứng"
             >
-              {generatingPlan ? 'Đang tạo thực đơn…' : '✨ AI tạo thực đơn'}
+              {generatingPlan ? 'Đang xếp hạng…' : '✨ Gợi ý thực đơn'}
             </button>
           </div>
         </div>
@@ -996,13 +1038,18 @@ export default function WeeklyMealPlanPage() {
               aria-modal="true"
               aria-labelledby="weekly-generate-dialog-title"
             >
-              <h2 id="weekly-generate-dialog-title">Tạo thực đơn cho ngày nào?</h2>
-              <p>Thực đơn sẽ được cá nhân hóa theo hồ sơ sức khỏe và mục tiêu cân nặng của bạn.</p>
+              <h2 id="weekly-generate-dialog-title">Gợi ý thực đơn theo cơ sở tri thức</h2>
+              <p>Hệ thống lọc dị ứng và bệnh lý, sau đó xếp hạng theo mục tiêu năng lượng và dinh dưỡng. Bạn chọn phương án muốn lưu.</p>
               <label htmlFor="weekly-generate-date">Chọn ngày trong tuần đang xem</label>
               <select
                 id="weekly-generate-date"
                 value={generationDate}
-                onChange={(event) => setGenerationDate(event.target.value)}
+                onChange={(event) => {
+                  setGenerationDate(event.target.value);
+                  setRecommendations([]);
+                  setRecommendationWarnings([]);
+                  setRecommendationError(null);
+                }}
               >
                 {weekDates.map((date) => {
                   const dateKey = toDateKey(date);
@@ -1020,6 +1067,53 @@ export default function WeeklyMealPlanPage() {
                   Tuần này đã có thực đơn cho tất cả các ngày. Hãy chọn tuần khác hoặc xóa thực đơn của ngày cần tạo lại.
                 </p>
               )}
+              {recommendationError && (
+                <p className="weekly-generate-dialog-note is-error" role="alert">{recommendationError}</p>
+              )}
+              {recommendationWarnings.map((warning) => (
+                <p className="weekly-generate-dialog-note" role="note" key={warning}>{warning}</p>
+              ))}
+              {recommendations.length > 0 && (
+                <div className="weekly-recommendation-candidates" aria-live="polite">
+                  <h3>Chọn một trong {recommendations.length} thực đơn được xếp hạng</h3>
+                  {recommendations.map((recommendation, index) => (
+                    <article className="weekly-recommendation-candidate" key={`${generationDate}-${index}`}>
+                      <div className="weekly-recommendation-candidate-heading">
+                        <h4>Phương án {index + 1}</h4>
+                        <strong>{recommendation.recommendationScore?.totalScore.toFixed(1) ?? '—'}/100</strong>
+                      </div>
+                      <p className="weekly-recommendation-candidate-meta">
+                        {formatNumber(recommendation.totalCalories)} / {formatNumber(recommendation.recommendationScore?.targetCalories)} kcal mục tiêu
+                        {' · '}P {formatNumber(recommendation.totalProtein)}g
+                        {' · '}C {formatNumber(recommendation.totalCarb)}g
+                        {' · '}F {formatNumber(recommendation.totalFat)}g
+                      </p>
+                      <ul>
+                        {(recommendation.details ?? []).map((detail) => (
+                          <li key={`${index}-${detail.foodID}`}>
+                            <span>{MEALS.find((meal) => meal.value === detail.mealType)?.label ?? detail.mealType}</span>
+                            <strong>{detail.foodName ?? `Món #${detail.foodID}`}</strong>
+                            <small>{formatNumber(detail.calories)} kcal</small>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="weekly-recommendation-candidate-score">
+                        <span>Mục tiêu kcal: {recommendation.recommendationScore?.goalScore.toFixed(1) ?? '—'}</span>
+                        <span>Bệnh lý: {recommendation.recommendationScore?.diseaseScore.toFixed(1) ?? '—'}</span>
+                        <span>Cân bằng: {recommendation.recommendationScore?.balanceScore.toFixed(1) ?? '—'}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="weekly-plan-primary-button"
+                        onClick={() => void saveRecommendedPlan(recommendation)}
+                        disabled={actionLoading || plansByDate.has(generationDate)}
+                      >
+                        {actionLoading ? 'Đang lưu…' : 'Chọn và lưu thực đơn'}
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              )}
               <div className="weekly-generate-dialog-actions">
                 <button type="button" className="weekly-plan-secondary-button" onClick={() => setShowGenerateDialog(false)}>
                   Hủy
@@ -1030,7 +1124,7 @@ export default function WeeklyMealPlanPage() {
                   onClick={() => void generatePersonalizedPlan()}
                   disabled={actionLoading || plansByDate.has(generationDate)}
                 >
-                  {generatingPlan ? 'Đang tạo…' : 'Tạo thực đơn ngày này'}
+                  {generatingPlan ? 'Đang lọc và xếp hạng…' : recommendations.length ? 'Tạo lại danh sách' : 'Xem thực đơn được gợi ý'}
                 </button>
               </div>
             </section>

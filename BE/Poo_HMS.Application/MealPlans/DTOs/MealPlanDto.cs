@@ -11,4 +11,5 @@ public class MealPlanDto
     public decimal TotalFat { get; set; }
     public string? Notes { get; set; }
     public IReadOnlyList<MealPlanDetailDto>? Details { get; set; }
+    public MealPlanScoreDto? RecommendationScore { get; set; }
 }

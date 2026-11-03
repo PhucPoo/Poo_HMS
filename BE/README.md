@@ -31,3 +31,20 @@ Chạy migration để cập nhật cấu trúc cơ sở dữ liệu:
 ```powershell
 dotnet ef database update --project Poo_HMS.Infrastructure --startup-project Poo_HMS.API
 ```
+
+## Gợi ý thực đơn theo cơ sở tri thức
+
+Nút gợi ý thực đơn gọi `GET /api/meal-plans/user/{userId}/recommendations?planDate=yyyy-MM-dd`. API đọc HealthProfile, UserGoals, UserDiseases, UserAllergies và món ăn đang hoạt động cùng nguyên liệu; lọc món không phù hợp rồi trả tối đa năm thực đơn xếp theo điểm để người dùng chọn lưu. API `POST /api/meal-plans/user/{userId}/generate` vẫn được giữ cho client cũ và lưu phương án có điểm cao nhất.
+
+Điểm xếp hạng dùng `0.5 * S_goal + 0.4 * S_disease + 0.1 * S_balance`. `S_goal` đo mức gần kcal mục tiêu; `S_disease` đo mức gần tỷ lệ dinh dưỡng của bệnh đã khai báo sau khi loại món vi phạm từ khóa; `S_balance` so sánh tỷ lệ năng lượng P/C/F với 20/50/30. Hiện dữ liệu Food không có natri, đường bổ sung, cholesterol hoặc chất béo bão hòa, nên các quy tắc bệnh lý kết hợp từ khóa món/nguyên liệu với macro có sẵn; đây là gợi ý tham khảo, không phải tư vấn điều trị.
+
+Thực đơn bắt đầu với một món mỗi bữa chính. Nếu tổng kcal thấp hơn mục tiêu, hệ thống ưu tiên món tráng miệng, sau đó chọn ngẫu nhiên các món an toàn còn lại và thêm vào bữa phù hợp; tổng kcal của mỗi bữa không vượt 800 kcal. Khẩu phần món bổ sung cuối được điều chỉnh theo `Quantity` để không vượt giới hạn bữa và tiến gần mục tiêu nhất có thể. Món bổ sung được lấy theo danh mục bữa trưa, bữa tối, canh, tráng miệng hoặc bữa phụ; bữa phụ có thể nhận diện hoa quả theo danh mục hoặc tên món.
+
+Quy tắc nền được tham khảo từ:
+
+- Tim mạch: [Vinmec - Chế độ ăn cho người bệnh tim mạch](https://www.vinmec.com/vie/bai-viet/che-do-cho-nguoi-benh-tim-mach-vi)
+- Đái tháo đường: [Bệnh viện Trung ương Quân đội 108 - Dinh dưỡng cho người bệnh đái tháo đường](https://benhvien108.vn/dinh-duong-cho-nguoi-benh-dai-thao-duong.htm)
+- Viêm loét dạ dày, tá tràng: [Bệnh viện Bạch Mai - Chế độ dinh dưỡng với bệnh nhân viêm loét dạ dày, tá tràng](https://bachmai.gov.vn/bai-viet/che-do-dinh-duong-voi-benh-nhan-viem-loet-da-day-da-trang?id=c80d68d2-6975-419d-a1d0-8072b406c3d0)
+- Dị ứng: [Quyết định 3558/QĐ-BYT 2024](https://thuvienphapluat.vn/van-ban/The-thao-Y-te/Quyet-dinh-3558-QD-BYT-2024-Tai-lieu-Huong-dan-che-do-dinh-duong-benh-ly-he-tieu-hoa-648522.aspx)
+
+Việc lọc dị ứng dựa trên tên dị ứng đã lưu và chuỗi tên món, mô tả hoặc nguyên liệu trong cơ sở dữ liệu. Do dữ liệu thành phần có thể thiếu hoặc chưa khai báo chất gây dị ứng chéo, người dùng vẫn cần kiểm tra nhãn sản phẩm và xác nhận với chuyên gia y tế.

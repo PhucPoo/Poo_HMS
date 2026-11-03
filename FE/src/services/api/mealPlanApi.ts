@@ -13,6 +13,10 @@ export const mealPlanApi = {
     }),
   getScoreForDate: (userId: number, date: string) =>
     apiClient.get<MealPlanResultDto>(`/meal-plans/user/${userId}/date/${date}/score`),
+  getPersonalizedRecommendations: (userId: number, planDate: string) =>
+    apiClient.get<MealPlanResultDto>(`/meal-plans/user/${userId}/recommendations`, {
+      params: { planDate },
+    }),
   getFoodWarnings: (userId: number, foodId: number) =>
     apiClient.get<MealPlanResultDto>(`/meal-plans/user/${userId}/foods/${foodId}/warnings`),
   createForUser: (userId: number, payload: CreateMealPlanPayload) =>

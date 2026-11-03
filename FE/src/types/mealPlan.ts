@@ -22,6 +22,7 @@ export interface MealPlanDto {
   totalFat: number;
   notes: string | null;
   details: MealPlanDetailDto[] | null;
+  recommendationScore?: MealPlanScoreDto | null;
 }
 
 export interface MealPlanResultDto {

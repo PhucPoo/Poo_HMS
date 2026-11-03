@@ -85,4 +85,11 @@ public class MealPlanController : ControllerBase
         CancellationToken cancellationToken)
         => HandleResult(await _mealPlanService.GeneratePersonalizedMealPlanAsync(userId, planDate, cancellationToken));
 
+    [HttpGet("user/{userId:int}/recommendations")]
+    public async Task<IActionResult> GetPersonalizedMealPlanRecommendations(
+        int userId,
+        [FromQuery] DateOnly planDate,
+        CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.GetPersonalizedMealPlanRecommendationsAsync(userId, planDate, cancellationToken));
+
 }

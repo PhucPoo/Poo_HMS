@@ -160,7 +160,9 @@
 }
 
 .weekly-generate-dialog {
-  width: min(100%, 430px);
+  width: min(100%, 850px);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
   border: 1px solid #e4ede6;
   border-radius: 16px;
   padding: 1.4rem;
@@ -203,6 +205,92 @@
 .weekly-generate-dialog .weekly-generate-dialog-note {
   color: #8a5a22;
   font-size: 0.78rem;
+}
+
+.weekly-generate-dialog .weekly-generate-dialog-note.is-error {
+  color: #a83232;
+}
+
+.weekly-recommendation-candidates {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.weekly-recommendation-candidates > h3 {
+  color: #324c3b;
+  font-size: 0.9rem;
+}
+
+.weekly-recommendation-candidate {
+  display: grid;
+  gap: 0.65rem;
+  border: 1px solid #dfe9e1;
+  border-radius: 12px;
+  padding: 0.85rem;
+  background: #fbfdfb;
+}
+
+.weekly-recommendation-candidate-heading,
+.weekly-recommendation-candidate-meta,
+.weekly-recommendation-candidate ul li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.weekly-recommendation-candidate-heading h4 {
+  color: #324c3b;
+  font-size: 0.88rem;
+}
+
+.weekly-recommendation-candidate-heading strong {
+  color: #267346;
+  font-size: 1rem;
+}
+
+.weekly-recommendation-candidate-meta {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  color: #718176;
+  font-size: 0.72rem;
+}
+
+.weekly-recommendation-candidate ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-recommendation-candidate ul li {
+  border-top: 1px solid #edf2ee;
+  padding-top: 0.4rem;
+  color: #718176;
+  font-size: 0.75rem;
+}
+
+.weekly-recommendation-candidate ul li strong {
+  flex: 1;
+  color: #354f3e;
+}
+
+.weekly-recommendation-candidate ul li small {
+  white-space: nowrap;
+}
+
+.weekly-recommendation-candidate-score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.85rem;
+  color: #718176;
+  font-size: 0.7rem;
+}
+
+.weekly-recommendation-candidate > button {
+  justify-self: end;
 }
 
 .weekly-generate-dialog-actions {
