@@ -294,6 +294,61 @@
   padding: 1rem;
 }
 
+.weekly-score-card {
+  margin-top: 1rem;
+  border: 1px solid #dcebe0;
+  border-radius: 12px;
+  padding: 1rem;
+  background: #f7fbf7;
+}
+
+.weekly-score-heading,
+.weekly-score-breakdown p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.weekly-score-heading h3 {
+  color: #324c3b;
+  font-size: 0.9rem;
+}
+
+.weekly-score-heading > strong {
+  color: #267346;
+  font-size: 1.2rem;
+}
+
+.weekly-score-breakdown {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.5rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.weekly-score-breakdown p {
+  color: #617468;
+  font-size: 0.78rem;
+}
+
+.weekly-score-breakdown strong {
+  color: #354f3e;
+  text-align: right;
+}
+
+.weekly-score-note,
+.weekly-score-error {
+  margin-top: 0.75rem;
+  color: #74867b;
+  font-size: 0.73rem;
+  line-height: 1.5;
+}
+
+.weekly-score-error {
+  color: #a83232;
+}
+
 .weekly-calendar-toolbar {
   margin-bottom: 1rem;
 }
@@ -484,6 +539,8 @@
 .weekly-calendar-footer {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
   margin-top: 1rem;
 }
 

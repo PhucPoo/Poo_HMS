@@ -7,4 +7,5 @@ public class MealPlanResultDto
     public MealPlanDto? Data { get; set; }
     public IReadOnlyList<MealPlanDto>? Items { get; set; }
     public IReadOnlyList<string> Warnings { get; set; } = [];
+    public MealPlanScoreDto? Score { get; set; }
 }

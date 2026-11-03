@@ -11,6 +11,7 @@ import type {
   FoodRecommendationDto,
   MealPlanDto,
   MealPlanItemPayload,
+  MealPlanScoreDto,
 } from '@/types/mealPlan';
 import './weekly-meal-plan.css';
 
@@ -146,6 +147,9 @@ export default function WeeklyMealPlanPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [generatingPlan, setGeneratingPlan] = useState(false);
+  const [scoreLoading, setScoreLoading] = useState(false);
+  const [scoreError, setScoreError] = useState<string | null>(null);
+  const [menuScore, setMenuScore] = useState<MealPlanScoreDto | null>(null);
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
   const [generationDate, setGenerationDate] = useState(() => toDateKey(initialSelectedDate));
 
@@ -166,6 +170,11 @@ export default function WeeklyMealPlanPage() {
     [plans],
   );
   const selectedPlan = plansByDate.get(selectedDate);
+
+  useEffect(() => {
+    setMenuScore(null);
+    setScoreError(null);
+  }, [selectedDate, selectedPlan]);
   const foodCategories = useMemo(() => {
     const categories = new Map<string, string>();
     foods.forEach((food) => {
@@ -475,6 +484,25 @@ export default function WeeklyMealPlanPage() {
     }
   };
 
+  const scoreSelectedPlan = async () => {
+    if (!Number.isInteger(userId) || userId <= 0 || !selectedPlan) return;
+
+    setScoreLoading(true);
+    setScoreError(null);
+    setMenuScore(null);
+    try {
+      const response = await mealPlanApi.getScoreForDate(userId, selectedDate);
+      if (!response.data.success || !response.data.score) {
+        throw new Error(response.data.message || 'Không thể chấm điểm thực đơn.');
+      }
+      setMenuScore(response.data.score);
+    } catch (error) {
+      setScoreError(getErrorMessage(error, 'Không thể chấm điểm thực đơn.'));
+    } finally {
+      setScoreLoading(false);
+    }
+  };
+
   const deleteSelectedPlan = async () => {
     if (!selectedPlan) return;
 
@@ -696,7 +724,38 @@ export default function WeeklyMealPlanPage() {
               Đang chọn: <strong>{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(dateFromKey(selectedDate))}</strong>.
               Thêm món gợi ý bên dưới để lưu vào ngày này.
             </p>
+            {scoreError && <p className="weekly-score-error" role="alert">{scoreError}</p>}
+            {menuScore && (
+              <section className="weekly-score-card" aria-live="polite" aria-label="Kết quả chấm điểm thực đơn">
+                <div className="weekly-score-heading">
+                  <h3>Điểm thực đơn</h3>
+                  <strong>{menuScore.totalScore.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}/100</strong>
+                </div>
+                <div className="weekly-score-breakdown">
+                  <p><span>Mục tiêu kcal (50%)</span><strong>{menuScore.goalScore.toFixed(1)}</strong></p>
+                  <p><span>An toàn bệnh lý/dị ứng (40%)</span><strong>{menuScore.diseaseScore.toFixed(1)}</strong></p>
+                  <p><span>Cân bằng P/C/F (10%)</span><strong>{menuScore.balanceScore.toFixed(1)}</strong></p>
+                  <p><span>Năng lượng</span><strong>{formatNumber(menuScore.menuCalories)} / {formatNumber(menuScore.targetCalories)} kcal</strong></p>
+                  <p><span>Món không có cảnh báo bệnh lý/dị ứng</span><strong>{menuScore.safeDishCount}/{menuScore.totalDishCount}</strong></p>
+                  <p><span>Tỷ lệ P/C/F</span><strong>
+                    {menuScore.proteinPercentage.toFixed(1)}% / {menuScore.carbPercentage.toFixed(1)}% / {menuScore.fatPercentage.toFixed(1)}%
+                  </strong></p>
+                </div>
+                <p className="weekly-score-note">
+                  Chỉ cần một món có cảnh báo bệnh lý hoặc dị ứng, điểm an toàn giảm về 0 (giảm tối đa 40 điểm tổng). Tỷ lệ P/C/F mục tiêu là 20/50/30; cảnh báo sức khỏe chỉ mang tính tham khảo.
+                </p>
+              </section>
+            )}
             <div className="weekly-calendar-footer">
+              <button
+                type="button"
+                className="weekly-plan-primary-button"
+                onClick={() => void scoreSelectedPlan()}
+                disabled={!selectedPlan || !(selectedPlan.details?.length) || actionLoading || loadingPlans || scoreLoading}
+                title={!selectedPlan ? 'Ngày đang chọn chưa có thực đơn' : 'Chấm điểm thực đơn của ngày đang chọn'}
+              >
+                {scoreLoading ? 'Đang chấm điểm…' : 'Chấm điểm thực đơn'}
+              </button>
               <button
                 type="button"
                 className="weekly-plan-delete-button"

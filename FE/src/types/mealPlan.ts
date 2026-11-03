@@ -30,6 +30,21 @@ export interface MealPlanResultDto {
   data: MealPlanDto | null;
   items: MealPlanDto[] | null;
   warnings?: string[] | null;
+  score?: MealPlanScoreDto | null;
+}
+
+export interface MealPlanScoreDto {
+  totalScore: number;
+  goalScore: number;
+  diseaseScore: number;
+  balanceScore: number;
+  menuCalories: number;
+  targetCalories: number;
+  proteinPercentage: number;
+  carbPercentage: number;
+  fatPercentage: number;
+  safeDishCount: number;
+  totalDishCount: number;
 }
 
 export interface FoodRecommendationDto {

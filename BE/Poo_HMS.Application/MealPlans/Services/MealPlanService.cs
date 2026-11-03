@@ -106,6 +106,142 @@ public class MealPlanService : IMealPlanService
         return Success("Meal plan retrieved.", dto);
     }
 
+    public async Task<MealPlanResultDto> GetMealPlanScoreAsync(
+        int userId,
+        DateOnly date,
+        CancellationToken cancellationToken = default)
+    {
+        var mealPlan = await _mealPlanRepository.GetByUserAndDateAsync(userId, date, cancellationToken);
+        if (mealPlan is null)
+            return Fail("Meal plan not found.");
+
+        var details = mealPlan.MealPlanDetails?.ToList() ?? [];
+        if (details.Count == 0)
+            return Fail("Thực đơn chưa có món ăn để chấm điểm.");
+
+        var healthProfile = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (healthProfile is null)
+            return Fail("Bạn cần hoàn thành hồ sơ sức khỏe để xác định mục tiêu kcal.");
+
+        var activeGoals = await _userGoalRepository.FindAsync(
+            goal => goal.UserID == userId &&
+                goal.Status == "Active" &&
+                goal.StartDate <= date &&
+                (!goal.EndDate.HasValue || goal.EndDate.Value >= date),
+            cancellationToken);
+        var activeGoal = activeGoals
+            .OrderByDescending(goal => goal.StartDate)
+            .FirstOrDefault();
+        if (activeGoal is null)
+            return Fail("Bạn cần có mục tiêu sức khỏe đang hoạt động trong ngày đã chọn để chấm điểm.");
+
+        var goal = await _goalRepository.GetByIdAsync(activeGoal.GoalID, cancellationToken);
+        var targetCalories = CalculateTargetCalories(
+            healthProfile,
+            activeGoal,
+            GetGoalType(goal?.GoalName ?? string.Empty));
+        if (targetCalories <= 0)
+            return Fail("Không thể xác định nhu cầu năng lượng từ hồ sơ sức khỏe của bạn.");
+
+        var userDiseases = await _healthProfileRepository.GetUserDiseasesAsync(userId, cancellationToken);
+        var diseaseNames = userDiseases.Count > 0
+            ? userDiseases.Select(item => item.Disease.DiseaseName).ToList()
+            : SplitProfileValues(healthProfile.DietaryConditions)
+                .Where(name => !IsNoDiseaseCondition(name))
+                .ToList();
+        var userAllergies = await _healthProfileRepository.GetUserAllergiesAsync(userId, cancellationToken);
+        var allergyNames = userAllergies
+            .Select(item => item.Allergy.Name)
+            .Concat(SplitProfileValues(healthProfile.AvoidedIngredients))
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (diseaseNames.Any(name => !IsDiabetesCondition(name) && !IsCardiovascularCondition(name)))
+        {
+            return Fail(
+                "Chưa thể chấm điểm bệnh lý cho một số bệnh đã chọn vì hệ thống chưa có quy tắc đánh giá tương ứng.");
+        }
+
+        var safeDishCount = 0;
+        decimal proteinGrams = 0;
+        decimal carbGrams = 0;
+        decimal fatGrams = 0;
+        decimal menuCalories = 0;
+
+        foreach (var detail in details)
+        {
+            var food = await _foodRepository.GetWithIngredientsAsync(detail.FoodID, cancellationToken);
+            if (food is null)
+                return Fail($"Không tìm thấy món ăn #{detail.FoodID} trong thực đơn.");
+
+            var foodSignals = new[] { food.FoodName }
+                .Concat(food.FoodIngredients.Select(item => item.Ingredient.IngredientName))
+                .Where(signal => !string.IsNullOrWhiteSpace(signal))
+                .Select(signal => signal!)
+                .ToList();
+            var diseaseWarnings = BuildDiseaseWarnings(
+                diseaseNames,
+                foodSignals,
+                food.Carb * detail.Quantity,
+                food.Fat * detail.Quantity);
+            var normalizedFoodSignals = foodSignals
+                .Select(NormalizeForMatching)
+                .ToList();
+            var allergyWarnings = allergyNames
+                .Where(allergy => normalizedFoodSignals.Any(signal =>
+                    signal.Contains(NormalizeForMatching(allergy), StringComparison.Ordinal)))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (diseaseWarnings.Count == 0 && allergyWarnings.Count == 0)
+                safeDishCount++;
+
+            menuCalories += food.Calories * detail.Quantity;
+            proteinGrams += food.Protein * detail.Quantity;
+            carbGrams += food.Carb * detail.Quantity;
+            fatGrams += food.Fat * detail.Quantity;
+        }
+
+        var goalScore = 100m * Math.Max(
+            0m,
+            1m - Math.Abs(menuCalories - targetCalories) / targetCalories);
+        var diseaseScore = safeDishCount == details.Count ? 100m : 0m;
+        var proteinEnergy = proteinGrams * 4m;
+        var carbEnergy = carbGrams * 4m;
+        var fatEnergy = fatGrams * 9m;
+        var macroEnergy = proteinEnergy + carbEnergy + fatEnergy;
+        var proteinPercentage = macroEnergy > 0 ? proteinEnergy / macroEnergy * 100m : 0m;
+        var carbPercentage = macroEnergy > 0 ? carbEnergy / macroEnergy * 100m : 0m;
+        var fatPercentage = macroEnergy > 0 ? fatEnergy / macroEnergy * 100m : 0m;
+        var balanceScore = macroEnergy > 0
+            ? 100m * Math.Max(
+                0m,
+                1m - (
+                    Math.Abs(proteinPercentage - 20m) / 20m +
+                    Math.Abs(carbPercentage - 50m) / 50m +
+                    Math.Abs(fatPercentage - 30m) / 30m) / 3m)
+            : 0m;
+
+        return new MealPlanResultDto
+        {
+            Success = true,
+            Message = "Đã chấm điểm thực đơn.",
+            Score = new MealPlanScoreDto
+            {
+                TotalScore = 0.5m * goalScore + 0.4m * diseaseScore + 0.1m * balanceScore,
+                GoalScore = goalScore,
+                DiseaseScore = diseaseScore,
+                BalanceScore = balanceScore,
+                MenuCalories = menuCalories,
+                TargetCalories = targetCalories,
+                ProteinPercentage = proteinPercentage,
+                CarbPercentage = carbPercentage,
+                FatPercentage = fatPercentage,
+                SafeDishCount = safeDishCount,
+                TotalDishCount = details.Count
+            }
+        };
+    }
+
     public async Task<MealPlanResultDto> GetMealPlanDetailAsync(int mealPlanId, CancellationToken cancellationToken = default)
     {
         var mp = await _mealPlanRepository.GetWithDetailsAsync(mealPlanId, cancellationToken);
@@ -221,21 +357,7 @@ public class MealPlanService : IMealPlanService
         var goalName = goal?.GoalName ?? string.Empty;
         var goalType = GetGoalType(goalName);
 
-        var baselineCalories = healthProfile.TDEE ??
-            CalculateBmr(healthProfile.Weight, healthProfile.Height, healthProfile.Age, healthProfile.Gender) *
-            ActivityMultiplier(healthProfile.ActivityLevel);
-        var targetCalories = activeGoal.TargetCalories.GetValueOrDefault();
-        if (targetCalories <= 0)
-        {
-            targetCalories = goalType switch
-            {
-                MealGoalType.WeightLoss => Math.Max(
-                    healthProfile.BMR ?? CalculateBmr(healthProfile.Weight, healthProfile.Height, healthProfile.Age, healthProfile.Gender),
-                    baselineCalories * 0.85m),
-                MealGoalType.WeightGain => baselineCalories * 1.1m,
-                _ => baselineCalories
-            };
-        }
+        var targetCalories = CalculateTargetCalories(healthProfile, activeGoal, goalType);
 
         if (targetCalories <= 0)
             return Fail("Không thể xác định nhu cầu năng lượng từ hồ sơ sức khỏe của bạn.");
@@ -441,19 +563,24 @@ public class MealPlanService : IMealPlanService
         CancellationToken cancellationToken)
     {
         var profile = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
-        if (profile is null)
+        var userDiseases = await _healthProfileRepository.GetUserDiseasesAsync(userId, cancellationToken);
+        if (profile is null && userDiseases.Count == 0)
             return [];
 
         var warnings = new List<string>();
-        var conditions = SplitProfileValues(profile.DietaryConditions)
-            .Select(NormalizeForMatching)
-            .ToHashSet(StringComparer.Ordinal);
-        var avoidedIngredients = SplitProfileValues(profile.AvoidedIngredients);
+        var diseaseNames = userDiseases.Count > 0
+            ? userDiseases.Select(item => item.Disease.DiseaseName).ToList()
+            : SplitProfileValues(profile?.DietaryConditions)
+                .Where(name => !IsNoDiseaseCondition(name))
+                .ToList();
+        var hasDiabetes = diseaseNames.Any(IsDiabetesCondition);
+        var hasCardiovascularDisease = diseaseNames.Any(IsCardiovascularCondition);
+        var avoidedIngredients = SplitProfileValues(profile?.AvoidedIngredients);
         List<string> ingredients = [];
         List<string> foodSignals = [];
         if (avoidedIngredients.Count > 0 ||
-            conditions.Contains("diabetes") ||
-            conditions.Contains("cardiovascular"))
+            hasDiabetes ||
+            hasCardiovascularDisease)
         {
             var food = await _foodRepository.GetWithIngredientsAsync(foodId, cancellationToken);
             ingredients = food?.FoodIngredients
@@ -482,7 +609,18 @@ public class MealPlanService : IMealPlanService
             }
         }
 
-        if (conditions.Contains("diabetes"))
+        warnings.AddRange(BuildDiseaseWarnings(diseaseNames, foodSignals, carbs, fat));
+        return warnings;
+    }
+
+    private static List<string> BuildDiseaseWarnings(
+        IEnumerable<string> diseaseNames,
+        IEnumerable<string> foodSignals,
+        decimal carbs,
+        decimal fat)
+    {
+        var warnings = new List<string>();
+        if (diseaseNames.Any(IsDiabetesCondition))
         {
             var matches = FindFoodKeywordMatches(foodSignals, DiabetesFoodKeywords);
             if (matches.Count > 0)
@@ -490,9 +628,14 @@ public class MealPlanService : IMealPlanService
                 warnings.Add(
                     $"Món ăn có tên hoặc thành phần ({string.Join(", ", matches)}) thường gặp ở thực phẩm nhiều đường/tinh bột tinh chế. Người bị tiểu đường nên kiểm tra khẩu phần và lượng carbohydrate; cảnh báo chỉ mang tính tham khảo.");
             }
+            if (carbs >= 30m)
+            {
+                warnings.Add(
+                    $"Món ăn có {carbs:0.#} g carbohydrate theo dữ liệu hiện có. Nếu bạn bị tiểu đường, hãy kiểm tra khẩu phần và lời khuyên từ chuyên gia.");
+            }
         }
 
-        if (conditions.Contains("cardiovascular"))
+        if (diseaseNames.Any(IsCardiovascularCondition))
         {
             var matches = FindFoodKeywordMatches(foodSignals, CardiovascularFoodKeywords);
             if (matches.Count > 0)
@@ -500,20 +643,66 @@ public class MealPlanService : IMealPlanService
                 warnings.Add(
                     $"Món ăn có tên hoặc thành phần ({string.Join(", ", matches)}) thuộc nhóm thường nhiều muối, chất béo bão hòa hoặc đã qua chế biến. Người có bệnh tim mạch nên cân nhắc khẩu phần; cảnh báo chỉ mang tính tham khảo.");
             }
-        }
-
-        if (conditions.Contains("diabetes") && carbs >= 30m)
-        {
-            warnings.Add(
-                $"Món ăn có {carbs:0.#} g carbohydrate theo dữ liệu hiện có. Nếu bạn bị tiểu đường, hãy kiểm tra khẩu phần và lời khuyên từ chuyên gia.");
-        }
-        if (conditions.Contains("cardiovascular") && fat >= 20m)
-        {
-            warnings.Add(
-                $"Món ăn có {fat:0.#} g chất béo theo dữ liệu hiện có. Nếu bạn có bệnh tim mạch, hãy kiểm tra khẩu phần; hệ thống chưa có dữ liệu natri và chất béo bão hòa.");
+            if (fat >= 20m)
+            {
+                warnings.Add(
+                    $"Món ăn có {fat:0.#} g chất béo theo dữ liệu hiện có. Nếu bạn có bệnh tim mạch, hãy kiểm tra khẩu phần; hệ thống chưa có dữ liệu natri và chất béo bão hòa.");
+            }
         }
 
         return warnings;
+    }
+
+    private static bool IsDiabetesCondition(string value)
+    {
+        var normalized = NormalizeForMatching(value);
+        return normalized.Contains("diabetes", StringComparison.Ordinal) ||
+            normalized.Contains("tieu duong", StringComparison.Ordinal) ||
+            normalized.Contains("dai thao duong", StringComparison.Ordinal);
+    }
+
+    private static bool IsCardiovascularCondition(string value)
+    {
+        var normalized = NormalizeForMatching(value);
+        return normalized.Contains("cardiovascular", StringComparison.Ordinal) ||
+            normalized.Contains("tim mach", StringComparison.Ordinal);
+    }
+
+    private static bool IsNoDiseaseCondition(string value)
+    {
+        var normalized = NormalizeForMatching(value);
+        return normalized == "none" ||
+            normalized == "khong co" ||
+            normalized == "khong co benh ly" ||
+            normalized == "no disease" ||
+            normalized == "no condition";
+    }
+
+    private static decimal CalculateTargetCalories(
+        HealthProfile healthProfile,
+        UserGoal activeGoal,
+        MealGoalType goalType)
+    {
+        var calculatedBmr = CalculateBmr(
+            healthProfile.Weight,
+            healthProfile.Height,
+            healthProfile.Age,
+            healthProfile.Gender);
+        var baselineCalories = healthProfile.TDEE ??
+            calculatedBmr * ActivityMultiplier(healthProfile.ActivityLevel);
+        var targetCalories = activeGoal.TargetCalories.GetValueOrDefault();
+
+        if (targetCalories > 0)
+            return targetCalories;
+
+        return goalType switch
+        {
+            MealGoalType.WeightLoss => Math.Max(
+                healthProfile.BMR ?? calculatedBmr,
+                baselineCalories * 0.85m),
+            MealGoalType.WeightGain => baselineCalories * 1.1m,
+            _ => baselineCalories
+        };
     }
 
     private static List<string> FindFoodKeywordMatches(

@@ -62,6 +62,10 @@ public class MealPlanController : ControllerBase
     public async Task<IActionResult> GetMealPlanByDate(int userId, [FromQuery] DateOnly date, CancellationToken cancellationToken)
         => HandleResult(await _mealPlanService.GetMealPlanByDateAsync(userId, date, cancellationToken));
 
+    [HttpGet("user/{userId:int}/date/{date}/score")]
+    public async Task<IActionResult> GetMealPlanScore(int userId, DateOnly date, CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.GetMealPlanScoreAsync(userId, date, cancellationToken));
+
     [HttpGet("user/{userId:int}/foods/{foodId:int}/warnings")]
     public async Task<IActionResult> GetFoodWarnings(int userId, int foodId, CancellationToken cancellationToken)
         => HandleResult(await _mealPlanService.GetFoodWarningsAsync(userId, foodId, cancellationToken));
