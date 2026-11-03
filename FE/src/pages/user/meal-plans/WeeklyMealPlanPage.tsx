@@ -91,14 +91,30 @@ function normalizeCategory(value: string) {
     .toLowerCase();
 }
 
-function mealTypeForCategory(categoryName: string): MealPlanItemPayload['mealType'] | null {
+function getMealTypeRestriction(categoryName: string, mealType: MealPlanItemPayload['mealType']) {
   const category = normalizeCategory(categoryName);
-  if (/(^|\s)canh($|\s)/.test(category) || /(^|\s)soup($|\s)/.test(category)) return 'Soup';
-  if (category.includes('trang mieng') || category.includes('dessert')) return 'Dessert';
-  if (category.includes('bua sang') || category.includes('breakfast')) return 'Breakfast';
-  if (category.includes('bua trua') || category.includes('lunch')) return 'Lunch';
-  if (category.includes('bua toi') || category.includes('dinner')) return 'Dinner';
-  if (category.includes('bua phu') || category.includes('snack') || category.includes('an vat')) return 'Snack';
+  const isSnack = category.includes('bua phu') || category.includes('snack') || category.includes('an vat');
+  const isNutritionDrink =
+    (category.includes('do uong') || category.includes('thuc uong') || category.includes('nuoc uong') || category.includes('drink') || category.includes('beverage'))
+    && (category.includes('dinh duong') || category.includes('nutrition'));
+  const isLunchOrDinner =
+    category.includes('bua trua') || category.includes('lunch')
+    || category.includes('bua toi') || category.includes('dinner');
+  const isSoup = category.includes('canh') || category.includes('soup');
+  const isDessert = category.includes('trang mieng') || category.includes('dessert');
+
+  if ((isSnack || isNutritionDrink) && ['Breakfast', 'Lunch', 'Dinner', 'Soup'].includes(mealType)) {
+    return 'Không thể thêm món bữa phụ hoặc đồ uống dinh dưỡng vào bữa sáng, bữa trưa, bữa tối hoặc món canh.';
+  }
+  if (isLunchOrDinner && mealType === 'Breakfast') {
+    return 'Món thuộc danh mục bữa trưa hoặc bữa tối không thể thêm vào bữa sáng.';
+  }
+  if (mealType === 'Soup' && !isSoup) {
+    return 'Chỉ món thuộc danh mục món canh mới có thể thêm vào món canh.';
+  }
+  if (mealType === 'Dessert' && !isDessert) {
+    return 'Chỉ món thuộc danh mục món tráng miệng mới có thể thêm vào món tráng miệng.';
+  }
   return null;
 }
 
@@ -380,8 +396,14 @@ export default function WeeklyMealPlanPage() {
 
   const addFoodToSelectedPlan = async (food: FoodRecommendationDto) => {
     if (!Number.isInteger(userId) || userId <= 0) return;
-    const targetMealType = mealTypeForCategory(food.categoryName) ?? mealType;
-    setMealType(targetMealType);
+    const targetMealType = mealType;
+    const mealLabel = MEALS.find((meal) => meal.value === targetMealType)?.label ?? targetMealType;
+    const restriction = getMealTypeRestriction(food.categoryName, targetMealType);
+    if (restriction) {
+      window.alert(`Món "${food.foodName}" không được thêm vào ${mealLabel}.`);
+      return;
+    }
+
     setActionLoading(true);
     setActionError(null);
     setActionWarning([]);
@@ -415,7 +437,17 @@ export default function WeeklyMealPlanPage() {
       setActionWarning(result.data.warnings ?? warnings);
       await loadPlans();
     } catch (error) {
-      setActionError(getErrorMessage(error, 'Không thể thêm món vào kế hoạch.'));
+      const message = getErrorMessage(error, 'Không thể thêm món vào kế hoạch.');
+      if (
+        message.startsWith('Không thể thêm món bữa phụ hoặc đồ uống dinh dưỡng')
+        || message.startsWith('Món thuộc danh mục bữa trưa hoặc bữa tối')
+        || message.startsWith('Chỉ món thuộc danh mục món canh')
+        || message.startsWith('Chỉ món thuộc danh mục món tráng miệng')
+      ) {
+        window.alert(`Món "${food.foodName}" không được thêm vào ${mealLabel}.`);
+      } else {
+        setActionError(message);
+      }
     } finally {
       setActionLoading(false);
     }

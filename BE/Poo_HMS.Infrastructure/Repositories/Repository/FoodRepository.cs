@@ -103,6 +103,23 @@ public class FoodRepository : Repository<Food>, IFoodRepository
             .FirstOrDefaultAsync(f => f.FoodID == foodId, cancellationToken);
     }
 
+    public async Task<Food?> GetWithCategoryAsync(int foodId, CancellationToken cancellationToken = default)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Include(food => food.FoodCategory)
+            .FirstOrDefaultAsync(food => food.FoodID == foodId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Food>> GetActiveWithCategoryAsync(CancellationToken cancellationToken = default)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Include(food => food.FoodCategory)
+            .Where(food => food.IsActive)
+            .ToListAsync(cancellationToken);
+    }
+
     // function GetFavoritesByUserIdAsync - Load favorite foods of a user with food details
     public async Task<IReadOnlyList<FavoriteFood>> GetFavoritesByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
