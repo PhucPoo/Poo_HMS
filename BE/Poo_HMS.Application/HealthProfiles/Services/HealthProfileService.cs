@@ -25,6 +25,93 @@ public class HealthProfileService : IHealthProfileService
         return Success("Retrieved health profile.", MapToDto(hp));
     }
 
+    public async Task<HealthConditionsResultDto> GetHealthConditionsAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user is null)
+            return ConditionsFail("User not found.");
+
+        var selectedAllergies = await _healthProfileRepository.GetUserAllergiesAsync(userId, cancellationToken);
+        var selectedDiseases = await _healthProfileRepository.GetUserDiseasesAsync(userId, cancellationToken);
+
+        return ConditionsSuccess("Retrieved health condition options.", new HealthConditionsDto
+        {
+            SelectedAllergies = selectedAllergies.Select(item => new HealthConditionOptionDto
+            {
+                Id = item.AllergyID,
+                Name = item.Allergy.Name
+            }).ToList(),
+            SelectedDiseases = selectedDiseases.Select(item => new HealthConditionOptionDto
+            {
+                Id = item.DiseaseID,
+                Name = item.Disease.DiseaseName
+            }).ToList(),
+            SelectedAllergyIds = selectedAllergies.Select(item => item.AllergyID).ToList(),
+            SelectedDiseaseIds = selectedDiseases.Select(item => item.DiseaseID).ToList()
+        });
+    }
+
+    public async Task<IReadOnlyList<HealthConditionOptionDto>> GetAllergyOptionsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var allergies = await _healthProfileRepository.GetAllergiesAsync(cancellationToken);
+        return allergies.Select(allergy => new HealthConditionOptionDto
+        {
+            Id = allergy.AllergyID,
+            Name = allergy.Name
+        }).ToList();
+    }
+
+    public async Task<IReadOnlyList<HealthConditionOptionDto>> GetDiseaseOptionsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var diseases = await _healthProfileRepository.GetDiseasesAsync(cancellationToken);
+        return diseases.Select(disease => new HealthConditionOptionDto
+        {
+            Id = disease.DiseaseID,
+            Name = disease.DiseaseName
+        }).ToList();
+    }
+
+    public async Task<HealthConditionsResultDto> UpdateHealthConditionsAsync(
+        int userId,
+        UpdateHealthConditionsRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user is null)
+            return ConditionsFail("User not found.");
+
+        var allergyIds = (request.AllergyIds ?? []).Distinct().ToArray();
+        var diseaseIds = (request.DiseaseIds ?? []).Distinct().ToArray();
+        var allergies = await _healthProfileRepository.GetAllergiesAsync(cancellationToken);
+        var diseases = await _healthProfileRepository.GetDiseasesAsync(cancellationToken);
+
+        if (allergyIds.Except(allergies.Select(allergy => allergy.AllergyID)).Any() ||
+            diseaseIds.Except(diseases.Select(disease => disease.DiseaseID)).Any())
+            return ConditionsFail("Danh sách dị ứng hoặc bệnh lý không hợp lệ. Vui lòng tải lại trang.");
+
+        var healthProfile = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (healthProfile is not null)
+        {
+            healthProfile.AvoidedIngredients = JoinProfileValues(
+                allergies.Where(allergy => allergyIds.Contains(allergy.AllergyID)).Select(allergy => allergy.Name));
+            healthProfile.DietaryConditions = JoinProfileValues(
+                diseases.Where(disease => diseaseIds.Contains(disease.DiseaseID)).Select(disease => disease.DiseaseName));
+            _healthProfileRepository.Update(healthProfile);
+        }
+
+        await _healthProfileRepository.ReplaceUserHealthConditionsAsync(
+            userId,
+            allergyIds,
+            diseaseIds,
+            cancellationToken);
+
+        return await GetHealthConditionsAsync(userId, cancellationToken);
+    }
+
     public async Task<HealthProfileResultDto> CreateAsync(int userId, CreateHealthProfileRequestDto request, CancellationToken cancellationToken = default)
     {
         if (ProfileValuesExceedMaxLength(request.DietaryConditions) ||
@@ -254,6 +341,16 @@ public class HealthProfileService : IHealthProfileService
     private static HealthProfileResultDto Success(string message, HealthProfileDto? data = null)
     {
         return new HealthProfileResultDto { Success = true, Message = message, Data = data };
+    }
+
+    private static HealthConditionsResultDto ConditionsFail(string message)
+    {
+        return new HealthConditionsResultDto { Success = false, Message = message };
+    }
+
+    private static HealthConditionsResultDto ConditionsSuccess(string message, HealthConditionsDto? data = null)
+    {
+        return new HealthConditionsResultDto { Success = true, Message = message, Data = data };
     }
 
     private static decimal CalculateBmi(decimal weightKg, decimal heightCm)

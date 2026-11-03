@@ -2,10 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROUTES } from '@/constants/routes';
-import {
-  healthProfileApi,
-  type HealthProfilePayload,
-} from '@/services/api/healthProfileApi';
+import { healthProfileApi, type HealthProfilePayload } from '@/services/api/healthProfileApi';
 import styles from './HealthProfilePage.module.css';
 
 interface HealthProfile {
@@ -14,15 +11,7 @@ interface HealthProfile {
   height: number;
   weight: number;
   activityLevel: string;
-  dietaryConditions?: string[];
-  avoidedIngredients?: string[];
 }
-
-const DIETARY_CONDITIONS = [
-  { value: 'Diabetes', label: 'Tiểu đường', icon: '◉', description: 'Nên hạn chế nước ngọt, trà sữa, bánh kẹo, chè ngọt và món nhiều tinh bột tinh chế.' },
-  { value: 'Cardiovascular', label: 'Tim mạch', icon: '♡', description: 'Nên hạn chế thịt chế biến, món chiên, đồ muối và thực phẩm nhiều muối hoặc chất béo bão hòa.' },
-];
-const SUGGESTED_INGREDIENTS = ['Hành lá', 'Cà rốt', 'Đậu phộng'];
 
 function getApiMessage(error: unknown): string {
   if (
@@ -49,8 +38,6 @@ export default function HealthProfilePage() {
   const [weight, setWeight] = useState('');
   const [age, setAge] = useState('');
   const [gender, setGender] = useState('');
-  const [dietaryConditions, setDietaryConditions] = useState<string[]>([]);
-  const [avoidedIngredients, setAvoidedIngredients] = useState('');
   const [isNewProfile, setIsNewProfile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -91,8 +78,6 @@ export default function HealthProfilePage() {
         setWeight(profile.weight ? String(profile.weight) : '');
         setAge(String(profile.age ?? ''));
         setGender(profile.gender ?? '');
-        setDietaryConditions(profile.dietaryConditions ?? []);
-        setAvoidedIngredients((profile.avoidedIngredients ?? []).join(', '));
         setIsNewProfile(false);
         setErrorMessage('');
         setLoadFailed(false);
@@ -132,25 +117,6 @@ export default function HealthProfilePage() {
   const parseMeasurement = (value: string) =>
     Number(value.trim().replace(',', '.'));
 
-  const toggleDietaryCondition = (condition: string) => {
-    setDietaryConditions((current) =>
-      current.includes(condition)
-        ? current.filter((value) => value !== condition)
-        : [...current, condition],
-    );
-  };
-
-  const addAvoidedIngredient = (ingredient: string) => {
-    const currentIngredients = avoidedIngredients
-      .split(/[,\n;]/)
-      .map((value) => value.trim())
-      .filter(Boolean);
-    if (currentIngredients.some((value) => value.localeCompare(ingredient, 'vi', { sensitivity: 'base' }) === 0)) {
-      return;
-    }
-    setAvoidedIngredients([...currentIngredients, ingredient].join(', '));
-  };
-
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage('');
@@ -183,13 +149,6 @@ export default function HealthProfilePage() {
     const measurements: HealthProfilePayload = {
       height: heightValue,
       weight: weightValue,
-      dietaryConditions,
-      avoidedIngredients: [...new Set(
-        avoidedIngredients
-          .split(/[,\n;]/)
-          .map((ingredient) => ingredient.trim())
-          .filter(Boolean),
-      )],
     };
 
     try {
@@ -367,68 +326,6 @@ export default function HealthProfilePage() {
                     <small>Nhập cân nặng hiện tại của bạn.</small>
                   </label>
                 </div>
-
-                <fieldset className={styles.preferenceGroup}>
-                  <legend>Chế độ ăn &amp; sức khỏe</legend>
-                  <p className={styles.preferenceDescription}>
-                    Chọn tình trạng bạn muốn hệ thống lưu ý khi đưa ra cảnh báo món ăn.
-                  </p>
-                  <div className={styles.preferenceOptions}>
-                    {DIETARY_CONDITIONS.map((condition) => (
-                      <label
-                        key={condition.value}
-                        className={`${styles.preferenceOption} ${dietaryConditions.includes(condition.value) ? styles.preferenceOptionSelected : ''}`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={dietaryConditions.includes(condition.value)}
-                          onChange={() => toggleDietaryCondition(condition.value)}
-                        />
-                        <span className={styles.conditionIcon} aria-hidden="true">{condition.icon}</span>
-                        <span className={styles.conditionCopy}>
-                          <strong>{condition.label}</strong>
-                          <small>{condition.description}</small>
-                        </span>
-                        <span className={styles.conditionCheck} aria-hidden="true">
-                          {dietaryConditions.includes(condition.value) ? '✓' : '+'}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                  <p className={styles.medicalDisclaimer}>
-                    Cảnh báo dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn y tế.
-                  </p>
-                </fieldset>
-
-                <label className={`${styles.field} ${styles.avoidedIngredientsField}`}>
-                  <span className={styles.ingredientLabel}>
-                    Thành phần cần tránh / dị ứng
-                    <span className={styles.optionalBadge}>Tùy chọn</span>
-                  </span>
-                  <textarea
-                    value={avoidedIngredients}
-                    onChange={(event) => setAvoidedIngredients(event.target.value)}
-                    placeholder="Ví dụ: hành lá, cà rốt, đậu phộng"
-                    maxLength={2000}
-                    rows={3}
-                  />
-                  <span className={styles.ingredientHelp}>
-                    Nhập thành phần, phân tách bằng dấu phẩy. Cảnh báo dựa trên dữ liệu nguyên liệu của món.
-                  </span>
-                  <div className={styles.ingredientSuggestions} aria-label="Thành phần thường gặp">
-                    <span>Gợi ý:</span>
-                    {SUGGESTED_INGREDIENTS.map((ingredient) => (
-                      <button
-                        key={ingredient}
-                        type="button"
-                        className={styles.ingredientSuggestion}
-                        onClick={() => addAvoidedIngredient(ingredient)}
-                      >
-                        + {ingredient}
-                      </button>
-                    ))}
-                  </div>
-                </label>
 
                 <p className={styles.hint}>
                   <span aria-hidden="true">ⓘ</span>

@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { ROUTES } from '@/constants/routes';
 
 interface ProtectedRouteProps {
   requireAdmin?: boolean;
@@ -30,7 +31,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     !requireAdmin &&
     user.role?.toLowerCase() !== 'admin' &&
     healthProfileComplete === false &&
-    location.pathname !== '/health'
+    location.pathname !== ROUTES.health &&
+    location.pathname !== ROUTES.diet
   ) {
     return <Navigate to="/health" replace />;
   }

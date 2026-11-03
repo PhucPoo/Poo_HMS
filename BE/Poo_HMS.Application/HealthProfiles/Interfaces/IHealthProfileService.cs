@@ -27,4 +27,19 @@ public interface IHealthProfileService
     Task<HealthProfileResultDto> GetAllAsync(CancellationToken cancellationToken = default);
 
     Task<HealthProfileResultDto> SearchAsync(string keyword, CancellationToken cancellationToken = default);
+
+    Task<HealthConditionsResultDto> GetHealthConditionsAsync(
+        int userId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<HealthConditionOptionDto>> GetAllergyOptionsAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<HealthConditionOptionDto>> GetDiseaseOptionsAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<HealthConditionsResultDto> UpdateHealthConditionsAsync(
+        int userId,
+        UpdateHealthConditionsRequestDto request,
+        CancellationToken cancellationToken = default);
 }

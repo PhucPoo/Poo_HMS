@@ -42,6 +42,43 @@ public class HealthProfileController : ControllerBase
     public async Task<IActionResult> GetOverview(int userId, CancellationToken cancellationToken)
         => HandleResult(await _healthProfileService.GetOverviewAsync(userId, cancellationToken));
 
+    [HttpGet("{userId:int}/conditions")]
+    public async Task<IActionResult> GetHealthConditions(int userId, CancellationToken cancellationToken)
+    {
+        var result = await _healthProfileService.GetHealthConditionsAsync(userId, cancellationToken);
+        return result.Success ? Ok(result) : NotFound(result);
+    }
+
+    [HttpGet("allergies")]
+    public async Task<IActionResult> GetAllergyOptions(CancellationToken cancellationToken)
+        => Ok(new
+        {
+            Success = true,
+            Data = await _healthProfileService.GetAllergyOptionsAsync(cancellationToken)
+        });
+
+    [HttpGet("diseases")]
+    public async Task<IActionResult> GetDiseaseOptions(CancellationToken cancellationToken)
+        => Ok(new
+        {
+            Success = true,
+            Data = await _healthProfileService.GetDiseaseOptionsAsync(cancellationToken)
+        });
+
+    [HttpPut("{userId:int}/conditions")]
+    public async Task<IActionResult> UpdateHealthConditions(
+        int userId,
+        [FromBody] UpdateHealthConditionsRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _healthProfileService.UpdateHealthConditionsAsync(userId, request, cancellationToken);
+        if (result.Success)
+            return Ok(result);
+        return result.Message.Contains("not found", StringComparison.OrdinalIgnoreCase)
+            ? NotFound(result)
+            : BadRequest(result);
+    }
+
     [HttpPost("{userId:int}")]
     public async Task<IActionResult> Create(int userId, [FromBody] CreateHealthProfileRequestDto request, CancellationToken cancellationToken)
         => HandleResult(await _healthProfileService.CreateAsync(userId, request, cancellationToken));

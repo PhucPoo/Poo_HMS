@@ -2,18 +2,34 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { ROUTES } from '@/constants/routes'
-import { healthProfileApi } from '@/services/api/healthProfileApi'
-import type { UserProfile } from '../profile/ProfilePage'
+import {
+  healthProfileApi,
+  type HealthConditionOption,
+} from '@/services/api/healthProfileApi'
+import { userProfileApi } from '@/services/api/userApi'
+import { type UserProfile } from '../profile/ProfilePage'
 import ProfileSidebar from '../components/ProfileSidebar'
 import DietPreferenceCard from '../components/DietPreferenceCard'
 import styles from '../profile/ProfilePage.module.css'
 
-type DietSettings = Pick<UserProfile, 'dietType' | 'foodPreferences' | 'allergies'>
+interface DietSettings {
+  selectedAllergyIds: number[]
+  selectedDiseaseIds: number[]
+}
+
+interface UserProfileData {
+  fullName?: string
+  email?: string
+  phone?: string | null
+  dateOfBirth?: string | null
+  avatar?: string | null
+}
 
 interface HealthProfileData {
-  dietType?: string | null
-  foodPreferences?: string[]
-  avoidedIngredients?: string[]
+  gender?: string
+  height?: number
+  weight?: number
+  activityLevel?: string
 }
 
 function isNotFound(error: unknown): boolean {
@@ -47,29 +63,21 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function DietPage() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, updateUser } = useAuth()
   const [settings, setSettings] = useState<DietSettings>({
-    dietType: '',
-    foodPreferences: [],
-    allergies: [],
+    selectedAllergyIds: [],
+    selectedDiseaseIds: [],
   })
-  const [profileSummary, setProfileSummary] = useState<UserProfile>({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    gender: '',
-    dateOfBirth: '',
-    height: '',
-    weight: '',
-    activityLevel: '',
-    targetWeight: '',
-    healthGoal: '',
-    ...settings,
-  })
+  const [selectedAllergies, setSelectedAllergies] = useState<HealthConditionOption[]>([])
+  const [selectedDiseases, setSelectedDiseases] = useState<HealthConditionOption[]>([])
+  const [allergies, setAllergies] = useState<HealthConditionOption[]>([])
+  const [diseases, setDiseases] = useState<HealthConditionOption[]>([])
+  const [loadingCatalog, setLoadingCatalog] = useState<'allergies' | 'diseases' | null>(null)
+  const [catalogErrors, setCatalogErrors] = useState<Partial<Record<'allergies' | 'diseases', string>>>({})
+  const [profile, setProfile] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [hasHealthProfile, setHasHealthProfile] = useState(false)
+  const [conditionsLoadFailed, setConditionsLoadFailed] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
 
@@ -77,47 +85,89 @@ export default function DietPage() {
     let active = true
     const loadDietSettings = async () => {
       if (!user || !isAuthenticated || !/^\d+$/.test(user.id)) {
-        setErrorMessage('Không xác định được tài khoản để tải chế độ ăn.')
+        setErrorMessage('Không xác định được tài khoản để tải dị ứng và bệnh lý.')
         setLoading(false)
         return
       }
 
+      const nameParts = user.fullName.trim().split(/\s+/)
+      setProfile({
+        firstName: nameParts[0] ?? '',
+        lastName: nameParts.slice(1).join(' '),
+        email: user.email,
+        avatar: user.avatar ?? '',
+        phone: '',
+        gender: '',
+        dateOfBirth: '',
+        height: '',
+        weight: '',
+        activityLevel: '',
+        targetWeight: '',
+        healthGoal: '',
+        dietType: '',
+        foodPreferences: [],
+        allergies: [],
+      })
+
       try {
-        const response = await healthProfileApi.getById(user.id)
-        const data = response.data?.data as HealthProfileData | undefined
-        if (!data) throw new Error('API không trả về thông tin chế độ ăn.')
+        const userResponse = await userProfileApi.getProfile(user.id)
+        const userData = userResponse.data?.data as UserProfileData | undefined
+        if (!userData) throw new Error('API không trả về thông tin người dùng.')
+
+        let healthData: HealthProfileData = {}
+        try {
+          const healthResponse = await healthProfileApi.getById(user.id)
+          healthData = (healthResponse.data?.data ?? {}) as HealthProfileData
+        } catch (error) {
+          if (!isNotFound(error)) throw error
+        }
 
         if (active) {
-          const nextSettings = {
-            dietType: data.dietType ?? '',
-            foodPreferences: data.foodPreferences ?? [],
-            allergies: data.avoidedIngredients ?? [],
-          }
-          setSettings(nextSettings)
-          setProfileSummary({
-            firstName: user.fullName.trim().split(/\s+/)[0] ?? '',
-            lastName: user.fullName.trim().split(/\s+/).slice(1).join(' '),
-            email: user.email,
-            phone: '',
-            gender: '',
-            dateOfBirth: '',
-            height: '',
-            weight: '',
-            activityLevel: '',
-            targetWeight: '',
-            healthGoal: '',
-            ...nextSettings,
-          })
-          setHasHealthProfile(true)
+          const fullName = (userData.fullName ?? user.fullName).trim()
+          const profileNameParts = fullName.split(/\s+/)
+          setProfile((current) => current ? {
+            ...current,
+            firstName: profileNameParts[0] ?? '',
+            lastName: profileNameParts.slice(1).join(' '),
+            email: userData.email ?? user.email,
+            avatar: userData.avatar ?? user.avatar ?? '',
+            phone: userData.phone ?? '',
+            gender: healthData.gender?.toLowerCase() ?? '',
+            dateOfBirth: userData.dateOfBirth?.slice(0, 10) ?? '',
+            height: healthData.height ?? '',
+            weight: healthData.weight ?? '',
+            activityLevel: healthData.activityLevel?.toLowerCase() ?? '',
+          } : current)
         }
       } catch (error) {
         if (!active) return
-        if (isNotFound(error)) {
-          setErrorMessage('Bạn cần tạo hồ sơ sức khỏe trước khi cập nhật chế độ ăn.')
-        } else {
-          console.error('Failed to load diet settings:', error)
-          setErrorMessage(`Không thể tải chế độ ăn. ${getErrorMessage(error)}`)
+        console.error('Failed to load profile details for diet page:', error)
+        setErrorMessage(`Không thể tải một số thông tin hồ sơ. ${getErrorMessage(error)}`)
+      }
+
+      try {
+        const conditionsResponse = await healthProfileApi.getConditions(user.id)
+        const conditions = conditionsResponse.data?.data
+        if (!conditionsResponse.data.success || !conditions) {
+          throw new Error(conditionsResponse.data.message || 'Không thể tải danh sách dị ứng và bệnh lý.')
         }
+
+        if (active) {
+          setSettings({
+            selectedAllergyIds: conditions.selectedAllergyIds ?? [],
+            selectedDiseaseIds: conditions.selectedDiseaseIds ?? [],
+          })
+          setSelectedAllergies(conditions.selectedAllergies ?? [])
+          setSelectedDiseases(conditions.selectedDiseases ?? [])
+          setConditionsLoadFailed(false)
+        }
+      } catch (error) {
+        if (!active) return
+        console.error('Failed to load health conditions:', error)
+        setSettings({ selectedAllergyIds: [], selectedDiseaseIds: [] })
+        setSelectedAllergies([])
+        setSelectedDiseases([])
+        setConditionsLoadFailed(true)
       } finally {
         if (active) setLoading(false)
       }
@@ -129,31 +179,102 @@ export default function DietPage() {
     }
   }, [isAuthenticated, user])
 
+  const handleLoadOptions = async (catalog: 'allergies' | 'diseases') => {
+    const options = catalog === 'allergies' ? allergies : diseases
+    if (options.length > 0 || loadingCatalog === catalog) return
+
+    setLoadingCatalog(catalog)
+    setCatalogErrors((current) => ({ ...current, [catalog]: undefined }))
+    try {
+      const response = catalog === 'allergies'
+        ? await healthProfileApi.getAllergies()
+        : await healthProfileApi.getDiseases()
+      if (!response.data?.success || !Array.isArray(response.data.data)) {
+        throw new Error(response.data?.message || `Không thể tải danh sách ${catalog === 'allergies' ? 'dị ứng' : 'bệnh lý'}.`)
+      }
+
+      if (catalog === 'allergies') setAllergies(response.data.data)
+      else setDiseases(response.data.data)
+    } catch (error) {
+      console.error(`Failed to load ${catalog} catalog:`, error)
+      setCatalogErrors((current) => ({
+        ...current,
+        [catalog]: getErrorMessage(error),
+      }))
+    } finally {
+      setLoadingCatalog(null)
+    }
+  }
+
   const handleChange = (
     field: keyof DietSettings,
     value: DietSettings[keyof DietSettings],
   ) => {
     setSettings((current) => ({ ...current, [field]: value }))
+    const optionMap = new Map(
+      [...selectedAllergies, ...selectedDiseases, ...allergies, ...diseases]
+        .map((option) => [option.id, option] as const),
+    )
+    const selectedOptions = value
+      .map((id) => optionMap.get(id))
+      .filter((option): option is HealthConditionOption => option !== undefined)
+    if (field === 'selectedAllergyIds') {
+      setSelectedAllergies(selectedOptions)
+    } else {
+      setSelectedDiseases(selectedOptions)
+    }
     setSuccessMessage('')
   }
 
   const handleSave = async () => {
-    if (!user || !hasHealthProfile) return
+    if (!user) return
     setSaving(true)
     setErrorMessage('')
     setSuccessMessage('')
     try {
-      await healthProfileApi.update(user.id, {
-        dietType: settings.dietType,
-        foodPreferences: settings.foodPreferences,
-        avoidedIngredients: settings.allergies,
+      const response = await healthProfileApi.updateConditions(user.id, {
+        allergyIds: settings.selectedAllergyIds,
+        diseaseIds: settings.selectedDiseaseIds,
       })
-      setSuccessMessage('Cập nhật chế độ ăn thành công.')
+      if (!response.data.success) {
+        throw new Error(response.data.message || 'Không thể lưu dị ứng và bệnh lý.')
+      }
+      const savedConditions = response.data.data
+      if (savedConditions) {
+        setSettings({
+          selectedAllergyIds: savedConditions.selectedAllergyIds ?? [],
+          selectedDiseaseIds: savedConditions.selectedDiseaseIds ?? [],
+        })
+        setSelectedAllergies(savedConditions.selectedAllergies ?? [])
+        setSelectedDiseases(savedConditions.selectedDiseases ?? [])
+      }
+      setSuccessMessage('Cập nhật dị ứng và bệnh lý thành công.')
     } catch (error) {
-      console.error('Failed to save diet settings:', error)
-      setErrorMessage(`Không thể cập nhật chế độ ăn. ${getErrorMessage(error)}`)
+      console.error('Failed to save health conditions:', error)
+      setErrorMessage(`Không thể cập nhật dị ứng và bệnh lý. ${getErrorMessage(error)}`)
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleAvatarSave = async (image: File): Promise<boolean> => {
+    if (!user) return false
+    try {
+      const response = await userProfileApi.updateAvatar(user.id, image)
+      const avatar = response.data?.data?.avatar
+      if (!response.data?.success || typeof avatar !== 'string' || !avatar.startsWith('data:image/')) {
+        throw new Error(response.data?.message || 'Máy chủ không trả về ảnh đại diện đã lưu.')
+      }
+
+      setProfile((current) => current ? { ...current, avatar } : current)
+      updateUser({ avatar })
+      setErrorMessage('')
+      setSuccessMessage('Cập nhật ảnh đại diện thành công.')
+      return true
+    } catch (error) {
+      console.error('Failed to update avatar:', error)
+      setErrorMessage(`Cập nhật ảnh đại diện thất bại. ${getErrorMessage(error)}`)
+      return false
     }
   }
 
@@ -173,36 +294,44 @@ export default function DietPage() {
         <div className={styles.topBar}>
           <div>
             <h1 className={styles.pageTitle}>Chế độ ăn</h1>
-            <p className={styles.pageSubtitle}>Cập nhật chế độ ăn, sở thích và nguyên liệu cần tránh.</p>
+            <p className={styles.pageSubtitle}>Quản lý dị ứng thực phẩm và bệnh lý.</p>
           </div>
           <Link className={styles.btnCancel} to={ROUTES.profile}>← Về hồ sơ</Link>
         </div>
 
         {successMessage && <div className={styles.successBanner} role="status">{successMessage}</div>}
-        {errorMessage && (
-          <div className={styles.errorBanner} role="alert">
-            {errorMessage}
-            {!hasHealthProfile && !loading && (
-              <> <Link to={ROUTES.health}>Tạo hồ sơ sức khỏe</Link></>
-            )}
-          </div>
-        )}
+        {errorMessage && <div className={styles.errorBanner} role="alert">{errorMessage}</div>}
 
         {loading ? (
           <div className={styles.successBanner} role="status">Đang tải chế độ ăn...</div>
-        ) : hasHealthProfile ? (
+        ) : profile ? (
           <div className={styles.layout}>
-            <ProfileSidebar profile={profileSummary} />
+            <ProfileSidebar
+              profile={profile}
+              avatar={profile.avatar}
+              onAvatarSave={handleAvatarSave}
+            />
             <div className={styles.main}>
-              <DietPreferenceCard profile={settings} onChange={handleChange} />
+              <DietPreferenceCard
+                allergies={allergies}
+                diseases={diseases}
+                selectedAllergies={selectedAllergies}
+                selectedDiseases={selectedDiseases}
+                selectedAllergyIds={settings.selectedAllergyIds}
+                selectedDiseaseIds={settings.selectedDiseaseIds}
+                onChange={handleChange}
+                onLoadOptions={(catalog) => void handleLoadOptions(catalog)}
+                loadingCatalog={loadingCatalog}
+                catalogErrors={catalogErrors}
+              />
               <div className={styles.topActions}>
                 <button
                   type="button"
                   className={styles.btnSave}
                   onClick={() => void handleSave()}
-                  disabled={saving}
+                  disabled={saving || conditionsLoadFailed}
                 >
-                  {saving ? 'Đang lưu...' : 'Lưu chế độ ăn'}
+                  {saving ? 'Đang lưu...' : 'Lưu dị ứng và bệnh lý'}
                 </button>
               </div>
             </div>
