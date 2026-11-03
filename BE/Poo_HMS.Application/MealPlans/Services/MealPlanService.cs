@@ -179,11 +179,7 @@ public class MealPlanService : IMealPlanService
                 MealPlan = mp,
                 FoodID = item.FoodID,
                 MealType = item.MealType,
-                Quantity = item.Quantity,
-                Calories = food.Calories,
-                Protein = food.Protein,
-                Carb = food.Carb,
-                Fat = food.Fat
+                Quantity = item.Quantity
             };
             await _detailRepository.AddAsync(detail, cancellationToken);
         }
@@ -289,11 +285,7 @@ public class MealPlanService : IMealPlanService
             MealPlan = mealPlan,
             FoodID = selectedFoods[index].FoodID,
             MealType = mealType,
-            Quantity = 1,
-            Calories = selectedFoods[index].Calories,
-            Protein = selectedFoods[index].Protein,
-            Carb = selectedFoods[index].Carb,
-            Fat = selectedFoods[index].Fat
+            Quantity = 1
         }).ToList();
 
         await _detailRepository.AddRangeAsync(details, cancellationToken);
@@ -361,11 +353,7 @@ public class MealPlanService : IMealPlanService
             MealPlanID = mealPlanId,
             FoodID = request.FoodID,
             MealType = request.MealType,
-            Quantity = request.Quantity,
-            Calories = food.Calories,
-            Protein = food.Protein,
-            Carb = food.Carb,
-            Fat = food.Fat
+            Quantity = request.Quantity
         };
 
         await _detailRepository.AddAsync(detail, cancellationToken);
@@ -435,10 +423,10 @@ public class MealPlanService : IMealPlanService
                 FoodID = d.FoodID,
                 MealType = d.MealType,
                 Quantity = d.Quantity,
-                Calories = d.Calories,
-                Protein = d.Protein,
-                Carb = d.Carb,
-                Fat = d.Fat,
+                Calories = d.Food?.Calories,
+                Protein = d.Food?.Protein,
+                Carb = d.Food?.Carb,
+                Fat = d.Food?.Fat,
                 FoodName = d.Food?.FoodName,
                 FoodImage = d.Food?.Image
             }).ToList()
@@ -729,10 +717,10 @@ public class MealPlanService : IMealPlanService
     {
         var withDetails = await _mealPlanRepository.GetWithDetailsAsync(mp.MealPlanID, cancellationToken);
         if (withDetails == null) return;
-        mp.TotalCalories = withDetails.MealPlanDetails?.Sum(d => (d.Calories ?? 0m) * d.Quantity) ?? 0m;
-        mp.TotalProtein = withDetails.MealPlanDetails?.Sum(d => (d.Protein ?? 0m) * d.Quantity) ?? 0m;
-        mp.TotalCarb = withDetails.MealPlanDetails?.Sum(d => (d.Carb ?? 0m) * d.Quantity) ?? 0m;
-        mp.TotalFat = withDetails.MealPlanDetails?.Sum(d => (d.Fat ?? 0m) * d.Quantity) ?? 0m;
+        mp.TotalCalories = withDetails.MealPlanDetails?.Sum(d => (d.Food?.Calories ?? 0m) * d.Quantity) ?? 0m;
+        mp.TotalProtein = withDetails.MealPlanDetails?.Sum(d => (d.Food?.Protein ?? 0m) * d.Quantity) ?? 0m;
+        mp.TotalCarb = withDetails.MealPlanDetails?.Sum(d => (d.Food?.Carb ?? 0m) * d.Quantity) ?? 0m;
+        mp.TotalFat = withDetails.MealPlanDetails?.Sum(d => (d.Food?.Fat ?? 0m) * d.Quantity) ?? 0m;
         _mealPlanRepository.Update(mp);
         await _mealPlanRepository.SaveChangesAsync(cancellationToken);
     }

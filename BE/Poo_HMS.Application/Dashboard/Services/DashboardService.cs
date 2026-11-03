@@ -111,10 +111,10 @@ public class DashboardService : IDashboardService
                 FoodID = d.FoodID,
                 MealType = d.MealType,
                 Quantity = d.Quantity,
-                Calories = d.Calories,
-                Protein = d.Protein,
-                Carb = d.Carb,
-                Fat = d.Fat,
+                Calories = d.Food?.Calories,
+                Protein = d.Food?.Protein,
+                Carb = d.Food?.Carb,
+                Fat = d.Food?.Fat,
                 FoodName = d.Food?.FoodName
             }).ToList()
         };

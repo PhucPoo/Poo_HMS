@@ -96,10 +96,10 @@ public class AdminMealPlanService : IAdminMealPlanService
             FoodImage = d.Food?.Image,
             MealType = d.MealType,
             Quantity = d.Quantity,
-            Calories = d.Calories,
-            Protein = d.Protein,
-            Carb = d.Carb,
-            Fat = d.Fat
+            Calories = d.Food?.Calories,
+            Protein = d.Food?.Protein,
+            Carb = d.Food?.Carb,
+            Fat = d.Food?.Fat
         }).ToList();
 
         var dto = new AdminMealPlanItemDto

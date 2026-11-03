@@ -20,18 +20,6 @@ public class MealPlanDetailConfiguration : IEntityTypeConfiguration<MealPlanDeta
             .HasPrecision(5, 2)
             .HasDefaultValue(1);
 
-        builder.Property(mpd => mpd.Calories)
-            .HasPrecision(7, 2);
-
-        builder.Property(mpd => mpd.Protein)
-            .HasPrecision(6, 2);
-
-        builder.Property(mpd => mpd.Carb)
-            .HasPrecision(6, 2);
-
-        builder.Property(mpd => mpd.Fat)
-            .HasPrecision(6, 2);
-
         builder.Property(mpd => mpd.CreatedAt)
             .HasDefaultValueSql("GETDATE()");
 
