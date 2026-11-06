@@ -116,6 +116,10 @@ export interface AdminFoodResultDto {
   success: boolean;
   message: string;
   foods?: AdminFoodDto[];
+  pageNumber?: number;
+  pageSize?: number;
+  totalCount?: number;
+  totalPages?: number;
   data?: AdminFoodDto;
   foodDetail?: AdminFoodDetailDto;
   categories?: FoodCategoryDto[];

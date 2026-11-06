@@ -16,4 +16,8 @@ public class FoodResultDto
     public IReadOnlyList<FoodReviewDto>? Reviews { get; set; }
     public IReadOnlyList<FoodReportDto>? Reports { get; set; }
     public IReadOnlyList<FoodCategoryDto>? Categories { get; set; }
+    public int? PageNumber { get; set; }
+    public int? PageSize { get; set; }
+    public int? TotalCount { get; set; }
+    public int? TotalPages { get; set; }
 }

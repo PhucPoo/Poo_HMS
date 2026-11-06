@@ -4,7 +4,7 @@ namespace Poo_HMS.Application.Foods.Interfaces;
 
 public interface IFoodService
 {
-    Task<FoodResultDto> GetFoodsAsync(CancellationToken cancellationToken = default);
+    Task<FoodResultDto> GetFoodsAsync(int? page = null, int? pageSize = null, CancellationToken cancellationToken = default);
 
     Task<FoodResultDto> GetFoodDetailAsync(int foodId, int? currentUserId = null, CancellationToken cancellationToken = default);
 

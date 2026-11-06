@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
 import { adminApi } from '@/services/api/adminApi';
@@ -84,6 +84,7 @@ export const FoodManagementPage: React.FC = () => {
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 6;
+  const [totalFoods, setTotalFoods] = useState(0);
 
   // Modals
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -111,7 +112,13 @@ export const FoodManagementPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      const params: { keyword?: string; categoryId?: number; isActive?: boolean } = {};
+      const params: {
+        keyword?: string;
+        categoryId?: number;
+        isActive?: boolean;
+        page: number;
+        pageSize: number;
+      } = { page: currentPage, pageSize };
       if (keyword.trim()) params.keyword = keyword.trim();
       if (categoryFilter !== 'all') params.categoryId = parseInt(categoryFilter, 10);
       if (statusFilter === 'active') params.isActive = true;
@@ -120,12 +127,19 @@ export const FoodManagementPage: React.FC = () => {
       const response = await adminApi.getFoods(params);
       if (response.data.success && response.data.foods) {
         setFoods(response.data.foods);
+        const total = response.data.totalCount ?? response.data.foods.length;
+        setTotalFoods(total);
+        const lastPage = Math.max(1, Math.ceil(total / pageSize));
+        if (currentPage > lastPage) setCurrentPage(lastPage);
       } else {
         setFoods([]);
+        setTotalFoods(0);
       }
     } catch (err) {
       console.error('Failed to load foods:', err);
       setError('Không thể tải danh sách món ăn từ máy chủ.');
+      setFoods([]);
+      setTotalFoods(0);
     } finally {
       setLoading(false);
     }
@@ -137,20 +151,18 @@ export const FoodManagementPage: React.FC = () => {
 
   useEffect(() => {
     fetchFoods();
-  }, [categoryFilter, statusFilter]);
+  }, [categoryFilter, statusFilter, currentPage]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setCurrentPage(1);
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+      return;
+    }
     fetchFoods();
   };
 
-  // Pagination calculation
-  const totalPages = Math.ceil(foods.length / pageSize) || 1;
-  const paginatedFoods = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return foods.slice(start, start + pageSize);
-  }, [foods, currentPage, pageSize]);
+  const totalPages = Math.ceil(totalFoods / pageSize) || 1;
 
   // Open Create Modal
   const handleOpenCreateModal = () => {
@@ -426,7 +438,7 @@ export const FoodManagementPage: React.FC = () => {
                   Thử lại
                 </button>
               </div>
-            ) : paginatedFoods.length === 0 ? (
+            ) : foods.length === 0 ? (
               <div className="admin-widget-empty">
                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
                   <path d="M18 2v6a3 3 0 0 1-3 3 3 3 0 0 1-3-3V2" />
@@ -451,7 +463,7 @@ export const FoodManagementPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedFoods.map((food) => (
+                  {foods.map((food) => (
                     <tr key={food.foodID}>
                       <td style={{ fontWeight: 700, color: '#64748b' }}>#{food.foodID}</td>
                       <td>
@@ -550,15 +562,15 @@ export const FoodManagementPage: React.FC = () => {
           </div>
 
           {/* Pagination Footer */}
-          {!loading && foods.length > 0 && (
+          {!loading && totalFoods > 0 && (
             <div className="admin-pagination">
               <div>
                 Hiển thị{' '}
                 <strong>
-                  {Math.min((currentPage - 1) * pageSize + 1, foods.length)} -{' '}
-                  {Math.min(currentPage * pageSize, foods.length)}
+                  {Math.min((currentPage - 1) * pageSize + 1, totalFoods)} -{' '}
+                  {Math.min(currentPage * pageSize, totalFoods)}
                 </strong>{' '}
-                trong tổng số <strong>{foods.length}</strong> món ăn
+                trong tổng số <strong>{totalFoods}</strong> món ăn
               </div>
 
               <div className="admin-pagination-btns">

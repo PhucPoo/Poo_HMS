@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Poo_HMS.Domain.Entities;
 
 namespace Poo_HMS.Infrastructure.Repositories.Interfaces;
@@ -11,6 +12,12 @@ public interface IFoodRepository : IRepository<Food>
     Task<IReadOnlyList<Food>> GetByCategoryIdAsync(int categoryId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Food>> GetActiveAsync(CancellationToken cancellationToken = default);
+
+    Task<(IReadOnlyList<Food> Foods, int TotalCount)> GetPageAsync(
+        Expression<Func<Food, bool>> predicate,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Food>> SearchForChatAsync(
         decimal? minProtein,

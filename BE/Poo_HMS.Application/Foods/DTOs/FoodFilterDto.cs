@@ -2,6 +2,8 @@ namespace Poo_HMS.Application.Foods.DTOs;
 
 public class FoodFilterDto
 {
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 6;
     public string? Keyword { get; set; }
     public int? CategoryID { get; set; }
     public string? MealType { get; set; }

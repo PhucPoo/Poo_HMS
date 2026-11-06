@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Poo_HMS.Domain.Entities;
 using Poo_HMS.Infrastructure.Persistence;
@@ -46,6 +47,25 @@ public class FoodRepository : Repository<Food>, IFoodRepository
             .Where(f => f.IsActive)
             .OrderBy(f => f.FoodName)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<(IReadOnlyList<Food> Foods, int TotalCount)> GetPageAsync(
+        Expression<Func<Food, bool>> predicate,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbSet.AsNoTracking().Where(predicate);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var skip = (int)Math.Min((long)(pageNumber - 1) * pageSize, int.MaxValue);
+        var foods = await query
+            .OrderBy(food => food.FoodName)
+            .ThenBy(food => food.FoodID)
+            .Skip(skip)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (foods, totalCount);
     }
 
     public async Task<IReadOnlyList<Food>> SearchForChatAsync(

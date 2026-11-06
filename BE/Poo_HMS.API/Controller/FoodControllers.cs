@@ -26,8 +26,11 @@ public class FoodController : ControllerBase
             : BadRequest(result);
     }
     [HttpGet]
-    public async Task<IActionResult> GetFoods(CancellationToken cancellationToken)
-        => HandleResult(await _foodService.GetFoodsAsync(cancellationToken));
+    public async Task<IActionResult> GetFoods(
+        [FromQuery] int? page,
+        [FromQuery] int? pageSize,
+        CancellationToken cancellationToken)
+        => HandleResult(await _foodService.GetFoodsAsync(page, pageSize, cancellationToken));
 
     [HttpGet("{foodId:int}")]
     public async Task<IActionResult> GetFoodDetail(int foodId, [FromQuery] int? currentUserId, CancellationToken cancellationToken)

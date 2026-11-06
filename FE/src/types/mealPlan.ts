@@ -92,6 +92,10 @@ export interface FoodResultDto {
   success: boolean;
   message: string;
   foods: FoodRecommendationDto[] | null;
+  pageNumber?: number | null;
+  pageSize?: number | null;
+  totalCount?: number | null;
+  totalPages?: number | null;
   foodDetail?: FoodDetailDto | null;
   data?: {
     foodID: number;

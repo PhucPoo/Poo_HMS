@@ -32,7 +32,13 @@ export const adminApi = {
     apiClient.get<AdminUserResultDto>(`/admin/users/${userId}/activities`),
 
   // Foods
-  getFoods: (params?: { keyword?: string; categoryId?: number; isActive?: boolean }) =>
+  getFoods: (params?: {
+    keyword?: string;
+    categoryId?: number;
+    isActive?: boolean;
+    page?: number;
+    pageSize?: number;
+  }) =>
     apiClient.get<AdminFoodResultDto>('/admin/foods', { params }),
   getFoodById: (foodId: number) =>
     apiClient.get<AdminFoodResultDto>(`/admin/foods/${foodId}`),

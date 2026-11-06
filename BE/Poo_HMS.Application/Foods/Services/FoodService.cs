@@ -43,17 +43,42 @@ public class FoodService : IFoodService
     }
 
     // function GetFoodsAsync - Get active food list
-    public async Task<FoodResultDto> GetFoodsAsync(CancellationToken cancellationToken = default)
+    public async Task<FoodResultDto> GetFoodsAsync(
+        int? page = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default)
     {
-        var foods = await _foodRepository.GetActiveAsync(cancellationToken);
         var categories = await _categoryRepository.GetAllAsync(cancellationToken);
         var catDict = categories.ToDictionary(c => c.CategoryID, c => c.CategoryName);
 
+        if (page.HasValue || pageSize.HasValue)
+        {
+            var pageNumber = Math.Max(page ?? 1, 1);
+            var size = Math.Clamp(pageSize ?? 20, 1, 100);
+            var (foods, totalCount) = await _foodRepository.GetPageAsync(
+                food => food.IsActive,
+                pageNumber,
+                size,
+                cancellationToken);
+
+            return new FoodResultDto
+            {
+                Success = true,
+                Message = $"Retrieved {foods.Count} of {totalCount} active food(s).",
+                Foods = foods.Select(food => MapToDto(food, catDict)).ToList(),
+                PageNumber = pageNumber,
+                PageSize = size,
+                TotalCount = totalCount,
+                TotalPages = (int)Math.Ceiling(totalCount / (double)size)
+            };
+        }
+
+        var allFoods = await _foodRepository.GetActiveAsync(cancellationToken);
         return new FoodResultDto
         {
             Success = true,
-            Message = $"Retrieved {foods.Count} active food(s).",
-            Foods = foods.Select(f => MapToDto(f, catDict)).ToList()
+            Message = $"Retrieved {allFoods.Count} active food(s).",
+            Foods = allFoods.Select(food => MapToDto(food, catDict)).ToList()
         };
     }
 

@@ -314,86 +314,47 @@ public class AdminFoodService : IAdminFoodService
     // function FilterFoodsAsync - Admin: Filter all foods by criteria
     public async Task<FoodResultDto> FilterFoodsAsync(FoodFilterDto filter, CancellationToken cancellationToken = default)
     {
-        var foods = await _foodRepository.GetAllAsync(cancellationToken);
-        var query = foods.AsEnumerable();
+        var keyword = filter.Keyword?.Trim();
+        var hasKeyword = !string.IsNullOrWhiteSpace(keyword);
+        var difficulty = filter.Difficulty?.Trim();
+        var hasDifficulty = !string.IsNullOrWhiteSpace(difficulty);
+        var pageNumber = Math.Max(filter.Page, 1);
+        var pageSize = Math.Clamp(filter.PageSize, 1, 100);
 
-        if (!string.IsNullOrWhiteSpace(filter.Keyword))
-        {
-            var kw = filter.Keyword.Trim();
-            query = query.Where(f =>
-                f.FoodName.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
-                (!string.IsNullOrEmpty(f.Description) && f.Description.Contains(kw, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        if (filter.CategoryID.HasValue)
-        {
-            query = query.Where(f => f.CategoryID == filter.CategoryID.Value);
-        }
-
-        if (filter.IsActive.HasValue)
-        {
-            query = query.Where(f => f.IsActive == filter.IsActive.Value);
-        }
-
-        if (filter.MinCalories.HasValue)
-        {
-            query = query.Where(f => f.Calories >= filter.MinCalories.Value);
-        }
-
-        if (filter.MaxCalories.HasValue)
-        {
-            query = query.Where(f => f.Calories <= filter.MaxCalories.Value);
-        }
-
-        if (filter.MinProtein.HasValue)
-        {
-            query = query.Where(f => f.Protein >= filter.MinProtein.Value);
-        }
-
-        if (filter.MaxProtein.HasValue)
-        {
-            query = query.Where(f => f.Protein <= filter.MaxProtein.Value);
-        }
-
-        if (filter.MinCarb.HasValue)
-        {
-            query = query.Where(f => f.Carb >= filter.MinCarb.Value);
-        }
-
-        if (filter.MaxCarb.HasValue)
-        {
-            query = query.Where(f => f.Carb <= filter.MaxCarb.Value);
-        }
-
-        if (filter.MinFat.HasValue)
-        {
-            query = query.Where(f => f.Fat >= filter.MinFat.Value);
-        }
-
-        if (filter.MaxFat.HasValue)
-        {
-            query = query.Where(f => f.Fat <= filter.MaxFat.Value);
-        }
-
-        if (!string.IsNullOrWhiteSpace(filter.Difficulty))
-        {
-            query = query.Where(f => string.Equals(f.Difficulty, filter.Difficulty.Trim(), StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (filter.MaxCookingTime.HasValue)
-        {
-            query = query.Where(f => f.CookingTime.HasValue && f.CookingTime.Value <= filter.MaxCookingTime.Value);
-        }
+        var (foods, totalCount) = await _foodRepository.GetPageAsync(
+            food =>
+                (!hasKeyword ||
+                    food.FoodName.Contains(keyword!) ||
+                    (food.Description != null && food.Description.Contains(keyword!))) &&
+                (!filter.CategoryID.HasValue || food.CategoryID == filter.CategoryID.Value) &&
+                (!filter.IsActive.HasValue || food.IsActive == filter.IsActive.Value) &&
+                (!filter.MinCalories.HasValue || food.Calories >= filter.MinCalories.Value) &&
+                (!filter.MaxCalories.HasValue || food.Calories <= filter.MaxCalories.Value) &&
+                (!filter.MinProtein.HasValue || food.Protein >= filter.MinProtein.Value) &&
+                (!filter.MaxProtein.HasValue || food.Protein <= filter.MaxProtein.Value) &&
+                (!filter.MinCarb.HasValue || food.Carb >= filter.MinCarb.Value) &&
+                (!filter.MaxCarb.HasValue || food.Carb <= filter.MaxCarb.Value) &&
+                (!filter.MinFat.HasValue || food.Fat >= filter.MinFat.Value) &&
+                (!filter.MaxFat.HasValue || food.Fat <= filter.MaxFat.Value) &&
+                (!hasDifficulty || (food.Difficulty != null && food.Difficulty.ToLower() == difficulty!.ToLower())) &&
+                (!filter.MaxCookingTime.HasValue ||
+                    (food.CookingTime.HasValue && food.CookingTime.Value <= filter.MaxCookingTime.Value)),
+            pageNumber,
+            pageSize,
+            cancellationToken);
 
         var categories = await _categoryRepository.GetAllAsync(cancellationToken);
         var catDict = categories.ToDictionary(c => c.CategoryID, c => c.CategoryName);
 
-        var filtered = query.Select(f => MapToDto(f, catDict)).ToList();
         return new FoodResultDto
         {
             Success = true,
-            Message = $"Filtered {filtered.Count} food(s).",
-            Foods = filtered
+            Message = $"Retrieved {foods.Count} of {totalCount} matching food(s).",
+            Foods = foods.Select(food => MapToDto(food, catDict)).ToList(),
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
         };
     }
 
