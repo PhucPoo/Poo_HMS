@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
 import { ROUTES } from '@/constants/routes';
@@ -24,56 +25,70 @@ import { VerifyEmailWaitingPage } from '@/pages/auth/VerifyEmailWaitingPage';
 import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage';
 
 function AppRoutes() {
+  const location = useLocation();
+  const prefersReducedMotion = useReducedMotion();
+
   return (
-    <Routes>
-      {/* Trang Chủ / Dashboard */}
-      <Route path={ROUTES.home} element={<Navigate to={ROUTES.login} replace />} />
-      <Route path={ROUTES.dashboard} element={<UserDashboardPage />} />
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -6 }}
+        transition={{ duration: prefersReducedMotion ? 0.01 : 0.22, ease: 'easeOut' }}
+        style={{ width: '100%' }}
+      >
+        <Routes location={location}>
+          {/* Trang Chủ / Dashboard */}
+          <Route path={ROUTES.home} element={<Navigate to={ROUTES.login} replace />} />
+          <Route path={ROUTES.dashboard} element={<UserDashboardPage />} />
 
-      {/* Admin Dashboard & Management */}
-      <Route element={<ProtectedRoute requireAdmin />}>
-        <Route path="/admin" element={<AdminDashboardPage />} />
-        <Route path={ROUTES.admin.exercises} element={<ExerciseManagementPage />} />
-        <Route path={ROUTES.admin.profile} element={<AdminProfilePage />} />
-      </Route>
-      <Route path={ROUTES.admin.dashboard} element={<AdminDashboardPage />} />
-      <Route path={ROUTES.admin.users} element={<UserManagementPage />} />
-      <Route path={ROUTES.admin.foods} element={<FoodManagementPage />} />
-      <Route path={ROUTES.admin.mealPlans} element={<MealPlanManagementPage />} />
+          {/* Admin Dashboard & Management */}
+          <Route element={<ProtectedRoute requireAdmin />}>
+            <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path={ROUTES.admin.exercises} element={<ExerciseManagementPage />} />
+            <Route path={ROUTES.admin.profile} element={<AdminProfilePage />} />
+          </Route>
+          <Route path={ROUTES.admin.dashboard} element={<AdminDashboardPage />} />
+          <Route path={ROUTES.admin.users} element={<UserManagementPage />} />
+          <Route path={ROUTES.admin.foods} element={<FoodManagementPage />} />
+          <Route path={ROUTES.admin.mealPlans} element={<MealPlanManagementPage />} />
 
-      {/* Auth Routes */}
-      <Route path={ROUTES.login} element={<LoginPage />} />
-      <Route path={ROUTES.loginAlias} element={<Navigate to={ROUTES.login} replace />} />
-      <Route path={ROUTES.register} element={<RegisterPage />} />
-      <Route path={ROUTES.registerAlias} element={<Navigate to={ROUTES.register} replace />} />
-      <Route path={ROUTES.verifyEmail} element={<VerifyEmailWaitingPage />} />
-      <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
-      <Route
-        path={ROUTES.forgotPasswordAlias}
-        element={<Navigate to={ROUTES.forgotPassword} replace />}
-      />
-      <Route path="/403" element={<div>Forbidden</div>} />
-      <Route path="/404" element={<div>NotFound</div>} />
+          {/* Auth Routes */}
+          <Route path={ROUTES.login} element={<LoginPage />} />
+          <Route path={ROUTES.loginAlias} element={<Navigate to={ROUTES.login} replace />} />
+          <Route path={ROUTES.register} element={<RegisterPage />} />
+          <Route path={ROUTES.registerAlias} element={<Navigate to={ROUTES.register} replace />} />
+          <Route path={ROUTES.verifyEmail} element={<VerifyEmailWaitingPage />} />
+          <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
+          <Route
+            path={ROUTES.forgotPasswordAlias}
+            element={<Navigate to={ROUTES.forgotPassword} replace />}
+          />
+          <Route path="/403" element={<div>Forbidden</div>} />
+          <Route path="/404" element={<div>NotFound</div>} />
 
-      {/* Protected Routes */}
-      <Route element={<ProtectedRoute />}>
-        <Route path={ROUTES.profile} element={<ProfilePage />} />
-        <Route path={ROUTES.diet} element={<DietPage />} />
-        <Route path={ROUTES.password} element={<ChangePasswordPage />} />
-        <Route path={ROUTES.update} element={<UpdatePage />} />
-        <Route path={ROUTES.health} element={<HealthProfilePage />} />
-        <Route path={ROUTES.mealPlans} element={<WeeklyMealPlanPage />} />
-        <Route path={ROUTES.nutrition} element={<NutritionPage />} />
-        <Route path={ROUTES.workouts} element={<WorkoutPage />} />
-        <Route path={ROUTES.community} element={<CommunityPage />} />
+          {/* Protected Routes */}
+          <Route element={<ProtectedRoute />}>
+            <Route path={ROUTES.profile} element={<ProfilePage />} />
+            <Route path={ROUTES.diet} element={<DietPage />} />
+            <Route path={ROUTES.password} element={<ChangePasswordPage />} />
+            <Route path={ROUTES.update} element={<UpdatePage />} />
+            <Route path={ROUTES.health} element={<HealthProfilePage />} />
+            <Route path={ROUTES.mealPlans} element={<WeeklyMealPlanPage />} />
+            <Route path={ROUTES.nutrition} element={<NutritionPage />} />
+            <Route path={ROUTES.workouts} element={<WorkoutPage />} />
+            <Route path={ROUTES.community} element={<CommunityPage />} />
 
-        <Route element={<RoleRoute allowedRoles={['Admin']} />}>
-          <Route path="/admin/users-protected" element={<UserManagementPage />} />
-        </Route>
-      </Route>
+            <Route element={<RoleRoute allowedRoles={['Admin']} />}>
+              <Route path="/admin/users-protected" element={<UserManagementPage />} />
+            </Route>
+          </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </motion.div>
+    </AnimatePresence>
   );
 }
 

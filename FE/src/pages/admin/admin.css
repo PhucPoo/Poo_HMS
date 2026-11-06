@@ -1085,6 +1085,12 @@
   transition: all 0.15s;
 }
 
+.admin-page-ellipsis {
+  min-width: 20px;
+  text-align: center;
+  color: #64748b;
+}
+
 .admin-page-btn:hover:not(:disabled) {
   background-color: #f1f5f9;
 }

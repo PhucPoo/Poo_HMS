@@ -18,7 +18,7 @@ export const UserManagementPage: React.FC = () => {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const pageSize = 6;
 
   // Selected User for Detail Modal
   const [selectedUser, setSelectedUser] = useState<AdminUserDetailDto | null>(null);
@@ -293,7 +293,7 @@ export const UserManagementPage: React.FC = () => {
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>ID</th>
+                    <th>STT</th>
                     <th>Người dùng</th>
                     <th>Email</th>
                     <th>Số điện thoại</th>

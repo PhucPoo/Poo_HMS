@@ -12,10 +12,11 @@ export const MealPlanManagementPage: React.FC = () => {
 
   // Filters
   const [keyword, setKeyword] = useState('');
+  const [appliedKeyword, setAppliedKeyword] = useState('');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const pageSize = 6;
 
   // Modals
   const [selectedPlan, setSelectedPlan] = useState<AdminMealPlanDto | null>(null);
@@ -52,15 +53,24 @@ export const MealPlanManagementPage: React.FC = () => {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setCurrentPage(1);
-    fetchMealPlans();
+    setAppliedKeyword(keyword.trim());
   };
 
-  // Pagination calculation
-  const totalPages = Math.ceil(mealPlans.length / pageSize) || 1;
+  const filteredMealPlans = useMemo(() => {
+    if (!appliedKeyword) return mealPlans;
+
+    const searchTerm = appliedKeyword.toLocaleLowerCase();
+    return mealPlans.filter((plan) =>
+      [plan.userName, plan.userEmail, plan.notes]
+        .some((value) => value?.toLocaleLowerCase().includes(searchTerm)),
+    );
+  }, [mealPlans, appliedKeyword]);
+
+  const totalPages = Math.ceil(filteredMealPlans.length / pageSize) || 1;
   const paginatedMealPlans = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
-    return mealPlans.slice(start, start + pageSize);
-  }, [mealPlans, currentPage, pageSize]);
+    return filteredMealPlans.slice(start, start + pageSize);
+  }, [filteredMealPlans, currentPage, pageSize]);
 
   // View Detail
   const handleViewDetail = async (plan: AdminMealPlanDto) => {
@@ -93,7 +103,10 @@ export const MealPlanManagementPage: React.FC = () => {
           text: `Đã xóa thực đơn #${deleteConfirmPlan.mealPlanID} thành công.`,
         });
         setDeleteConfirmPlan(null);
-        fetchMealPlans();
+        setMealPlans((plans) => plans.filter((plan) => plan.mealPlanID !== deleteConfirmPlan.mealPlanID));
+        if (paginatedMealPlans.length === 1 && currentPage > 1) {
+          setCurrentPage((page) => page - 1);
+        }
       }
     } catch (err) {
       console.error('Failed to delete meal plan:', err);
@@ -197,7 +210,7 @@ export const MealPlanManagementPage: React.FC = () => {
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>Mã Đơn</th>
+                    <th>STT</th>
                     <th>Người dùng</th>
                     <th>Ngày áp dụng</th>
                     <th>Tổng Calories</th>
@@ -209,9 +222,11 @@ export const MealPlanManagementPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedMealPlans.map((mp) => (
+                  {paginatedMealPlans.map((mp, index) => (
                     <tr key={mp.mealPlanID}>
-                      <td style={{ fontWeight: 700, color: '#64748b' }}>#{mp.mealPlanID}</td>
+                      <td style={{ fontWeight: 700, color: '#64748b' }}>
+                        {(currentPage - 1) * pageSize + index + 1}
+                      </td>
                       <td>
                         <div className="admin-table-user-name">{mp.userName || `User #${mp.userID}`}</div>
                         {mp.userEmail && (
@@ -267,15 +282,15 @@ export const MealPlanManagementPage: React.FC = () => {
           </div>
 
           {/* Pagination Footer */}
-          {!loading && mealPlans.length > 0 && (
+          {!loading && filteredMealPlans.length > 0 && (
             <div className="admin-pagination">
               <div>
                 Hiển thị{' '}
                 <strong>
-                  {Math.min((currentPage - 1) * pageSize + 1, mealPlans.length)} -{' '}
-                  {Math.min(currentPage * pageSize, mealPlans.length)}
+                  {Math.min((currentPage - 1) * pageSize + 1, filteredMealPlans.length)} -{' '}
+                  {Math.min(currentPage * pageSize, filteredMealPlans.length)}
                 </strong>{' '}
-                trong tổng số <strong>{mealPlans.length}</strong> thực đơn
+                trong tổng số <strong>{filteredMealPlans.length}</strong> thực đơn
               </div>
 
               <div className="admin-pagination-btns">

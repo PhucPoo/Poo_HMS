@@ -163,6 +163,12 @@ export const FoodManagementPage: React.FC = () => {
   };
 
   const totalPages = Math.ceil(totalFoods / pageSize) || 1;
+  const firstVisiblePage =
+    totalPages > 4 && currentPage < totalPages - 3 ? currentPage : Math.max(1, totalPages - 3);
+  const visiblePages = Array.from(
+    { length: totalPages > 4 && currentPage < totalPages - 3 ? 3 : totalPages - firstVisiblePage + 1 },
+    (_, index) => firstVisiblePage + index,
+  );
 
   // Open Create Modal
   const handleOpenCreateModal = () => {
@@ -452,7 +458,7 @@ export const FoodManagementPage: React.FC = () => {
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>ID</th>
+                    <th>STT</th>
                     <th>Món ăn</th>
                     <th>Danh mục</th>
                     <th>Calories</th>
@@ -463,9 +469,11 @@ export const FoodManagementPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {foods.map((food) => (
+                  {foods.map((food, index) => (
                     <tr key={food.foodID}>
-                      <td style={{ fontWeight: 700, color: '#64748b' }}>#{food.foodID}</td>
+                      <td style={{ fontWeight: 700, color: '#64748b' }}>
+                        {(currentPage - 1) * pageSize + index + 1}
+                      </td>
                       <td>
                         <div className="admin-table-user-cell">
                           <div className="top-food-img-wrap" style={{ width: 42, height: 42 }}>
@@ -577,24 +585,40 @@ export const FoodManagementPage: React.FC = () => {
                 <button
                   className="admin-page-btn"
                   disabled={currentPage === 1}
+                  aria-label="Trang trước"
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                 >
                   ‹
                 </button>
 
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                {visiblePages.map((pageNum) => (
                   <button
                     key={pageNum}
                     className={`admin-page-btn ${pageNum === currentPage ? 'active' : ''}`}
+                    aria-current={pageNum === currentPage ? 'page' : undefined}
                     onClick={() => setCurrentPage(pageNum)}
                   >
                     {pageNum}
                   </button>
                 ))}
 
+                {visiblePages[visiblePages.length - 1] < totalPages && (
+                  <>
+                    <span className="admin-page-ellipsis" aria-hidden="true">…</span>
+                    <button
+                      className="admin-page-btn"
+                      aria-label={`Trang cuối, trang ${totalPages}`}
+                      onClick={() => setCurrentPage(totalPages)}
+                    >
+                      {totalPages}
+                    </button>
+                  </>
+                )}
+
                 <button
                   className="admin-page-btn"
                   disabled={currentPage === totalPages}
+                  aria-label="Trang tiếp theo"
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                 >
                   ›

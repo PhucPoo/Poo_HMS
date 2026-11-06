@@ -250,7 +250,7 @@ export default function ExerciseManagementPage() {
               <table className="admin-table exercise-admin-table">
                 <thead>
                   <tr>
-                    <th>ID</th>
+                    <th>STT</th>
                     <th>Bài tập</th>
                     <th>Nhóm cơ</th>
                     <th>Độ khó</th>
@@ -261,9 +261,9 @@ export default function ExerciseManagementPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleExercises.map((exercise) => (
+                  {visibleExercises.map((exercise, index) => (
                     <tr key={exercise.id}>
-                      <td className="exercise-id">#{exercise.id}</td>
+                      <td className="exercise-id">{index + 1}</td>
                       <td>
                         <div className="exercise-name-cell">
                           <strong>{exercise.name}</strong>
