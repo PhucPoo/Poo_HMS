@@ -84,7 +84,7 @@ export const AdminDashboardPage: React.FC = () => {
                     </svg>
                   </span>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Món ăn & Công thức</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Món ăn</div>
                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Thêm, sửa, định lượng dinh dưỡng</div>
                   </div>
                 </div>

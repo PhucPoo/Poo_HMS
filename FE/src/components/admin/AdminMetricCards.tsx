@@ -28,7 +28,7 @@ export const AdminMetricCards: React.FC = () => {
             },
             {
               id: 'recipes',
-              title: 'Món ăn & công thức',
+              title: 'Món ăn',
               value: data.totalFoods.toLocaleString('vi-VN'),
               change: data.newFoodsThisMonth > 0 ? `+${data.newFoodsThisMonth} tháng này` : 'Ổn định',
               changeType: 'positive',

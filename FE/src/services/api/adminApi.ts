@@ -6,6 +6,26 @@ import {
   AdminMealPlanResultDto,
 } from '@/types/admin';
 
+export type HealthConditionCatalogType = 'allergies' | 'diseases';
+
+export interface AdminHealthConditionItem {
+  id: number;
+  name: string;
+  description?: string | null;
+}
+
+export interface AdminHealthConditionResponse {
+  success: boolean;
+  message: string;
+  items?: AdminHealthConditionItem[];
+  item?: AdminHealthConditionItem;
+}
+
+export interface AdminHealthConditionPayload {
+  name: string;
+  description?: string;
+}
+
 export const adminApi = {
   // Dashboard
   getDashboardMetrics: () =>
@@ -30,6 +50,21 @@ export const adminApi = {
     apiClient.patch<AdminUserResultDto>(`/admin/users/${userId}/role`, { roleID: roleId }),
   getUserActivities: (userId: number) =>
     apiClient.get<AdminUserResultDto>(`/admin/users/${userId}/activities`),
+
+  // Health condition catalogs
+  getHealthConditionCatalog: (catalogType: HealthConditionCatalogType) =>
+    apiClient.get<AdminHealthConditionResponse>(`/admin/health-conditions/${catalogType}`),
+  createHealthCondition: (
+    catalogType: HealthConditionCatalogType,
+    payload: AdminHealthConditionPayload,
+  ) => apiClient.post<AdminHealthConditionResponse>(`/admin/health-conditions/${catalogType}`, payload),
+  updateHealthCondition: (
+    catalogType: HealthConditionCatalogType,
+    id: number,
+    payload: AdminHealthConditionPayload,
+  ) => apiClient.put<AdminHealthConditionResponse>(`/admin/health-conditions/${catalogType}/${id}`, payload),
+  deleteHealthCondition: (catalogType: HealthConditionCatalogType, id: number) =>
+    apiClient.delete<AdminHealthConditionResponse>(`/admin/health-conditions/${catalogType}/${id}`),
 
   // Foods
   getFoods: (params?: {

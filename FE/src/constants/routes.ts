@@ -26,6 +26,7 @@ export const ROUTES = {
     foods: '/admin/foods',
     exercises: '/admin/exercises',
     mealPlans: '/admin/meal-plans',
+    healthConditions: '/admin/health-conditions',
     reports: '/admin/reports',
   },
 } as const;

@@ -220,7 +220,7 @@ export const MealPlanManagementPage: React.FC = () => {
                     <th>Ngày áp dụng</th>
                     <th>Tổng Calories</th>
                     <th>Macros (P / C / F)</th>
-                    <th>Số món ăn</th>
+                    {/* <th>Số món ăn</th> */}
                     <th>Ghi chú</th>
                     <th>Ngày tạo</th>
                     <th style={{ textAlign: 'right' }}>Thao tác</th>
@@ -249,11 +249,11 @@ export const MealPlanManagementPage: React.FC = () => {
                         <strong>{Math.round(mp.totalCarb)}g</strong> C ·{' '}
                         <strong>{Math.round(mp.totalFat)}g</strong> F
                       </td>
-                      <td>
+                      {/* <td>
                         <span className="admin-badge badge-active" style={{ background: '#f0fdf4' }}>
                           {mp.details?.length || 0} món
                         </span>
-                      </td>
+                      </td> */}
                       <td style={{ color: '#64748b', fontSize: '0.82rem', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {mp.notes || '—'}
                       </td>

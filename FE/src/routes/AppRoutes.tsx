@@ -11,6 +11,7 @@ import UserManagementPage from '@/pages/admin/users/UserManagementPage';
 import FoodManagementPage from '@/pages/admin/foods/FoodManagementPage';
 import MealPlanManagementPage from '@/pages/admin/meal-plans/MealPlanManagementPage';
 import ExerciseManagementPage from '@/pages/admin/exercises/ExerciseManagementPage';
+import HealthConditionManagementPage from '@/pages/admin/health-conditions/HealthConditionManagementPage';
 import ProfilePage from '@/pages/user/profile/ProfilePage';
 import DietPage from '@/pages/user/diet/DietPage';
 import ChangePasswordPage from '@/pages/user/password/ChangePasswordPage';
@@ -48,6 +49,10 @@ function AppRoutes() {
             <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path={ROUTES.admin.exercises} element={<ExerciseManagementPage />} />
             <Route path={ROUTES.admin.profile} element={<AdminProfilePage />} />
+            <Route
+              path={ROUTES.admin.healthConditions}
+              element={<HealthConditionManagementPage />}
+            />
           </Route>
           <Route path={ROUTES.admin.dashboard} element={<AdminDashboardPage />} />
           <Route path={ROUTES.admin.users} element={<UserManagementPage />} />

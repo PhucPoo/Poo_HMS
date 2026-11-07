@@ -337,7 +337,7 @@ export const FoodManagementPage: React.FC = () => {
       <div className="admin-page-content">
         {/* Title and Action Bar */}
         <AdminTitleBar
-          title="Quản lý Món ăn & Công thức"
+          title="Quản lý Món ăn"
           subtitle="Quản lý danh sách công thức, thành phần dinh dưỡng và định lượng món ăn"
         />
 

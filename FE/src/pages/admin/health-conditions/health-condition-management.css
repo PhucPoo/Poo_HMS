@@ -1,0 +1,152 @@
+.health-condition-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.health-condition-summary-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #eef2ef;
+  border-radius: var(--radius-lg);
+  background: #fff;
+  color: #64748b;
+  text-align: left;
+  cursor: pointer;
+}
+
+.health-condition-summary-card.is-selected {
+  border-color: #86efac;
+  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.08);
+}
+
+.health-condition-summary-card strong {
+  grid-row: span 2;
+  color: #15803d;
+  font-size: 1.7rem;
+}
+
+.health-condition-summary-card > span {
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.health-condition-summary-card small {
+  font-size: 0.75rem;
+}
+
+.health-condition-toolbar {
+  justify-content: space-between;
+}
+
+.health-condition-tabs {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.health-condition-tab {
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.health-condition-tab.is-active {
+  border-color: #15803d;
+  background: #ecfdf5;
+  color: #166534;
+}
+
+.health-condition-search {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.health-condition-search .admin-search-box {
+  max-width: 520px;
+}
+
+.health-condition-description {
+  max-width: 560px;
+  color: #64748b;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.health-condition-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.25rem;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.health-condition-feedback.is-success {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #15803d;
+}
+
+.health-condition-feedback.is-error,
+.health-condition-form-error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.health-condition-feedback button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.health-condition-modal {
+  max-width: 520px;
+}
+
+.health-condition-character-count {
+  align-self: flex-end;
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.health-condition-form-error {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .health-condition-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .health-condition-toolbar {
+    align-items: stretch;
+  }
+
+  .health-condition-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .health-condition-description {
+    min-width: 180px;
+  }
+}
