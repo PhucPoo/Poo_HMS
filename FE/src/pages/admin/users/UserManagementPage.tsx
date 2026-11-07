@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
 import { adminApi } from '@/services/api/adminApi';
+import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import { AdminUserDto, AdminUserDetailDto } from '@/types/admin';
 import defaultAvatar from '@/assets/images/avatar_basic.png';
 import '@/pages/admin/admin.css';
@@ -30,6 +31,7 @@ export const UserManagementPage: React.FC = () => {
   const [newRoleId, setNewRoleId] = useState<number>(1);
   const [deleteConfirmUser, setDeleteConfirmUser] = useState<AdminUserDto | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  useAutoDismiss(feedbackMessage?.type === 'success', () => setFeedbackMessage(null), feedbackMessage);
 
   const fetchUsers = async () => {
     try {

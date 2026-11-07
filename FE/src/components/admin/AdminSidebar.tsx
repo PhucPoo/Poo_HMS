@@ -258,7 +258,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               role="menuitem"
               onClick={() => setShowUserMenu(false)}
             >
-              Chỉnh sửa profile
+              Hồ sơ cá nhân
             </Link>
             <button
               type="button"

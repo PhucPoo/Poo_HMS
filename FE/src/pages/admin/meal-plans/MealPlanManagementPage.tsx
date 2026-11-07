@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
+import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import { adminApi } from '@/services/api/adminApi';
 import { AdminMealPlanDto } from '@/types/admin';
 import '@/pages/admin/admin.css';
@@ -24,6 +25,7 @@ export const MealPlanManagementPage: React.FC = () => {
   const [deleteConfirmPlan, setDeleteConfirmPlan] = useState<AdminMealPlanDto | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  useAutoDismiss(feedbackMessage?.type === 'success', () => setFeedbackMessage(null), feedbackMessage);
 
   const fetchMealPlans = async () => {
     try {

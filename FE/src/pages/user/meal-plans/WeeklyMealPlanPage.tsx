@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import UserLayout from '@/layouts/UserLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROUTES } from '@/constants/routes';
+import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import { foodApi } from '@/services/api/foodApi';
 import { mealPlanApi } from '@/services/api/mealPlanApi';
 import type {
@@ -145,6 +146,7 @@ export default function WeeklyMealPlanPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionWarning, setActionWarning] = useState<string[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
+  useAutoDismiss(Boolean(feedback), () => setFeedback(null), feedback);
   const [actionLoading, setActionLoading] = useState(false);
   const [generatingPlan, setGeneratingPlan] = useState(false);
   const [scoreLoading, setScoreLoading] = useState(false);

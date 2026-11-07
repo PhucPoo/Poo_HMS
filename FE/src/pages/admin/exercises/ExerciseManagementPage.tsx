@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { isAxiosError } from 'axios';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
+import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import { exerciseApi } from '@/services/api/exerciseApi';
 import type { ExerciseDto, ExercisePayload } from '@/types/exercise';
 import '@/pages/admin/admin.css';
@@ -45,6 +46,7 @@ export default function ExerciseManagementPage() {
   const [form, setForm] = useState<ExercisePayload>(emptyForm);
   const [formError, setFormError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  useAutoDismiss(feedback?.type === 'success', () => setFeedback(null), feedback);
   const [actionLoading, setActionLoading] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 

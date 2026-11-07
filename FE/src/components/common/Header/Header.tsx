@@ -163,7 +163,7 @@ export const Header: React.FC = () => {
                     }}
                   >
                     <span className="dropdown-icon">👤</span>
-                    <span>Chỉnh sửa Profile</span>
+                    <span>Hồ sơ cá nhân</span>
                   </button>
 
                   <div className="dropdown-divider" />

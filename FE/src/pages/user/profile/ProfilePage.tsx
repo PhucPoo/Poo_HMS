@@ -10,6 +10,7 @@ import { userProfileApi } from '@/services/api/userApi'
 import { healthProfileApi, type HealthProfilePayload } from '@/services/api/healthProfileApi'
 import { goalApi, type GoalOption, type UserGoal } from '@/services/api/goalApi'
 import { ROUTES } from '@/constants/routes'
+import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 
 export interface UserProfile {
   firstName: string
@@ -89,6 +90,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
+  useAutoDismiss(Boolean(successMsg), () => setSuccessMsg(''), successMsg)
 
   useEffect(() => {
     let active = true

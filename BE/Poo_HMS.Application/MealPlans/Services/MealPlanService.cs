@@ -474,7 +474,16 @@ public class MealPlanService : IMealPlanService
             diseaseNames);
         const int mainMealCandidateLimit = 6;
         const decimal maxCaloriesPerMeal = 800m;
+        const decimal maxCaloriesPerDessert = 200m;
+        const decimal maxCaloriesPerSnack = 200m;
         var targetCaloriesPerMeal = targetCalories / 3m;
+
+        decimal GetSupplementMealLimit(string mealType) => mealType switch
+        {
+            "Dessert" => maxCaloriesPerDessert,
+            "Snack" => maxCaloriesPerSnack,
+            _ => maxCaloriesPerMeal
+        };
 
         List<Food> GetCandidates(string mealType, int limit, decimal mealTargetCalories)
         {
@@ -541,14 +550,24 @@ public class MealPlanService : IMealPlanService
                 var availableFoods = calorieFillCandidates
                     .Where(item =>
                         !usedFoodIds.Contains(item.Food.FoodID) &&
-                        item.Food.Calories <= maxCaloriesPerMeal)
+                        item.Food.Calories <= GetSupplementMealLimit(item.MealType))
                     .ToList();
 
                 while (menuCalories < targetCalories && availableFoods.Count > 0)
                 {
+                    availableFoods.RemoveAll(item =>
+                    {
+                        var mealCalories = menuItems
+                            .Where(menuItem => menuItem.MealType == item.MealType)
+                            .Sum(menuItem => menuItem.Food.Calories * menuItem.Quantity);
+                        return mealCalories >= GetSupplementMealLimit(item.MealType);
+                    });
+                    if (availableFoods.Count == 0)
+                        break;
+
                     var remainingCalories = targetCalories - menuCalories;
                     var mealCapacity = availableFoods
-                        .Select(item => maxCaloriesPerMeal -
+                        .Select(item => GetSupplementMealLimit(item.MealType) -
                             menuItems
                                 .Where(menuItem => menuItem.MealType == item.MealType)
                                 .Sum(menuItem => menuItem.Food.Calories * menuItem.Quantity))
@@ -565,10 +584,6 @@ public class MealPlanService : IMealPlanService
                     var candidatesWithinTarget = dessertOptions.Count > 0
                         ? dessertOptions
                         : availableFoods
-                            .Where(item => menuItems
-                                .Where(menuItem => menuItem.MealType == item.MealType)
-                                .Sum(menuItem => menuItem.Food.Calories * menuItem.Quantity) <
-                                maxCaloriesPerMeal)
                             .OrderBy(item => item.Food.Calories)
                             .Take(3)
                             .ToList();
@@ -579,7 +594,8 @@ public class MealPlanService : IMealPlanService
                     var selectedMealCalories = menuItems
                         .Where(item => item.MealType == selected.MealType)
                         .Sum(item => item.Food.Calories * item.Quantity);
-                    var availableForMeal = maxCaloriesPerMeal - selectedMealCalories;
+                    var mealLimit = GetSupplementMealLimit(selected.MealType);
+                    var availableForMeal = mealLimit - selectedMealCalories;
                     var servingCalories = Math.Min(remainingCalories, availableForMeal);
                     if (servingCalories <= 0m)
                     {
@@ -1128,12 +1144,12 @@ public class MealPlanService : IMealPlanService
     private static string? GetSupplementMealType(Food food)
     {
         var category = NormalizeForMatching(food.FoodCategory?.CategoryName ?? string.Empty);
+        if (IsSuitableRecommendationFood(food, "Soup"))
+            return Random.Shared.Next(2) == 0 ? "Lunch" : "Dinner";
         if (category.Contains("bua toi") || category.Contains("dinner"))
             return "Dinner";
         if (category.Contains("bua trua") || category.Contains("lunch"))
             return "Lunch";
-        if (IsSuitableRecommendationFood(food, "Soup"))
-            return "Soup";
         if (IsSuitableRecommendationFood(food, "Dessert"))
             return "Dessert";
         if (IsSuitableRecommendationFood(food, "Snack"))

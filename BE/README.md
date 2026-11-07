@@ -38,7 +38,7 @@ Nút gợi ý thực đơn gọi `GET /api/meal-plans/user/{userId}/recommendati
 
 Điểm xếp hạng dùng `0.5 * S_goal + 0.4 * S_disease + 0.1 * S_balance`. `S_goal` đo mức gần kcal mục tiêu; `S_disease` đo mức gần tỷ lệ dinh dưỡng của bệnh đã khai báo sau khi loại món vi phạm từ khóa; `S_balance` so sánh tỷ lệ năng lượng P/C/F với 20/50/30. Hiện dữ liệu Food không có natri, đường bổ sung, cholesterol hoặc chất béo bão hòa, nên các quy tắc bệnh lý kết hợp từ khóa món/nguyên liệu với macro có sẵn; đây là gợi ý tham khảo, không phải tư vấn điều trị.
 
-Thực đơn bắt đầu với một món mỗi bữa chính. Nếu tổng kcal thấp hơn mục tiêu, hệ thống ưu tiên món tráng miệng, sau đó chọn ngẫu nhiên các món an toàn còn lại và thêm vào bữa phù hợp; tổng kcal của mỗi bữa không vượt 800 kcal. Khẩu phần món bổ sung cuối được điều chỉnh theo `Quantity` để không vượt giới hạn bữa và tiến gần mục tiêu nhất có thể. Món bổ sung được lấy theo danh mục bữa trưa, bữa tối, canh, tráng miệng hoặc bữa phụ; bữa phụ có thể nhận diện hoa quả theo danh mục hoặc tên món.
+Thực đơn bắt đầu với một món mỗi bữa chính. Nếu tổng kcal thấp hơn mục tiêu, hệ thống ưu tiên món tráng miệng (tổng phần tráng miệng tối đa 200 kcal), sau đó chọn ngẫu nhiên các món an toàn còn lại và thêm vào bữa phù hợp; tổng kcal của bữa phụ cũng tối đa 200 kcal. Món canh bổ sung được xếp vào bữa trưa hoặc tối và tính chung giới hạn 800 kcal của bữa đó. Khẩu phần món bổ sung cuối được điều chỉnh theo `Quantity` để không vượt giới hạn bữa và tiến gần mục tiêu nhất có thể. Bữa phụ có thể nhận diện hoa quả theo danh mục hoặc tên món.
 
 Quy tắc nền được tham khảo từ:
 

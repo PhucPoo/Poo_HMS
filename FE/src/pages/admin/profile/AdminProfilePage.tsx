@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { userProfileApi } from '@/services/api/userApi';
+import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import ChangePasswordCard from '@/pages/user/components/ChangePasswordCard';
 import styles from './AdminProfilePage.module.css';
 
@@ -47,6 +48,7 @@ export default function AdminProfilePage() {
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  useAutoDismiss(Boolean(successMessage), () => setSuccessMessage(''), successMessage);
 
   useEffect(() => {
     let active = true;

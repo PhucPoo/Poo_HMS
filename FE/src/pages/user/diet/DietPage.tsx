@@ -7,6 +7,7 @@ import {
   type HealthConditionOption,
 } from '@/services/api/healthProfileApi'
 import { userProfileApi } from '@/services/api/userApi'
+import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 import { type UserProfile } from '../profile/ProfilePage'
 import ProfileSidebar from '../components/ProfileSidebar'
 import DietPreferenceCard from '../components/DietPreferenceCard'
@@ -80,6 +81,7 @@ export default function DietPage() {
   const [conditionsLoadFailed, setConditionsLoadFailed] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
+  useAutoDismiss(Boolean(successMessage), () => setSuccessMessage(''), successMessage)
 
   useEffect(() => {
     let active = true

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import styles from './Card.module.css'
 import { useAuth } from '@/contexts/AuthContext'
 import { userProfileApi } from '@/services/api/userApi'
+import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 
 interface PwFields {
   current: string
@@ -35,6 +36,7 @@ export default function ChangePasswordCard() {
   const [show, setShow] = useState({ current: false, newPw: false, confirm: false })
   const [errors, setErrors] = useState<PwErrors>({})
   const [saved, setSaved] = useState(false)
+  useAutoDismiss(saved, () => setSaved(false), saved)
   const [saving, setSaving] = useState(false)
   const [requestError, setRequestError] = useState('')
 

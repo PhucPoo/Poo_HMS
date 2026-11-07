@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
 import { adminApi } from '@/services/api/adminApi';
+import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import { AdminFoodDetailDto, AdminFoodDto, FoodCategoryDto } from '@/types/admin';
 import '@/pages/admin/admin.css';
 import './food-management.css';
@@ -96,6 +97,7 @@ export const FoodManagementPage: React.FC = () => {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  useAutoDismiss(feedbackMessage?.type === 'success', () => setFeedbackMessage(null), feedbackMessage);
 
   const fetchCategories = async () => {
     try {
