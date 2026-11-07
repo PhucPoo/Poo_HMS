@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { isAxiosError } from 'axios';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import { exerciseApi } from '@/services/api/exerciseApi';
 import type { ExerciseDto, ExercisePayload } from '@/types/exercise';
@@ -46,7 +47,7 @@ export default function ExerciseManagementPage() {
   const [form, setForm] = useState<ExercisePayload>(emptyForm);
   const [formError, setFormError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-  useAutoDismiss(feedback?.type === 'success', () => setFeedback(null), feedback);
+  useAutoDismiss(Boolean(feedback), () => setFeedback(null), feedback);
   const [actionLoading, setActionLoading] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -234,16 +235,18 @@ export default function ExerciseManagementPage() {
             {loading ? (
               <div className="admin-widget-loading" role="status">Đang tải danh sách bài tập…</div>
             ) : loadError ? (
-              <div className="admin-widget-error">
-                <span>{loadError}</span>
-                <button
-                  type="button"
-                  className="admin-btn-secondary"
-                  onClick={() => setReloadKey((key) => key + 1)}
-                >
-                  Thử lại
-                </button>
-              </div>
+              <AutoDismissMessage resetKey={loadError}>
+                <div className="admin-widget-error">
+                  <span>{loadError}</span>
+                  <button
+                    type="button"
+                    className="admin-btn-secondary"
+                    onClick={() => setReloadKey((key) => key + 1)}
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              </AutoDismissMessage>
             ) : visibleExercises.length === 0 ? (
               <div className="admin-widget-empty">
                 <p>{exercises.length ? 'Không tìm thấy bài tập phù hợp.' : 'Chưa có bài tập nào.'}</p>
@@ -439,7 +442,11 @@ export default function ExerciseManagementPage() {
                 Hiển thị bài tập cho người dùng
               </label>
 
-              {formError && <p className="exercise-form-error" role="alert">{formError}</p>}
+              {formError && (
+                <AutoDismissMessage resetKey={formError}>
+                  <p className="exercise-form-error" role="alert">{formError}</p>
+                </AutoDismissMessage>
+              )}
 
               <div className="exercise-form-actions">
                 <button

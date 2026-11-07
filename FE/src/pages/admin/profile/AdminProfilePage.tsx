@@ -3,6 +3,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { userProfileApi } from '@/services/api/userApi';
 import { useAutoDismiss } from '@/hooks/useAutoDismiss';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import ChangePasswordCard from '@/pages/user/components/ChangePasswordCard';
 import styles from './AdminProfilePage.module.css';
 
@@ -143,7 +144,11 @@ export default function AdminProfilePage() {
         </div>
 
         {successMessage && <div className={styles.success} role="status">{successMessage}</div>}
-        {errorMessage && <div className={styles.error} role="alert">{errorMessage}</div>}
+        {errorMessage && (
+          <AutoDismissMessage resetKey={errorMessage}>
+            <div className={styles.error} role="alert">{errorMessage}</div>
+          </AutoDismissMessage>
+        )}
 
         {loading ? (
           <div className={styles.notice}>Đang tải thông tin hồ sơ...</div>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { ROUTES } from '@/constants/routes';
 import { healthProfileApi, type HealthProfilePayload } from '@/services/api/healthProfileApi';
 import styles from './HealthProfilePage.module.css';
@@ -250,12 +251,14 @@ export default function HealthProfilePage() {
             {loading ? (
               <div className={styles.notice} role="status">Đang tải hồ sơ sức khỏe...</div>
             ) : loadFailed ? (
-              <div className={styles.loadError} role="alert">
-                <p>{errorMessage}</p>
-                <button type="button" onClick={() => setRetryCount((count) => count + 1)}>
-                  Thử tải lại
-                </button>
-              </div>
+              <AutoDismissMessage resetKey={errorMessage}>
+                <div className={styles.loadError} role="alert">
+                  <p>{errorMessage}</p>
+                  <button type="button" onClick={() => setRetryCount((count) => count + 1)}>
+                    Thử tải lại
+                  </button>
+                </div>
+              </AutoDismissMessage>
             ) : (
               <form onSubmit={handleSubmit} noValidate>
                 <p className={styles.requiredLabel}>✦ Thông tin bắt buộc</p>
@@ -332,7 +335,11 @@ export default function HealthProfilePage() {
                   Chỉ nhập số, không cần thêm đơn vị. Bạn có thể dùng số thập phân cho cân nặng, ví dụ 58,5.
                 </p>
 
-                {errorMessage && <p className={styles.error} role="alert">{errorMessage}</p>}
+                {errorMessage && (
+                  <AutoDismissMessage resetKey={errorMessage}>
+                    <p className={styles.error} role="alert">{errorMessage}</p>
+                  </AutoDismissMessage>
+                )}
 
                 <button className={styles.submit} type="submit" disabled={saving}>
                   {saving ? 'Đang lưu...' : isNewProfile ? 'Lưu hồ sơ & tiếp tục' : 'Lưu thay đổi'}

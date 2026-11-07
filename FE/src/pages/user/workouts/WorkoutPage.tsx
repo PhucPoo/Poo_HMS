@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useAuth } from '@/contexts/AuthContext';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import UserLayout from '@/layouts/UserLayout';
 import { exerciseApi } from '@/services/api/exerciseApi';
 import type { ExerciseDto } from '@/types/exercise';
@@ -170,12 +171,14 @@ export default function WorkoutPage() {
           {loading ? (
             <p className="workout-state" role="status">Đang tải danh sách bài tập…</p>
           ) : error ? (
-            <div className="workout-state workout-error" role="alert">
-              <p>Không thể tải danh sách bài tập: {error}</p>
-              <button type="button" onClick={() => setReloadKey((key) => key + 1)}>
-                Thử lại
-              </button>
-            </div>
+            <AutoDismissMessage resetKey={error}>
+              <div className="workout-state workout-error" role="alert">
+                <p>Không thể tải danh sách bài tập: {error}</p>
+                <button type="button" onClick={() => setReloadKey((key) => key + 1)}>
+                  Thử lại
+                </button>
+              </div>
+            </AutoDismissMessage>
           ) : visibleExercises.length ? (
             <div className="workout-grid">
               {visibleExercises.map((exercise) => (

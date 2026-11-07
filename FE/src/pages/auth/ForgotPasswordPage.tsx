@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { authApi } from '@/services/api/authApi';
 import AuthHeader from './components/AuthHeader';
 import AuthHero from './components/AuthHero';
@@ -171,9 +172,11 @@ export const ForgotPasswordPage: React.FC = () => {
           </div>
 
           {errorMessage && (
+            <AutoDismissMessage resetKey={errorMessage}>
             <div className="auth-recovery-message auth-recovery-error" role="alert">
               {errorMessage}
             </div>
+            </AutoDismissMessage>
           )}
           {successMessage && (
             <div className="auth-recovery-message auth-recovery-success" role="status">

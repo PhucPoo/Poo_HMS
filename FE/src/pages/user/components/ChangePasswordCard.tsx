@@ -4,6 +4,7 @@ import styles from './Card.module.css'
 import { useAuth } from '@/contexts/AuthContext'
 import { userProfileApi } from '@/services/api/userApi'
 import { useAutoDismiss } from '@/hooks/useAutoDismiss'
+import AutoDismissMessage from '@/components/common/AutoDismissMessage'
 
 interface PwFields {
   current: string
@@ -152,7 +153,9 @@ export default function ChangePasswordCard() {
           <div className={styles.successInline}>✓ Cập nhật mật khẩu thành công!</div>
         )}
         {requestError && (
-          <div className={styles.errorText} role="alert">{requestError}</div>
+          <AutoDismissMessage resetKey={requestError}>
+            <div className={styles.errorText} role="alert">{requestError}</div>
+          </AutoDismissMessage>
         )}
 
         {pwInput('current', 'Mật khẩu hiện tại')}

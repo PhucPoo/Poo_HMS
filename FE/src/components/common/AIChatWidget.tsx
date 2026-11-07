@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
+import AutoDismissMessage from './AutoDismissMessage';
 import { aiChatApi, type AiChatMessage } from '@/services/api/aiChatApi';
 import './AIChatWidget.css';
 
@@ -132,7 +133,11 @@ export default function AIChatWidget() {
                 <span className="ai-chat-sr-only">AI đang trả lời</span>
               </div>
             )}
-            {error && <p className="ai-chat-error" role="alert">{error}</p>}
+            {error && (
+              <AutoDismissMessage resetKey={error}>
+                <p className="ai-chat-error" role="alert">{error}</p>
+              </AutoDismissMessage>
+            )}
           </div>
 
           <form className="ai-chat-form" onSubmit={handleSubmit}>

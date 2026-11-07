@@ -3,6 +3,7 @@ import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { useAuth } from '@/contexts/AuthContext';
 import UserLayout from '@/layouts/UserLayout';
 import { API_BASE_URL } from '@/constants/api';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import {
   communityApi,
   type CommunityPost,
@@ -513,7 +514,11 @@ export const CommunityPage: React.FC = () => {
                   </div>
                 </form>
 
-                {communityError && <p className="community-error" role="alert">{communityError}</p>}
+                {communityError && (
+                  <AutoDismissMessage resetKey={communityError}>
+                    <p className="community-error" role="alert">{communityError}</p>
+                  </AutoDismissMessage>
+                )}
 
                 {isLoadingPosts ? (
                   <p className="community-posts-message" role="status">Đang tải bài viết...</p>
@@ -646,10 +651,12 @@ export const CommunityPage: React.FC = () => {
                   )}
 
                   {source.status === 'error' && (
-                    <div className="community-news-error" role="alert">
-                      <p>Không tải được tin từ nguồn này. {source.error}</p>
-                      <button type="button" onClick={() => void loadArticles()}>Thử lại</button>
-                    </div>
+                    <AutoDismissMessage resetKey={source.error}>
+                      <div className="community-news-error" role="alert">
+                        <p>Không tải được tin từ nguồn này. {source.error}</p>
+                        <button type="button" onClick={() => void loadArticles()}>Thử lại</button>
+                      </div>
+                    </AutoDismissMessage>
                   )}
 
                   {source.status === 'loaded' && source.articles.length === 0 && (

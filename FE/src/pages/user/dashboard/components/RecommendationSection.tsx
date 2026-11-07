@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import type { FoodRecommendationDto } from '@/types/mealPlan';
 import FoodCard from './FoodCard';
 
@@ -50,9 +51,21 @@ export const RecommendationSection: React.FC<RecommendationSectionProps> = ({
         </div>
       </div>
 
-      {error && <p role="alert">{error}</p>}
-      {favoritesError && <p role="alert">{favoritesError}</p>}
-      {favoriteActionError && <p role="alert">{favoriteActionError}</p>}
+      {error && (
+        <AutoDismissMessage resetKey={error}>
+          <p role="alert">{error}</p>
+        </AutoDismissMessage>
+      )}
+      {favoritesError && (
+        <AutoDismissMessage resetKey={favoritesError}>
+          <p role="alert">{favoritesError}</p>
+        </AutoDismissMessage>
+      )}
+      {favoriteActionError && (
+        <AutoDismissMessage resetKey={favoriteActionError}>
+          <p role="alert">{favoriteActionError}</p>
+        </AutoDismissMessage>
+      )}
       {loading ? (
         <p role="status">Đang tải danh sách món ăn...</p>
       ) : error ? null : foods.length === 0 ? (

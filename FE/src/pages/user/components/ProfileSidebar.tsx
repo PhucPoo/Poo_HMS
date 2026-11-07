@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ROUTES } from '@/constants/routes'
+import AutoDismissMessage from '@/components/common/AutoDismissMessage'
 import type { UserProfile } from '../profile/ProfilePage'
 import styles from './ProfileSidebar.module.css'
 
@@ -118,7 +119,11 @@ export default function ProfileSidebar({ profile, avatar, onAvatarSave }: Props)
                 {savingImage ? 'Đang lưu...' : 'Lưu ảnh'}
               </button>
             )}
-            {imageError && <span className={styles.avatarError} role="alert">{imageError}</span>}
+            {imageError && (
+              <AutoDismissMessage resetKey={imageError}>
+                <span className={styles.avatarError} role="alert">{imageError}</span>
+              </AutoDismissMessage>
+            )}
           </>
         ) : avatar ? (
           <img className={styles.avatarImage} src={avatar} alt="Ảnh đại diện" />

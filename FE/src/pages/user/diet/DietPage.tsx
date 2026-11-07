@@ -8,6 +8,7 @@ import {
 } from '@/services/api/healthProfileApi'
 import { userProfileApi } from '@/services/api/userApi'
 import { useAutoDismiss } from '@/hooks/useAutoDismiss'
+import AutoDismissMessage from '@/components/common/AutoDismissMessage'
 import { type UserProfile } from '../profile/ProfilePage'
 import ProfileSidebar from '../components/ProfileSidebar'
 import DietPreferenceCard from '../components/DietPreferenceCard'
@@ -284,7 +285,9 @@ export default function DietPage() {
     return (
       <div className={styles.pageWrapper}>
         <div className={styles.container}>
-          <div className={styles.errorBanner}>Vui lòng đăng nhập để cập nhật chế độ ăn.</div>
+          <AutoDismissMessage resetKey="diet-login-required">
+            <div className={styles.errorBanner}>Vui lòng đăng nhập để cập nhật chế độ ăn.</div>
+          </AutoDismissMessage>
         </div>
       </div>
     )
@@ -302,7 +305,11 @@ export default function DietPage() {
         </div>
 
         {successMessage && <div className={styles.successBanner} role="status">{successMessage}</div>}
-        {errorMessage && <div className={styles.errorBanner} role="alert">{errorMessage}</div>}
+        {errorMessage && (
+          <AutoDismissMessage resetKey={errorMessage}>
+            <div className={styles.errorBanner} role="alert">{errorMessage}</div>
+          </AutoDismissMessage>
+        )}
 
         {loading ? (
           <div className={styles.successBanner} role="status">Đang tải chế độ ăn...</div>

@@ -11,6 +11,7 @@ import { healthProfileApi, type HealthProfilePayload } from '@/services/api/heal
 import { goalApi, type GoalOption, type UserGoal } from '@/services/api/goalApi'
 import { ROUTES } from '@/constants/routes'
 import { useAutoDismiss } from '@/hooks/useAutoDismiss'
+import AutoDismissMessage from '@/components/common/AutoDismissMessage'
 
 export interface UserProfile {
   firstName: string
@@ -362,7 +363,9 @@ export default function ProfilePage() {
     return (
       <div className={styles.pageWrapper}>
         <div className={styles.container}>
-          <div className={styles.successBanner}>{errorMsg || 'Không tìm thấy thông tin hồ sơ.'}</div>
+          <AutoDismissMessage resetKey={errorMsg || 'profile-not-found'}>
+            <div className={styles.successBanner}>{errorMsg || 'Không tìm thấy thông tin hồ sơ.'}</div>
+          </AutoDismissMessage>
         </div>
       </div>
     )
@@ -397,7 +400,11 @@ export default function ProfilePage() {
         </div>
 
         {successMsg && <div className={styles.successBanner}>{successMsg}</div>}
-        {errorMsg && <div className={styles.errorBanner} role="alert">{errorMsg}</div>}
+        {errorMsg && (
+          <AutoDismissMessage resetKey={errorMsg}>
+            <div className={styles.errorBanner} role="alert">{errorMsg}</div>
+          </AutoDismissMessage>
+        )}
 
         <div className={styles.layout}>
           <ProfileSidebar

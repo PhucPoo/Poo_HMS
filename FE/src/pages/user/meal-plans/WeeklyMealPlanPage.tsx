@@ -5,6 +5,7 @@ import UserLayout from '@/layouts/UserLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROUTES } from '@/constants/routes';
 import { useAutoDismiss } from '@/hooks/useAutoDismiss';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { foodApi } from '@/services/api/foodApi';
 import { mealPlanApi } from '@/services/api/mealPlanApi';
 import type {
@@ -616,10 +617,12 @@ export default function WeeklyMealPlanPage() {
         {(actionError || actionWarning.length > 0 || feedback) && (
           <div className="weekly-plan-feedback">
             {actionError ? (
-              <div className="weekly-plan-alert is-error" role="alert">
-                <span>{actionError}</span>
-                <button type="button" onClick={() => setActionError(null)} aria-label="Đóng thông báo lỗi">×</button>
-              </div>
+              <AutoDismissMessage resetKey={actionError}>
+                <div className="weekly-plan-alert is-error" role="alert">
+                  <span>{actionError}</span>
+                  <button type="button" onClick={() => setActionError(null)} aria-label="Đóng thông báo lỗi">×</button>
+                </div>
+              </AutoDismissMessage>
             ) : (
               <>
                 {feedback && (
@@ -669,10 +672,12 @@ export default function WeeklyMealPlanPage() {
             </div>
 
             {pageError ? (
-              <div className="weekly-plan-state is-error" role="alert">
-                <p>{pageError}</p>
-                <button type="button" onClick={() => void loadPlans()}>Thử tải lại</button>
-              </div>
+              <AutoDismissMessage resetKey={pageError}>
+                <div className="weekly-plan-state is-error" role="alert">
+                  <p>{pageError}</p>
+                  <button type="button" onClick={() => void loadPlans()}>Thử tải lại</button>
+                </div>
+              </AutoDismissMessage>
             ) : loadingPlans ? (
               <div className="weekly-plan-state" role="status">Đang tải kế hoạch từ máy chủ…</div>
             ) : (
@@ -768,7 +773,11 @@ export default function WeeklyMealPlanPage() {
               Đang chọn: <strong>{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(dateFromKey(selectedDate))}</strong>.
               Thêm món gợi ý bên dưới để lưu vào ngày này.
             </p>
-            {scoreError && <p className="weekly-score-error" role="alert">{scoreError}</p>}
+            {scoreError && (
+              <AutoDismissMessage resetKey={scoreError}>
+                <p className="weekly-score-error" role="alert">{scoreError}</p>
+              </AutoDismissMessage>
+            )}
             {menuScore && (
               <section className="weekly-score-card" aria-live="polite" aria-label="Kết quả chấm điểm thực đơn">
                 <div className="weekly-score-heading">
@@ -862,10 +871,12 @@ export default function WeeklyMealPlanPage() {
           </div>
 
           {foodError ? (
-            <div className="weekly-plan-state is-error" role="alert">
-              <p>{foodError}</p>
-              <button type="button" onClick={() => window.location.reload()}>Thử tải lại</button>
-            </div>
+            <AutoDismissMessage resetKey={foodError}>
+              <div className="weekly-plan-state is-error" role="alert">
+                <p>{foodError}</p>
+                <button type="button" onClick={() => window.location.reload()}>Thử tải lại</button>
+              </div>
+            </AutoDismissMessage>
           ) : loadingFoods ? (
             <div className="weekly-plan-state" role="status">Đang tải danh sách món ăn…</div>
           ) : filteredFoods.length === 0 ? (
@@ -980,7 +991,9 @@ export default function WeeklyMealPlanPage() {
               {foodDetailLoading ? (
                 <p className="weekly-food-detail-state" role="status">Đang tải chi tiết món ăn…</p>
               ) : foodDetailError ? (
-                <p className="weekly-food-detail-state is-error" role="alert">{foodDetailError}</p>
+                <AutoDismissMessage resetKey={foodDetailError}>
+                  <p className="weekly-food-detail-state is-error" role="alert">{foodDetailError}</p>
+                </AutoDismissMessage>
               ) : (
                 <>
                   {foodDetail && (
@@ -1070,7 +1083,9 @@ export default function WeeklyMealPlanPage() {
                 </p>
               )}
               {recommendationError && (
-                <p className="weekly-generate-dialog-note is-error" role="alert">{recommendationError}</p>
+                <AutoDismissMessage resetKey={recommendationError}>
+                  <p className="weekly-generate-dialog-note is-error" role="alert">{recommendationError}</p>
+                </AutoDismissMessage>
               )}
               {recommendationWarnings.map((warning) => (
                 <p className="weekly-generate-dialog-note" role="note" key={warning}>{warning}</p>

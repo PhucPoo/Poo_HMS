@@ -4,6 +4,7 @@ import AuthHero from './components/AuthHero';
 import AuthHeader from './components/AuthHeader';
 import { authApi } from '@/services/api/authApi';
 import { ROUTES } from '@/constants/routes';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import './auth.css';
 
 interface LocationState {
@@ -276,6 +277,7 @@ export const VerifyEmailWaitingPage: React.FC = () => {
 
           {/* Error Message Alert */}
           {errorMessage && (
+            <AutoDismissMessage resetKey={errorMessage}>
             <div
               role="alert"
               style={{
@@ -298,6 +300,7 @@ export const VerifyEmailWaitingPage: React.FC = () => {
               </svg>
               <span>{errorMessage}</span>
             </div>
+            </AutoDismissMessage>
           )}
 
           {/* Success Message Alert */}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { adminApi } from '@/services/api/adminApi';
 import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import { AdminUserDto, AdminUserDetailDto } from '@/types/admin';
@@ -31,7 +32,7 @@ export const UserManagementPage: React.FC = () => {
   const [newRoleId, setNewRoleId] = useState<number>(1);
   const [deleteConfirmUser, setDeleteConfirmUser] = useState<AdminUserDto | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  useAutoDismiss(feedbackMessage?.type === 'success', () => setFeedbackMessage(null), feedbackMessage);
+  useAutoDismiss(Boolean(feedbackMessage), () => setFeedbackMessage(null), feedbackMessage);
 
   const fetchUsers = async () => {
     try {
@@ -273,16 +274,18 @@ export const UserManagementPage: React.FC = () => {
                 <span>Đang tải danh sách người dùng...</span>
               </div>
             ) : error ? (
-              <div className="admin-widget-error" style={{ margin: '1rem' }}>
-                <span>{error}</span>
-                <button
-                  onClick={fetchUsers}
-                  className="admin-btn-secondary"
-                  style={{ marginTop: '0.5rem' }}
-                >
-                  Thử lại
-                </button>
-              </div>
+              <AutoDismissMessage resetKey={error}>
+                <div className="admin-widget-error" style={{ margin: '1rem' }}>
+                  <span>{error}</span>
+                  <button
+                    onClick={fetchUsers}
+                    className="admin-btn-secondary"
+                    style={{ marginTop: '0.5rem' }}
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              </AutoDismissMessage>
             ) : paginatedUsers.length === 0 ? (
               <div className="admin-widget-empty">
                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">

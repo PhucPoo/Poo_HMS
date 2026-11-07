@@ -2,6 +2,7 @@ import React from 'react';
 
 import PasswordInput from './PasswordInput';
 import AuthSubmitButton from './AuthSubmitButton';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 
 export interface LoginFormData {
   email: string;
@@ -81,6 +82,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       )}
 
       {generalError && (
+        <AutoDismissMessage resetKey={generalError}>
         <div
           role="alert"
           style={{
@@ -103,6 +105,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           </svg>
           <span>{generalError}</span>
         </div>
+        </AutoDismissMessage>
       )}
 
       {/* Form Content */}

@@ -3,6 +3,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
 import { adminApi } from '@/services/api/adminApi';
 import { useAutoDismiss } from '@/hooks/useAutoDismiss';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { AdminFoodDetailDto, AdminFoodDto, FoodCategoryDto } from '@/types/admin';
 import '@/pages/admin/admin.css';
 import './food-management.css';
@@ -97,7 +98,7 @@ export const FoodManagementPage: React.FC = () => {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  useAutoDismiss(feedbackMessage?.type === 'success', () => setFeedbackMessage(null), feedbackMessage);
+  useAutoDismiss(Boolean(feedbackMessage), () => setFeedbackMessage(null), feedbackMessage);
 
   const fetchCategories = async () => {
     try {
@@ -436,16 +437,18 @@ export const FoodManagementPage: React.FC = () => {
                 <span>Đang tải danh sách món ăn...</span>
               </div>
             ) : error ? (
-              <div className="admin-widget-error" style={{ margin: '1rem' }}>
-                <span>{error}</span>
-                <button
-                  onClick={fetchFoods}
-                  className="admin-btn-secondary"
-                  style={{ marginTop: '0.5rem' }}
-                >
-                  Thử lại
-                </button>
-              </div>
+              <AutoDismissMessage resetKey={error}>
+                <div className="admin-widget-error" style={{ margin: '1rem' }}>
+                  <span>{error}</span>
+                  <button
+                    onClick={fetchFoods}
+                    className="admin-btn-secondary"
+                    style={{ marginTop: '0.5rem' }}
+                  >
+                    Thử lại
+                  </button>
+                </div>
+              </AutoDismissMessage>
             ) : foods.length === 0 ? (
               <div className="admin-widget-empty">
                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
@@ -804,7 +807,11 @@ export const FoodManagementPage: React.FC = () => {
               </div>
 
               <div className="admin-modal-body">
-                {detailError && <div className="food-detail-error" role="alert">{detailError}</div>}
+                {detailError && (
+                  <AutoDismissMessage resetKey={detailError}>
+                    <div className="food-detail-error" role="alert">{detailError}</div>
+                  </AutoDismissMessage>
+                )}
                 <div className="food-detail-hero">
                   <img
                     src={detailFood.image || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=300&auto=format&fit=crop&q=80'}

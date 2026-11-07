@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import AutoDismissMessage from '@/components/common/AutoDismissMessage'
 import { ROUTES } from '@/constants/routes'
 import { useAuth } from '@/contexts/AuthContext'
 import ProfileSidebar from '../components/ProfileSidebar'
@@ -13,7 +14,9 @@ export default function ChangePasswordPage() {
     return (
       <div className={styles.pageWrapper}>
         <div className={styles.container}>
-          <div className={styles.errorBanner}>Vui lòng đăng nhập để đổi mật khẩu.</div>
+          <AutoDismissMessage resetKey="password-login-required">
+            <div className={styles.errorBanner}>Vui lòng đăng nhập để đổi mật khẩu.</div>
+          </AutoDismissMessage>
         </div>
       </div>
     )

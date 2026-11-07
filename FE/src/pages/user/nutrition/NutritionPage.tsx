@@ -8,6 +8,7 @@ import { mealPlanApi } from '@/services/api/mealPlanApi';
 import { nutritionApi, type NutritionNeedsDto } from '@/services/api/nutritionApi';
 import type { FoodRecommendationDto, MealPlanDto } from '@/types/mealPlan';
 import { ROUTES } from '@/constants/routes';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import './nutrition.css';
 
 function toDateKey(date: Date) {
@@ -179,9 +180,11 @@ export default function NutritionPage() {
         </div>
 
         {pageError && (
-          <div className="nutrition-alert" role="alert">
-            {pageError}
-          </div>
+          <AutoDismissMessage resetKey={pageError}>
+            <div className="nutrition-alert" role="alert">
+              {pageError}
+            </div>
+          </AutoDismissMessage>
         )}
 
         <section className="nutrition-main-grid" aria-label="Tổng quan dinh dưỡng">
@@ -299,7 +302,9 @@ export default function NutritionPage() {
           {loadingFoods ? (
             <p className="nutrition-state">Đang tải món ăn gợi ý…</p>
           ) : foodError ? (
-            <p className="nutrition-inline-error" role="alert">{foodError}</p>
+            <AutoDismissMessage resetKey={foodError}>
+              <p className="nutrition-inline-error" role="alert">{foodError}</p>
+            </AutoDismissMessage>
           ) : foods.length ? (
             <div className="nutrition-food-grid">
               {foods.slice(0, 2).map((food) => (

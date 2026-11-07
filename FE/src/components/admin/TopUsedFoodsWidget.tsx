@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { adminApi } from '@/services/api/adminApi';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { TopUsedFood } from '@/types/admin';
 
 export const TopUsedFoodsWidget: React.FC = () => {
@@ -61,9 +62,11 @@ export const TopUsedFoodsWidget: React.FC = () => {
         )}
 
         {error && (
-          <div className="admin-widget-error">
-            <span>{error}</span>
-          </div>
+          <AutoDismissMessage resetKey={error}>
+            <div className="admin-widget-error">
+              <span>{error}</span>
+            </div>
+          </AutoDismissMessage>
         )}
 
         {!loading && !error && topFoods.length === 0 && (

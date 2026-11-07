@@ -1,4 +1,5 @@
 import type { HealthConditionOption } from '@/services/api/healthProfileApi'
+import AutoDismissMessage from '@/components/common/AutoDismissMessage'
 import styles from './Card.module.css'
 
 interface Props {
@@ -70,7 +71,9 @@ export default function DietPreferenceCard({
         <div>
           <span className={styles.label}>Danh sách {label.toLowerCase()} đã chọn</span>
           {catalogErrors[catalog] && (
-            <span className={styles.errorText} role="alert">{catalogErrors[catalog]}</span>
+            <AutoDismissMessage resetKey={catalogErrors[catalog]}>
+              <span className={styles.errorText} role="alert">{catalogErrors[catalog]}</span>
+            </AutoDismissMessage>
           )}
           {selectedOptions.length > 0 ? (
             <div className={styles.chipGroup} aria-label={`Danh sách ${label.toLowerCase()} đã chọn`}>

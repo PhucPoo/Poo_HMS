@@ -2,6 +2,7 @@ import React from 'react';
 import PasswordInput from './PasswordInput';
 import TermsAgreement from './TermsAgreement';
 import AuthSubmitButton from './AuthSubmitButton';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 
 export interface RegisterFormData {
   lastName: string;
@@ -51,6 +52,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
       </div>
 
       {generalError && (
+        <AutoDismissMessage resetKey={generalError}>
         <div
           role="alert"
           style={{
@@ -73,6 +75,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
           </svg>
           <span>{generalError}</span>
         </div>
+        </AutoDismissMessage>
       )}
 
       {/* Form Content / Inputs */}

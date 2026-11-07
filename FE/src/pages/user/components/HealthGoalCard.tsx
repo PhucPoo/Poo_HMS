@@ -1,4 +1,5 @@
 import type { UserProfile } from '../profile/ProfilePage'
+import AutoDismissMessage from '@/components/common/AutoDismissMessage'
 import type { GoalOption } from '@/services/api/goalApi'
 import styles from './Card.module.css'
 
@@ -39,9 +40,11 @@ export default function HealthGoalCard({ profile, goals, loadingGoals, onChange 
           {loadingGoals ? (
             <p className={styles.hintText} role="status">Đang tải mục tiêu sức khỏe...</p>
           ) : goals.length === 0 ? (
-            <p className={styles.errorText} role="alert">
-              Chưa có mục tiêu trong hệ thống. Hãy cập nhật cơ sở dữ liệu rồi tải lại trang.
-            </p>
+            <AutoDismissMessage resetKey="missing-health-goals">
+              <p className={styles.errorText} role="alert">
+                Chưa có mục tiêu trong hệ thống. Hãy cập nhật cơ sở dữ liệu rồi tải lại trang.
+              </p>
+            </AutoDismissMessage>
           ) : goals.map((goal) => {
             const isSelected = profile.healthGoal === String(goal.goalID)
             return (

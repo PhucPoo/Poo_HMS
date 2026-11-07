@@ -1,4 +1,5 @@
 import React from 'react';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import type { NutritionNeedsDto } from '@/services/api/nutritionApi';
 import type { MealPlanDto } from '@/types/mealPlan';
 
@@ -46,7 +47,11 @@ export const DailyOverview: React.FC<DailyOverviewProps> = ({ plan, needs, loadi
 
   return (
     <div className="daily-overview-card">
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <AutoDismissMessage resetKey={error}>
+          <p role="alert">{error}</p>
+        </AutoDismissMessage>
+      )}
       {loading ? (
         <p role="status">Đang tải tổng quan dinh dưỡng...</p>
       ) : error || !needs ? (

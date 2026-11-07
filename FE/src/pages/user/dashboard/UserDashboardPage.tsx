@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
+import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { useAuth } from '@/contexts/AuthContext';
 import UserLayout from '@/layouts/UserLayout';
 import { foodApi } from '@/services/api/foodApi';
@@ -292,7 +293,9 @@ export const UserDashboardPage: React.FC = () => {
               {foodDetailLoading ? (
                 <p className="food-detail-state" role="status">Đang tải chi tiết món ăn…</p>
               ) : foodDetailError ? (
-                <p className="food-detail-state is-error" role="alert">{foodDetailError}</p>
+                <AutoDismissMessage resetKey={foodDetailError}>
+                  <p className="food-detail-state is-error" role="alert">{foodDetailError}</p>
+                </AutoDismissMessage>
               ) : (
                 <>
                   <div className="food-detail-nutrition">
