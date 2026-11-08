@@ -21,7 +21,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const [showUserMenu, setShowUserMenu] = useState(false);
   const navigate = useNavigate();
   const { logout } = useAuth();
-  const [metrics, setMetrics] = useState<{ users?: number; foods?: number; exercises?: number; mealPlans?: number }>({});
+  const [metrics, setMetrics] = useState<{ users?: number; foods?: number; exercises?: number; mealPlans?: number; pendingMealPlans?: number }>({});
 
   useEffect(() => {
     adminApi
@@ -39,6 +39,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       })
       .catch((err) => {
         console.error('Failed to load sidebar metrics:', err);
+      });
+
+    adminApi
+      .getMealPlans({ status: 'Pending' })
+      .then((res) => {
+        if (res.data.success) {
+          setMetrics((currentMetrics) => ({
+            ...currentMetrics,
+            pendingMealPlans: res.data.items?.length ?? 0,
+          }));
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load pending meal plan count:', err);
       });
 
     exerciseApi
@@ -222,7 +236,32 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   <span>Thực đơn</span>
                 </div>
                 {metrics.mealPlans !== undefined && (
-                  <span className="admin-nav-badge">{metrics.mealPlans}</span>
+                  <span className="admin-nav-badge">
+                    {metrics.mealPlans}
+                  </span>
+                )}
+              </Link>
+            </li>
+
+            <li>
+              <Link
+                to="/admin/meal-plan-approvals"
+                className={`admin-nav-item ${location.pathname === '/admin/meal-plan-approvals' ? 'active' : ''}`}
+                onClick={onClose}
+              >
+                <div className="admin-nav-item-left">
+                  <span className="admin-nav-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M9 12l2 2 4-4" />
+                      <circle cx="12" cy="12" r="10" />
+                    </svg>
+                  </span>
+                  <span>Duyệt thực đơn</span>
+                </div>
+                {metrics.pendingMealPlans !== undefined && (
+                  <span className="admin-nav-badge" aria-label={`${metrics.pendingMealPlans} thực đơn chờ duyệt`}>
+                    {metrics.pendingMealPlans}
+                  </span>
                 )}
               </Link>
             </li>

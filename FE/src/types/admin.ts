@@ -144,12 +144,16 @@ export interface AdminMealPlanDto {
   userID: number;
   userName?: string;
   userEmail?: string;
+  userAvatar?: string | null;
   planDate: string;
   totalCalories: number;
   totalProtein: number;
   totalCarb: number;
   totalFat: number;
+  mealPlanScore?: number | null;
   notes?: string;
+  status: string;
+  rejectionReason?: string | null;
   createdAt?: string;
   details?: MealPlanDetailItemDto[];
 }

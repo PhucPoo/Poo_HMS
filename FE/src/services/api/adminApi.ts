@@ -95,12 +95,16 @@ export const adminApi = {
     apiClient.delete<AdminFoodResultDto>(`/admin/foods/categories/${categoryId}`),
 
   // Meal Plans
-  getMealPlans: (params?: { keyword?: string }) =>
+  getMealPlans: (params?: { keyword?: string; status?: string }) =>
     apiClient.get<AdminMealPlanResultDto>('/admin/meal-plans', { params }),
   getMealPlanDetail: (mealPlanId: number) =>
     apiClient.get<AdminMealPlanResultDto>(`/admin/meal-plans/${mealPlanId}`),
   deleteMealPlan: (mealPlanId: number) =>
     apiClient.delete<AdminMealPlanResultDto>(`/admin/meal-plans/${mealPlanId}`),
+  approveMealPlan: (mealPlanId: number) =>
+    apiClient.patch<AdminMealPlanResultDto>(`/admin/meal-plans/${mealPlanId}/approve`),
+  rejectMealPlan: (mealPlanId: number, reason: string) =>
+    apiClient.patch<AdminMealPlanResultDto>(`/admin/meal-plans/${mealPlanId}/reject`, { reason }),
   createMealPlan: (userId: number, payload: unknown) =>
     apiClient.post<AdminMealPlanResultDto>(`/admin/meal-plans/user/${userId}`, payload),
   updateMealPlan: (mealPlanId: number, payload: unknown) =>

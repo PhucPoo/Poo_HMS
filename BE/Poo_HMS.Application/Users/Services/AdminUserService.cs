@@ -64,7 +64,9 @@ public class AdminUserService : IAdminUserService
             FullName = user.FullName,
             Email = user.Email,
             Phone = user.Phone,
-            Avatar = user.Avatar,
+            Avatar = user.AvatarData is { Length: > 0 } && !string.IsNullOrWhiteSpace(user.AvatarContentType)
+                ? $"data:{user.AvatarContentType};base64,{Convert.ToBase64String(user.AvatarData)}"
+                : user.Avatar,
             RoleID = user.RoleID,
             RoleName = user.Role.RoleName,
             Status = user.Status,
@@ -325,7 +327,9 @@ public class AdminUserService : IAdminUserService
             FullName = user.FullName,
             Email = user.Email,
             Phone = user.Phone,
-            Avatar = user.Avatar,
+            Avatar = user.AvatarData is { Length: > 0 } && !string.IsNullOrWhiteSpace(user.AvatarContentType)
+                ? $"data:{user.AvatarContentType};base64,{Convert.ToBase64String(user.AvatarData)}"
+                : user.Avatar,
             RoleID = user.RoleID,
             RoleName = user.Role?.RoleName ?? "Unknown",
             Status = user.Status,
@@ -343,7 +347,9 @@ public class AdminUserService : IAdminUserService
             FullName = user.FullName,
             Email = user.Email,
             Phone = user.Phone,
-            Avatar = user.Avatar,
+            Avatar = user.AvatarData is { Length: > 0 } && !string.IsNullOrWhiteSpace(user.AvatarContentType)
+                ? $"data:{user.AvatarContentType};base64,{Convert.ToBase64String(user.AvatarData)}"
+                : user.Avatar,
             RoleID = user.RoleID,
             RoleName = user.Role?.RoleName ?? (roleDict.TryGetValue(user.RoleID, out var name) ? name : "Unknown"),
             Status = user.Status,
