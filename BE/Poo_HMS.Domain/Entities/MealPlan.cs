@@ -11,7 +11,10 @@ public class MealPlan : AuditableEntity
     public decimal TotalProtein { get; set; }
     public decimal TotalCarb { get; set; }
     public decimal TotalFat { get; set; }
+    public decimal? MealPlanScore { get; set; }
     public string? Notes { get; set; }
+    public string Status { get; set; } = "Pending";
+    public string? RejectionReason { get; set; }
 
     // Navigation
     public User User { get; set; } = null!;

@@ -48,6 +48,9 @@ public class MealPlanService : IMealPlanService
     private readonly IHealthProfileRepository _healthProfileRepository;
     private readonly IRepository<UserGoal> _userGoalRepository;
     private readonly IRepository<Goal> _goalRepository;
+    private readonly IRepository<Role> _roleRepository;
+    private readonly IUserRepository _userRepository;
+    private readonly IRepository<Notification> _notificationRepository;
 
     public MealPlanService(
         IMealPlanRepository mealPlanRepository,
@@ -55,7 +58,10 @@ public class MealPlanService : IMealPlanService
         IFoodRepository foodRepository,
         IHealthProfileRepository healthProfileRepository,
         IRepository<UserGoal> userGoalRepository,
-        IRepository<Goal> goalRepository)
+        IRepository<Goal> goalRepository,
+        IRepository<Role> roleRepository,
+        IUserRepository userRepository,
+        IRepository<Notification> notificationRepository)
     {
         _mealPlanRepository = mealPlanRepository;
         _detailRepository = detailRepository;
@@ -63,6 +69,9 @@ public class MealPlanService : IMealPlanService
         _healthProfileRepository = healthProfileRepository;
         _userGoalRepository = userGoalRepository;
         _goalRepository = goalRepository;
+        _roleRepository = roleRepository;
+        _userRepository = userRepository;
+        _notificationRepository = notificationRepository;
     }
 
     public async Task<MealPlanResultDto> GetRecommendedPlansAsync(int userId, CancellationToken cancellationToken = default)
@@ -124,14 +133,25 @@ public class MealPlanService : IMealPlanService
         return Success("Meal plan retrieved.", dto);
     }
 
-    public async Task<MealPlanResultDto> GetMealPlanScoreAsync(
+    public Task<MealPlanResultDto> GetMealPlanScoreAsync(
         int userId,
         DateOnly date,
         CancellationToken cancellationToken = default)
     {
+        return CalculateMealPlanScoreAsync(userId, date, allowPending: false, cancellationToken);
+    }
+
+    private async Task<MealPlanResultDto> CalculateMealPlanScoreAsync(
+        int userId,
+        DateOnly date,
+        bool allowPending,
+        CancellationToken cancellationToken)
+    {
         var mealPlan = await _mealPlanRepository.GetByUserAndDateAsync(userId, date, cancellationToken);
         if (mealPlan is null)
             return Fail("Meal plan not found.");
+        if (!allowPending && !string.Equals(mealPlan.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            return Fail("Chỉ thực đơn đang sử dụng mới được chấm điểm.");
 
         var details = mealPlan.MealPlanDetails?.ToList() ?? [];
         if (details.Count == 0)
@@ -243,24 +263,29 @@ public class MealPlanService : IMealPlanService
                     Math.Abs(fatPercentage - 30m) / 30m) / 3m)
             : 0m;
 
+        var score = new MealPlanScoreDto
+        {
+            TotalScore = CalculateTotalMealPlanScore(goalScore, diseaseScore, balanceScore),
+            GoalScore = goalScore,
+            DiseaseScore = diseaseScore,
+            BalanceScore = balanceScore,
+            MenuCalories = menuCalories,
+            TargetCalories = targetCalories,
+            ProteinPercentage = proteinPercentage,
+            CarbPercentage = carbPercentage,
+            FatPercentage = fatPercentage,
+            SafeDishCount = safeDishCount,
+            TotalDishCount = details.Count
+        };
+        mealPlan.MealPlanScore = score.TotalScore;
+        _mealPlanRepository.Update(mealPlan);
+        await _mealPlanRepository.SaveChangesAsync(cancellationToken);
+
         return new MealPlanResultDto
         {
             Success = true,
             Message = "Đã chấm điểm thực đơn.",
-            Score = new MealPlanScoreDto
-            {
-                TotalScore = 0.5m * goalScore + 0.4m * diseaseScore + 0.1m * balanceScore,
-                GoalScore = goalScore,
-                DiseaseScore = diseaseScore,
-                BalanceScore = balanceScore,
-                MenuCalories = menuCalories,
-                TargetCalories = targetCalories,
-                ProteinPercentage = proteinPercentage,
-                CarbPercentage = carbPercentage,
-                FatPercentage = fatPercentage,
-                SafeDishCount = safeDishCount,
-                TotalDishCount = details.Count
-            }
+            Score = score
         };
     }
 
@@ -319,7 +344,8 @@ public class MealPlanService : IMealPlanService
         {
             UserID = userId,
             PlanDate = planDate,
-            Notes = request.Notes
+            Notes = request.Notes,
+            Status = "Pending"
         };
 
         await _mealPlanRepository.AddAsync(mp, cancellationToken);
@@ -342,12 +368,104 @@ public class MealPlanService : IMealPlanService
             await _detailRepository.AddAsync(detail, cancellationToken);
         }
 
+        await AddPendingMealPlanNotificationsAsync(userId, planDate, cancellationToken);
         await _mealPlanRepository.SaveChangesAsync(cancellationToken);
         await RecalculateTotalsAsync(mp, cancellationToken);
+        var scoreResult = await CalculateMealPlanScoreAsync(userId, planDate, allowPending: true, cancellationToken);
+        if (!scoreResult.Success)
+            warnings.Add($"Chưa thể tự động tính điểm thực đơn: {scoreResult.Message}");
 
         var result = Success("Meal plan created.", MapToDto(mp));
         result.Warnings = warnings.Distinct(StringComparer.Ordinal).ToList();
         return result;
+    }
+
+    public async Task<MealPlanResultDto> SubmitMealPlanAsync(
+        int userId,
+        int mealPlanId,
+        CreateMealPlanRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var mealPlan = await _mealPlanRepository.GetWithDetailsAsync(mealPlanId, cancellationToken);
+        if (mealPlan is null || mealPlan.UserID != userId)
+            return Fail("Meal plan not found.");
+        if (string.Equals(mealPlan.Status, "Pending", StringComparison.OrdinalIgnoreCase))
+            return Fail("Thực đơn đang chờ duyệt và không thể chỉnh sửa.");
+        if (string.Equals(mealPlan.Status, "Rejected", StringComparison.OrdinalIgnoreCase))
+            return Fail("Thực đơn bị từ chối chỉ có thể xóa.");
+        if (request.Items is not { Count: > 0 })
+            return Fail("Thực đơn cần có ít nhất một món ăn.");
+
+        var validatedItems = new List<(CreateMealPlanItemDto Item, Food Food)>();
+        foreach (var item in request.Items)
+        {
+            var food = await _foodRepository.GetWithCategoryAsync(item.FoodID, cancellationToken);
+            if (food is null) return Fail("Food not found.");
+            var restriction = GetMealTypeRestriction(food, item.MealType);
+            if (restriction is not null) return Fail(restriction);
+            validatedItems.Add((item, food));
+        }
+
+        _detailRepository.RemoveRange(mealPlan.MealPlanDetails);
+        foreach (var (item, _) in validatedItems)
+        {
+            await _detailRepository.AddAsync(new MealPlanDetail
+            {
+                MealPlanID = mealPlanId,
+                FoodID = item.FoodID,
+                MealType = item.MealType,
+                Quantity = item.Quantity
+            }, cancellationToken);
+        }
+
+        if (request.Notes is not null) mealPlan.Notes = request.Notes;
+        mealPlan.Status = "Pending";
+        mealPlan.RejectionReason = null;
+        _mealPlanRepository.Update(mealPlan);
+        await AddPendingMealPlanNotificationsAsync(userId, mealPlan.PlanDate, cancellationToken);
+        await _mealPlanRepository.SaveChangesAsync(cancellationToken);
+        await RecalculateTotalsAsync(mealPlan, cancellationToken);
+        var scoreResult = await CalculateMealPlanScoreAsync(
+            userId,
+            mealPlan.PlanDate,
+            allowPending: true,
+            cancellationToken);
+        var savedPlan = (await _mealPlanRepository.GetWithDetailsAsync(mealPlanId, cancellationToken))!;
+        var result = Success("Đã gửi thực đơn để Admin duyệt.", MapToDto(savedPlan));
+        if (!scoreResult.Success)
+            result.Warnings = [$"Chưa thể tự động tính điểm thực đơn: {scoreResult.Message}"];
+        return result;
+    }
+
+    private async Task AddPendingMealPlanNotificationsAsync(
+        int userId,
+        DateOnly planDate,
+        CancellationToken cancellationToken)
+    {
+        var adminRole = await _roleRepository.FirstOrDefaultAsync(
+            role => role.RoleName == "Admin",
+            cancellationToken);
+        if (adminRole is null)
+            throw new InvalidOperationException("The Admin role is not configured.");
+
+        var admins = await _userRepository.FindAsync(
+            user => user.RoleID == adminRole.RoleID && user.Status == "Active",
+            cancellationToken);
+        if (admins.Count == 0)
+            throw new InvalidOperationException("No active Admin accounts are available to review meal plans.");
+
+        var submittingUser = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        var userName = submittingUser?.FullName ?? $"Người dùng #{userId}";
+        await _notificationRepository.AddRangeAsync(
+            admins.Select(admin => new Notification
+            {
+                UserID = admin.UserID,
+                Title = "Có thực đơn mới cần duyệt",
+                Message = $"{userName} đã gửi thực đơn ngày {planDate:dd/MM/yyyy} để chờ duyệt.",
+                Type = "MealPlanPending",
+                IsRead = false
+            }),
+            cancellationToken);
     }
 
     public async Task<MealPlanResultDto> GeneratePersonalizedMealPlanAsync(
@@ -624,7 +742,7 @@ public class MealPlanService : IMealPlanService
                     diseaseNames);
                 var (balanceScore, proteinPercentage, carbPercentage, fatPercentage) =
                     CalculateMacroBalanceScore(proteinGrams, carbGrams, fatGrams);
-                var totalScore = 0.5m * goalScore + 0.4m * diseaseScore + 0.1m * balanceScore;
+                var totalScore = CalculateTotalMealPlanScore(goalScore, diseaseScore, balanceScore);
 
                 var candidate = new RankedMealPlanCandidate(
                     menuItems,
@@ -715,7 +833,9 @@ public class MealPlanService : IMealPlanService
     {
         var mp = await _mealPlanRepository.GetByIdAsync(mealPlanId, cancellationToken);
         if (mp == null) return Fail("Meal plan not found.");
+        if (!CanUserEdit(mp)) return Fail("Thực đơn đang chờ duyệt hoặc đã bị từ chối nên không thể chỉnh sửa.");
         if (request.Notes != null) mp.Notes = request.Notes;
+        ResubmitForApproval(mp);
         _mealPlanRepository.Update(mp);
         await _mealPlanRepository.SaveChangesAsync(cancellationToken);
         return Success("Meal plan updated.", MapToDto(mp));
@@ -738,6 +858,7 @@ public class MealPlanService : IMealPlanService
     {
         var mp = await _mealPlanRepository.GetByIdAsync(mealPlanId, cancellationToken);
         if (mp == null) return Fail("Meal plan not found.");
+        if (!CanUserEdit(mp)) return Fail("Thực đơn đang chờ duyệt hoặc đã bị từ chối nên không thể chỉnh sửa.");
         var food = await _foodRepository.GetWithCategoryAsync(request.FoodID, cancellationToken);
         if (food == null) return Fail("Food not found.");
         var restriction = GetMealTypeRestriction(food, request.MealType);
@@ -758,6 +879,7 @@ public class MealPlanService : IMealPlanService
         };
 
         await _detailRepository.AddAsync(detail, cancellationToken);
+        ResubmitForApproval(mp);
         await _mealPlanRepository.SaveChangesAsync(cancellationToken);
         await RecalculateTotalsAsync(mp, cancellationToken);
 
@@ -771,9 +893,12 @@ public class MealPlanService : IMealPlanService
         var detail = await _detailRepository.GetByIdAsync(mealPlanDetailId, cancellationToken);
         if (detail == null) return Fail("Meal plan item not found.");
         var mp = await _mealPlanRepository.GetByIdAsync(detail.MealPlanID, cancellationToken);
+        if (mp is null) return Fail("Meal plan not found.");
+        if (!CanUserEdit(mp)) return Fail("Thực đơn đang chờ duyệt hoặc đã bị từ chối nên không thể chỉnh sửa.");
         _detailRepository.Remove(detail);
+        ResubmitForApproval(mp);
         await _mealPlanRepository.SaveChangesAsync(cancellationToken);
-        if (mp != null) await RecalculateTotalsAsync(mp, cancellationToken);
+        await RecalculateTotalsAsync(mp, cancellationToken);
         return new MealPlanResultDto { Success = true, Message = "Item removed." };
     }
 
@@ -781,12 +906,15 @@ public class MealPlanService : IMealPlanService
     {
         var detail = await _detailRepository.GetByIdAsync(mealPlanDetailId, cancellationToken);
         if (detail == null) return Fail("Meal plan item not found.");
+        var mp = await _mealPlanRepository.GetByIdAsync(detail.MealPlanID, cancellationToken);
+        if (mp is null) return Fail("Meal plan not found.");
+        if (!CanUserEdit(mp)) return Fail("Thực đơn đang chờ duyệt hoặc đã bị từ chối nên không thể chỉnh sửa.");
         if (request.Quantity.HasValue) detail.Quantity = request.Quantity.Value;
+        ResubmitForApproval(mp);
         _detailRepository.Update(detail);
         await _mealPlanRepository.SaveChangesAsync(cancellationToken);
-        var mp = await _mealPlanRepository.GetByIdAsync(detail.MealPlanID, cancellationToken);
-        if (mp != null) await RecalculateTotalsAsync(mp, cancellationToken);
-        return Success("Item updated.", mp != null ? MapToDto(mp) : null);
+        await RecalculateTotalsAsync(mp, cancellationToken);
+        return Success("Item updated.", MapToDto(mp));
     }
 
     public async Task<MealPlanResultDto> GetPlansByWeekAsync(int userId, DateOnly weekStart, CancellationToken cancellationToken = default)
@@ -817,6 +945,8 @@ public class MealPlanService : IMealPlanService
             TotalCarb = mp.TotalCarb,
             TotalFat = mp.TotalFat,
             Notes = mp.Notes,
+            Status = mp.Status,
+            RejectionReason = mp.RejectionReason,
             Details = mp.MealPlanDetails?.Select(d => new MealPlanDetailDto
             {
                 MealPlanDetailID = d.MealPlanDetailID,
@@ -832,6 +962,16 @@ public class MealPlanService : IMealPlanService
                 FoodImage = d.Food?.Image
             }).ToList()
         };
+    }
+
+    private static bool CanUserEdit(MealPlan mealPlan) =>
+        !string.Equals(mealPlan.Status, "Pending", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(mealPlan.Status, "Rejected", StringComparison.OrdinalIgnoreCase);
+
+    private static void ResubmitForApproval(MealPlan mealPlan)
+    {
+        mealPlan.Status = "Pending";
+        mealPlan.RejectionReason = null;
     }
 
     private async Task<IReadOnlyList<string>> BuildFoodWarningsAsync(
@@ -1382,6 +1522,12 @@ public class MealPlanService : IMealPlanService
                 Math.Abs(fatPercentage - 30m) / 30m) / 3m);
         return (score, proteinPercentage, carbPercentage, fatPercentage);
     }
+
+    private static decimal CalculateTotalMealPlanScore(
+        decimal goalScore,
+        decimal diseaseScore,
+        decimal balanceScore)
+        => 0.5m * goalScore + 0.4m * diseaseScore + 0.1m * balanceScore;
 
     private static decimal RelativeDifference(decimal actual, decimal target)
         => Math.Abs(actual - target) / Math.Max(target, 1m);

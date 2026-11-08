@@ -78,6 +78,14 @@ public class MealPlanController : ControllerBase
     public async Task<IActionResult> CreateMealPlan(int userId, [FromBody] CreateMealPlanRequestDto request, CancellationToken cancellationToken)
         => HandleResult(await _mealPlanService.CreateMealPlanAsync(userId, request, cancellationToken));
 
+    [HttpPut("user/{userId:int}/{mealPlanId:int}/submit")]
+    public async Task<IActionResult> SubmitMealPlan(
+        int userId,
+        int mealPlanId,
+        [FromBody] CreateMealPlanRequestDto request,
+        CancellationToken cancellationToken)
+        => HandleResult(await _mealPlanService.SubmitMealPlanAsync(userId, mealPlanId, request, cancellationToken));
+
     [HttpPost("user/{userId:int}/generate")]
     public async Task<IActionResult> GeneratePersonalizedMealPlan(
         int userId,

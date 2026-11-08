@@ -27,8 +27,19 @@ public class MealPlanConfiguration : IEntityTypeConfiguration<MealPlan>
         builder.Property(mp => mp.TotalFat)
             .HasPrecision(6, 2);
 
+        builder.Property(mp => mp.MealPlanScore)
+            .HasPrecision(5, 2);
+
         builder.Property(mp => mp.Notes)
             .HasMaxLength(500);
+
+        builder.Property(mp => mp.Status)
+            .IsRequired()
+            .HasMaxLength(20)
+            .HasDefaultValue("Pending");
+
+        builder.Property(mp => mp.RejectionReason)
+            .HasMaxLength(1000);
 
         builder.Property(mp => mp.CreatedAt)
             .HasDefaultValueSql("GETDATE()");

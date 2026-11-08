@@ -203,6 +203,9 @@ public class AuthService : IAuthService
                 UserID = user.UserID,
                 FullName = user.FullName,
                 Email = user.Email,
+                Avatar = user.AvatarData is { Length: > 0 } && !string.IsNullOrWhiteSpace(user.AvatarContentType)
+                    ? $"data:{user.AvatarContentType};base64,{Convert.ToBase64String(user.AvatarData)}"
+                    : user.Avatar,
                 Role = user.Role.RoleName,
                 Token = GenerateJwt(user, expiresAt),
                 ExpiresAt = expiresAt

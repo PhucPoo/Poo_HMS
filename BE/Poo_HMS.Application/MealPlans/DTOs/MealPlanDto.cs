@@ -10,6 +10,8 @@ public class MealPlanDto
     public decimal TotalCarb { get; set; }
     public decimal TotalFat { get; set; }
     public string? Notes { get; set; }
+    public string Status { get; set; } = "Pending";
+    public string? RejectionReason { get; set; }
     public IReadOnlyList<MealPlanDetailDto>? Details { get; set; }
     public MealPlanScoreDto? RecommendationScore { get; set; }
 }
