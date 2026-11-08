@@ -86,7 +86,7 @@ export const LoginPage: React.FC = () => {
         email: result.email,
         fullName: result.fullName,
         role: result.role,
-        avatar: result.avatarUrl ?? undefined,
+        avatar: result.avatar ?? result.avatarUrl ?? undefined,
       };
       if (!token) {
         throw new Error('Không nhận được access token từ máy chủ.');

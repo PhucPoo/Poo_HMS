@@ -27,6 +27,7 @@ export const ROUTES = {
     foodCategories: '/admin/food-categories',
     exercises: '/admin/exercises',
     mealPlans: '/admin/meal-plans',
+    mealPlanApprovals: '/admin/meal-plan-approvals',
     healthConditions: '/admin/health-conditions',
     reports: '/admin/reports',
   },

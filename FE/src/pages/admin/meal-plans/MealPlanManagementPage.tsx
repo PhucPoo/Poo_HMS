@@ -1,13 +1,37 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import { isAxiosError } from 'axios';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import { adminApi } from '@/services/api/adminApi';
 import { AdminMealPlanDto } from '@/types/admin';
+import defaultAvatar from '@/assets/images/avatar_basic.png';
 import '@/pages/admin/admin.css';
+import './meal-review.css';
 
-export const MealPlanManagementPage: React.FC = () => {
+function getErrorMessage(error: unknown, fallback: string) {
+  if (isAxiosError<{ message?: string }>(error)) {
+    return error.response?.data?.message || error.message || fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
+function getLocalDateValue(value?: string | null) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+interface MealPlanManagementPageProps {
+  reviewOnly?: boolean;
+}
+
+export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ reviewOnly = false }) => {
   const [mealPlans, setMealPlans] = useState<AdminMealPlanDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -15,6 +39,8 @@ export const MealPlanManagementPage: React.FC = () => {
   // Filters
   const [keyword, setKeyword] = useState('');
   const [appliedKeyword, setAppliedKeyword] = useState('');
+  const [createdDate, setCreatedDate] = useState('');
+  const [appliedCreatedDate, setAppliedCreatedDate] = useState('');
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -23,17 +49,21 @@ export const MealPlanManagementPage: React.FC = () => {
   // Modals
   const [selectedPlan, setSelectedPlan] = useState<AdminMealPlanDto | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [deleteConfirmPlan, setDeleteConfirmPlan] = useState<AdminMealPlanDto | null>(null);
+  const [rejectingPlan, setRejectingPlan] = useState<AdminMealPlanDto | null>(null);
+  const [rejectionReason, setRejectionReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   useAutoDismiss(Boolean(feedbackMessage), () => setFeedbackMessage(null), feedbackMessage);
 
-  const fetchMealPlans = async () => {
+  const fetchMealPlans = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const params: { keyword?: string } = {};
-      if (keyword.trim()) params.keyword = keyword.trim();
+      const params: { keyword?: string; status?: string } = {};
+      if (reviewOnly) params.status = 'Pending';
+      if (appliedKeyword) params.keyword = appliedKeyword;
 
       const response = await adminApi.getMealPlans(params);
       if (response.data.success && response.data.items) {
@@ -47,27 +77,29 @@ export const MealPlanManagementPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [appliedKeyword, reviewOnly]);
 
   useEffect(() => {
-    fetchMealPlans();
-  }, []);
+    void fetchMealPlans();
+  }, [fetchMealPlans]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setCurrentPage(1);
     setAppliedKeyword(keyword.trim());
+    setAppliedCreatedDate(createdDate);
   };
 
   const filteredMealPlans = useMemo(() => {
-    if (!appliedKeyword) return mealPlans;
-
     const searchTerm = appliedKeyword.toLocaleLowerCase();
-    return mealPlans.filter((plan) =>
-      [plan.userName, plan.userEmail, plan.notes]
-        .some((value) => value?.toLocaleLowerCase().includes(searchTerm)),
-    );
-  }, [mealPlans, appliedKeyword]);
+    return mealPlans.filter((plan) => {
+      const matchesKeyword = !searchTerm || [plan.userName, plan.userEmail, plan.notes]
+        .some((value) => value?.toLocaleLowerCase().includes(searchTerm));
+      const matchesCreatedDate =
+        !reviewOnly || !appliedCreatedDate || getLocalDateValue(plan.createdAt) === appliedCreatedDate;
+      return matchesKeyword && matchesCreatedDate;
+    });
+  }, [mealPlans, appliedKeyword, appliedCreatedDate, reviewOnly]);
 
   const totalPages = Math.ceil(filteredMealPlans.length / pageSize) || 1;
   const paginatedMealPlans = useMemo(() => {
@@ -79,7 +111,8 @@ export const MealPlanManagementPage: React.FC = () => {
   const handleViewDetail = async (plan: AdminMealPlanDto) => {
     try {
       setLoadingDetail(true);
-      setSelectedPlan(null);
+      setDetailError(null);
+      setSelectedPlan(plan);
       const res = await adminApi.getMealPlanDetail(plan.mealPlanID);
       if (res.data.success && res.data.data) {
         setSelectedPlan(res.data.data);
@@ -89,6 +122,7 @@ export const MealPlanManagementPage: React.FC = () => {
     } catch (err) {
       console.error('Failed to load plan detail:', err);
       setSelectedPlan(plan);
+      setDetailError(getErrorMessage(err, 'Không thể tải chi tiết thực đơn.'));
     } finally {
       setLoadingDetail(false);
     }
@@ -122,13 +156,63 @@ export const MealPlanManagementPage: React.FC = () => {
     }
   };
 
+  const handleApprove = async (plan: AdminMealPlanDto) => {
+    if (!window.confirm(`Duyệt thực đơn ngày ${plan.planDate} của ${plan.userName || `người dùng #${plan.userID}`}?`)) return;
+    setActionLoading(true);
+    try {
+      const response = await adminApi.approveMealPlan(plan.mealPlanID);
+      if (!response.data.success) throw new Error(response.data.message || 'Không thể duyệt thực đơn.');
+      setSelectedPlan(null);
+      setFeedbackMessage({ type: 'success', text: 'Đã duyệt thực đơn. Người dùng sẽ nhận được thông báo.' });
+      await fetchMealPlans();
+    } catch (err) {
+      setFeedbackMessage({
+        type: 'error',
+        text: getErrorMessage(err, 'Không thể duyệt thực đơn.'),
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!rejectingPlan) return;
+    const reason = rejectionReason.trim();
+    if (!reason) {
+      setFeedbackMessage({ type: 'error', text: 'Vui lòng nhập lý do từ chối thực đơn.' });
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      const response = await adminApi.rejectMealPlan(rejectingPlan.mealPlanID, reason);
+      if (!response.data.success) throw new Error(response.data.message || 'Không thể từ chối thực đơn.');
+      setRejectingPlan(null);
+      setSelectedPlan(null);
+      setRejectionReason('');
+      setFeedbackMessage({ type: 'success', text: 'Đã từ chối thực đơn. Người dùng sẽ nhận được lý do qua thông báo.' });
+      await fetchMealPlans();
+    } catch (err) {
+      setFeedbackMessage({
+        type: 'error',
+        text: getErrorMessage(err, 'Không thể từ chối thực đơn.'),
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   return (
     <AdminLayout>
       <div className="admin-page-content">
         {/* Title and Action Bar */}
         <AdminTitleBar
-          title="Quản lý Thực đơn"
-          subtitle="Theo dõi và quản lý kế hoạch bữa ăn, khẩu phần dinh dưỡng của người dùng"
+          title={reviewOnly ? 'Duyệt thực đơn chờ duyệt' : 'Quản lý Thực đơn'}
+          subtitle={
+            reviewOnly
+              ? 'Kiểm tra thành phần và thông tin dinh dưỡng trước khi xác nhận hoặc từ chối thực đơn.'
+              : 'Theo dõi và quản lý kế hoạch bữa ăn, khẩu phần dinh dưỡng của người dùng'
+          }
         />
 
         {/* Feedback Alert */}
@@ -175,10 +259,21 @@ export const MealPlanManagementPage: React.FC = () => {
                   onChange={(e) => setKeyword(e.target.value)}
                 />
               </div>
-
               <button type="submit" className="admin-btn-primary">
                 Tìm kiếm
               </button>
+              {reviewOnly && (
+                <div className="meal-review-date-row">
+                  <label className="meal-review-date-filter">
+                    <span>Ngày tạo</span>
+                    <input
+                      type="date"
+                      value={createdDate}
+                      onChange={(event) => setCreatedDate(event.target.value)}
+                    />
+                  </label>
+                </div>
+              )}
             </form>
           </div>
 
@@ -221,9 +316,10 @@ export const MealPlanManagementPage: React.FC = () => {
                     <th>Tổng Calories</th>
                     <th>Macros (P / C / F)</th>
                     {/* <th>Số món ăn</th> */}
-                    <th>Ghi chú</th>
+                    <th>Tổng điểm</th>
                     <th>Ngày tạo</th>
-                    <th style={{ textAlign: 'right' }}>Thao tác</th>
+                    <th>Trạng thái</th>
+                    <th className={reviewOnly ? 'meal-review-actions-header' : undefined}>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -233,10 +329,23 @@ export const MealPlanManagementPage: React.FC = () => {
                         {(currentPage - 1) * pageSize + index + 1}
                       </td>
                       <td>
-                        <div className="admin-table-user-name">{mp.userName || `User #${mp.userID}`}</div>
-                        {mp.userEmail && (
-                          <div className="admin-table-user-sub">{mp.userEmail}</div>
-                        )}
+                        <div className="admin-table-user-cell">
+                          <div className="admin-table-avatar">
+                            <img
+                              src={mp.userAvatar || defaultAvatar}
+                              alt={mp.userName || `Người dùng #${mp.userID}`}
+                              onError={(event) => {
+                                event.currentTarget.src = defaultAvatar;
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <div className="admin-table-user-name">{mp.userName || `User #${mp.userID}`}</div>
+                            {mp.userEmail && (
+                              <div className="admin-table-user-sub">{mp.userEmail}</div>
+                            )}
+                          </div>
+                        </div>
                       </td>
                       <td style={{ fontWeight: 600, color: '#0f172a' }}>
                         {mp.planDate}
@@ -254,29 +363,62 @@ export const MealPlanManagementPage: React.FC = () => {
                           {mp.details?.length || 0} món
                         </span>
                       </td> */}
-                      <td style={{ color: '#64748b', fontSize: '0.82rem', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {mp.notes || '—'}
+                      <td style={{ color: mp.mealPlanScore == null ? '#94a3b8' : '#15803d', fontSize: '0.82rem', fontWeight: 700 }}>
+                        {mp.mealPlanScore == null ? 'Chưa tính' : `${mp.mealPlanScore.toFixed(1)} / 100`}
                       </td>
                       <td style={{ color: '#64748b', fontSize: '0.82rem' }}>
                         {mp.createdAt ? new Date(mp.createdAt).toLocaleDateString('vi-VN') : '—'}
                       </td>
                       <td>
-                        <div className="admin-actions-cell" style={{ justifyContent: 'flex-end' }}>
+                        <span className={`admin-badge meal-status-badge is-${mp.status.toLowerCase()}`}>
+                          {mp.status === 'Pending' ? 'Chờ duyệt' : mp.status === 'Active' ? 'Đang sử dụng' : 'Bị từ chối'}
+                        </span>
+                      </td>
+                      <td className={reviewOnly ? 'meal-review-actions-cell' : undefined}>
+                        <div
+                          className="admin-actions-cell"
+                          style={{ justifyContent: reviewOnly ? 'center' : 'flex-end' }}
+                        >
                           <button
-                            onClick={() => handleViewDetail(mp)}
+                            onClick={() => void handleViewDetail(mp)}
                             className="admin-action-btn"
                             title="Xem chi tiết thực đơn"
                           >
                             Chi tiết
                           </button>
+                          {reviewOnly && mp.status === 'Pending' && (
+                            <>
+                              <button
+                                type="button"
+                                className="admin-action-btn meal-review-approve"
+                                onClick={() => void handleApprove(mp)}
+                                disabled={actionLoading}
+                              >
+                                Duyệt
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-action-btn admin-action-btn-danger"
+                                onClick={() => {
+                                  setRejectingPlan(mp);
+                                  setRejectionReason('');
+                                }}
+                                disabled={actionLoading}
+                              >
+                                Từ chối
+                              </button>
+                            </>
+                          )}
 
-                          <button
-                            onClick={() => setDeleteConfirmPlan(mp)}
-                            className="admin-action-btn admin-action-btn-danger"
-                            title="Xóa thực đơn"
-                          >
-                            Xóa
-                          </button>
+                          {!reviewOnly && (
+                            <button
+                              onClick={() => setDeleteConfirmPlan(mp)}
+                              className="admin-action-btn admin-action-btn-danger"
+                              title="Xóa thực đơn"
+                            >
+                              Xóa
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -341,14 +483,42 @@ export const MealPlanManagementPage: React.FC = () => {
               </div>
 
               <div className="admin-modal-body">
+                {loadingDetail && (
+                  <p className="admin-widget-loading" role="status">Đang tải chi tiết món ăn...</p>
+                )}
+                {detailError && (
+                  <div className="admin-widget-error" role="alert">
+                    <span>{detailError}</span>
+                    <button
+                      type="button"
+                      className="admin-btn-secondary"
+                      onClick={() => void handleViewDetail(selectedPlan)}
+                    >
+                      Tải lại chi tiết
+                    </button>
+                  </div>
+                )}
                 {/* Header info */}
                 <div style={{ paddingBottom: '1rem', borderBottom: '1px solid #f1f5f9' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
-                        {selectedPlan.userName || `Người dùng #${selectedPlan.userID}`}
-                      </h4>
-                      <p style={{ margin: 0, color: '#64748b', fontSize: '0.82rem' }}>{selectedPlan.userEmail}</p>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                          <div className="admin-table-avatar" style={{ width: 44, height: 44 }}>
+                            <img
+                              src={selectedPlan.userAvatar || defaultAvatar}
+                              alt={selectedPlan.userName || `Người dùng #${selectedPlan.userID}`}
+                              onError={(event) => {
+                                event.currentTarget.src = defaultAvatar;
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
+                              {selectedPlan.userName || `Người dùng #${selectedPlan.userID}`}
+                            </h4>
+                            <p style={{ margin: 0, color: '#64748b', fontSize: '0.82rem' }}>{selectedPlan.userEmail}</p>
+                          </div>
+                        </div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
                       <span className="admin-badge badge-active" style={{ fontSize: '0.82rem' }}>
@@ -364,7 +534,25 @@ export const MealPlanManagementPage: React.FC = () => {
                 </div>
 
                 {/* Macro Summary */}
+                <div className="admin-detail-field">
+                  <span className="admin-detail-label">Trạng thái</span>
+                  <span className={`admin-badge meal-status-badge is-${selectedPlan.status.toLowerCase()}`}>
+                    {selectedPlan.status === 'Pending' ? 'Chờ duyệt' : selectedPlan.status === 'Active' ? 'Đang sử dụng' : 'Bị từ chối'}
+                  </span>
+                </div>
+                {selectedPlan.rejectionReason && (
+                  <div className="meal-rejection-reason">
+                    <strong>Lý do từ chối</strong>
+                    <p>{selectedPlan.rejectionReason}</p>
+                  </div>
+                )}
                 <div className="admin-detail-grid">
+                  <div className="admin-detail-field">
+                    <span className="admin-detail-label">Tổng điểm</span>
+                    <span className="admin-detail-value" style={{ color: selectedPlan.mealPlanScore == null ? '#94a3b8' : '#15803d' }}>
+                      {selectedPlan.mealPlanScore == null ? 'Chưa tính' : `${selectedPlan.mealPlanScore.toFixed(1)} / 100`}
+                    </span>
+                  </div>
                   <div className="admin-detail-field">
                     <span className="admin-detail-label">Tổng Calories</span>
                     <span className="admin-detail-value" style={{ color: '#15803d' }}>
@@ -415,9 +603,12 @@ export const MealPlanManagementPage: React.FC = () => {
 
                           <div style={{ fontSize: '0.82rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                             <span>SL: {item.quantity}</span>
-                            {item.calories && (
-                              <strong style={{ color: '#15803d' }}>{Math.round(item.calories * item.quantity)} kcal</strong>
-                            )}
+                            <strong style={{ color: '#15803d' }}>
+                              {Math.round((item.calories ?? 0) * item.quantity)} kcal ·
+                              {' '}P {Math.round((item.protein ?? 0) * item.quantity)}g ·
+                              {' '}C {Math.round((item.carb ?? 0) * item.quantity)}g ·
+                              {' '}F {Math.round((item.fat ?? 0) * item.quantity)}g
+                            </strong>
                           </div>
                         </div>
                       ))}
@@ -427,6 +618,28 @@ export const MealPlanManagementPage: React.FC = () => {
               </div>
 
               <div className="admin-modal-footer">
+                {reviewOnly && selectedPlan.status === 'Pending' && (
+                  <>
+                    <button
+                      type="button"
+                      className="admin-action-btn admin-action-btn-danger"
+                      onClick={() => {
+                        setRejectingPlan(selectedPlan);
+                        setRejectionReason('');
+                      }}
+                    >
+                      Từ chối
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn-primary"
+                      onClick={() => void handleApprove(selectedPlan)}
+                      disabled={actionLoading}
+                    >
+                      {actionLoading ? 'Đang xử lý...' : 'Duyệt thực đơn'}
+                    </button>
+                  </>
+                )}
                 <button className="admin-btn-secondary" onClick={() => setSelectedPlan(null)}>
                   Đóng
                 </button>
@@ -436,7 +649,7 @@ export const MealPlanManagementPage: React.FC = () => {
         )}
 
         {/* Modal: Delete Meal Plan Confirm */}
-        {deleteConfirmPlan && (
+        {!reviewOnly && deleteConfirmPlan && (
           <div className="admin-modal-overlay">
             <div className="admin-modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
@@ -474,6 +687,46 @@ export const MealPlanManagementPage: React.FC = () => {
                 </button>
               </div>
             </div>
+          </div>
+        )}
+        {reviewOnly && rejectingPlan && (
+          <div className="admin-modal-overlay" onClick={() => !actionLoading && setRejectingPlan(null)}>
+            <form
+              className="admin-modal meal-reject-modal"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleReject();
+              }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="admin-modal-header">
+                <h3 className="admin-modal-title">Từ chối thực đơn</h3>
+                <button type="button" className="admin-modal-close-btn" onClick={() => setRejectingPlan(null)} disabled={actionLoading}>
+                  ×
+                </button>
+              </div>
+              <div className="admin-modal-body">
+                <p>Vui lòng nêu rõ lý do để người dùng biết cách điều chỉnh thực đơn.</p>
+                <label className="admin-form-group">
+                  <span className="admin-form-label">Lý do từ chối <b>*</b></span>
+                  <textarea
+                    className="admin-form-input admin-form-textarea"
+                    value={rejectionReason}
+                    onChange={(event) => setRejectionReason(event.target.value)}
+                    maxLength={1000}
+                    rows={5}
+                    required
+                    autoFocus
+                  />
+                </label>
+              </div>
+              <div className="admin-modal-footer">
+                <button type="button" className="admin-btn-secondary" onClick={() => setRejectingPlan(null)} disabled={actionLoading}>Hủy</button>
+                <button type="submit" className="admin-btn-primary meal-reject-submit" disabled={actionLoading || !rejectionReason.trim()}>
+                  {actionLoading ? 'Đang gửi...' : 'Xác nhận từ chối'}
+                </button>
+              </div>
+            </form>
           </div>
         )}
       </div>

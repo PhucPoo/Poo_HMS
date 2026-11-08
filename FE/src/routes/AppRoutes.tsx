@@ -11,6 +11,7 @@ import UserManagementPage from '@/pages/admin/users/UserManagementPage';
 import FoodManagementPage from '@/pages/admin/foods/FoodManagementPage';
 import FoodCategoryManagementPage from '@/pages/admin/food-categories/FoodCategoryManagementPage';
 import MealPlanManagementPage from '@/pages/admin/meal-plans/MealPlanManagementPage';
+import MealPlanApprovalPage from '@/pages/admin/meal-plans/MealPlanApprovalPage';
 import ExerciseManagementPage from '@/pages/admin/exercises/ExerciseManagementPage';
 import HealthConditionManagementPage from '@/pages/admin/health-conditions/HealthConditionManagementPage';
 import ProfilePage from '@/pages/user/profile/ProfilePage';
@@ -50,6 +51,8 @@ function AppRoutes() {
             <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path={ROUTES.admin.exercises} element={<ExerciseManagementPage />} />
             <Route path={ROUTES.admin.profile} element={<AdminProfilePage />} />
+            <Route path={ROUTES.admin.mealPlans} element={<MealPlanManagementPage />} />
+            <Route path={ROUTES.admin.mealPlanApprovals} element={<MealPlanApprovalPage />} />
             <Route
               path={ROUTES.admin.healthConditions}
               element={<HealthConditionManagementPage />}
@@ -59,7 +62,6 @@ function AppRoutes() {
           <Route path={ROUTES.admin.users} element={<UserManagementPage />} />
           <Route path={ROUTES.admin.foods} element={<FoodManagementPage />} />
           <Route path={ROUTES.admin.foodCategories} element={<FoodCategoryManagementPage />} />
-          <Route path={ROUTES.admin.mealPlans} element={<MealPlanManagementPage />} />
 
           {/* Auth Routes */}
           <Route path={ROUTES.login} element={<LoginPage />} />

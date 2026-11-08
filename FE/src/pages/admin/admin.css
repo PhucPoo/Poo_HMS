@@ -361,6 +361,95 @@
   border-radius: 50%;
 }
 
+.admin-notification-control {
+  position: relative;
+}
+
+.admin-notification-panel {
+  position: absolute;
+  top: calc(100% + 0.65rem);
+  right: 0;
+  z-index: 120;
+  width: min(360px, calc(100vw - 2rem));
+  max-height: min(480px, calc(100vh - 7rem));
+  overflow: hidden;
+  border: 1px solid #e2e8e4;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+}
+
+.admin-notification-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid #eef2ef;
+  color: #1a2e22;
+}
+
+.admin-notification-panel-heading button {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.admin-notification-list {
+  max-height: 360px;
+  overflow-y: auto;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.admin-notification-item {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fff;
+  color: #475569;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-notification-item:hover,
+.admin-notification-item.is-unread {
+  background: #f0fdf4;
+}
+
+.admin-notification-item strong {
+  color: #1e293b;
+  font-size: 0.84rem;
+}
+
+.admin-notification-item span {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.admin-notification-item time {
+  color: #94a3b8;
+  font-size: 0.7rem;
+}
+
+.admin-notification-state {
+  margin: 0;
+  padding: 1rem;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+
+.admin-notification-state.is-error {
+  color: #b91c1c;
+}
+
 .admin-header-date {
   font-size: 0.85rem;
   color: #6b7280;
@@ -917,6 +1006,21 @@
   padding: 0.85rem 1.25rem;
   border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
+}
+
+.admin-table th:last-child {
+  text-align: center !important;
+}
+
+.admin-table td:last-child .admin-actions-cell,
+.admin-table td:last-child .exercise-row-actions {
+  flex-wrap: wrap;
+  justify-content: center !important;
+}
+
+.admin-table td:last-child .user-management-actions,
+.admin-table td.meal-review-actions-cell .admin-actions-cell {
+  flex-wrap: nowrap !important;
 }
 
 .admin-table td {

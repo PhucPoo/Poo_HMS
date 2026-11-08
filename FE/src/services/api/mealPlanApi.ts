@@ -21,6 +21,8 @@ export const mealPlanApi = {
     apiClient.get<MealPlanResultDto>(`/meal-plans/user/${userId}/foods/${foodId}/warnings`),
   createForUser: (userId: number, payload: CreateMealPlanPayload) =>
     apiClient.post<MealPlanResultDto>(`/meal-plans/user/${userId}`, payload),
+  submitForReview: (userId: number, mealPlanId: number, payload: CreateMealPlanPayload) =>
+    apiClient.put<MealPlanResultDto>(`/meal-plans/user/${userId}/${mealPlanId}/submit`, payload),
   generatePersonalized: (userId: number, planDate: string) =>
     apiClient.post<MealPlanResultDto>(`/meal-plans/user/${userId}/generate`, null, {
       params: { planDate },

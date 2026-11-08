@@ -1,0 +1,92 @@
+.meal-review-date-row {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: flex-start;
+  padding-top: 0.25rem;
+}
+
+.meal-review-date-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 220px;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.meal-review-date-filter input {
+  min-height: 38px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  color: #334155;
+  font: inherit;
+}
+
+.meal-review-actions-header,
+.meal-review-actions-cell {
+  text-align: center !important;
+}
+
+.meal-review-actions-cell .admin-actions-cell {
+  flex-wrap: nowrap;
+  justify-content: center !important;
+}
+
+.meal-status-badge.is-pending {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.meal-status-badge.is-active {
+  background: #ecfdf5;
+  color: #15803d;
+}
+
+.meal-status-badge.is-rejected {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.meal-review-approve {
+  border-color: #a7f3d0;
+  color: #15803d;
+}
+
+.meal-review-approve:hover {
+  background: #ecfdf5;
+  border-color: #34d399;
+}
+
+.meal-rejection-reason {
+  padding: 0.8rem 1rem;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.meal-rejection-reason p {
+  margin: 0.35rem 0 0;
+  white-space: pre-wrap;
+}
+
+.meal-reject-modal {
+  max-width: 520px;
+}
+
+.meal-reject-modal .admin-modal-body > p {
+  margin: 0;
+  color: #475569;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.meal-reject-submit {
+  background: #dc2626;
+}
+
+.meal-reject-submit:hover {
+  background: #b91c1c;
+}

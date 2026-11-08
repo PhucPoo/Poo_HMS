@@ -21,6 +21,8 @@ export interface MealPlanDto {
   totalCarb: number;
   totalFat: number;
   notes: string | null;
+  status?: string;
+  rejectionReason?: string | null;
   details: MealPlanDetailDto[] | null;
   recommendationScore?: MealPlanScoreDto | null;
 }

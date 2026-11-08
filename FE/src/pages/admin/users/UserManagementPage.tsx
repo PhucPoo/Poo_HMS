@@ -362,7 +362,7 @@ export const UserManagementPage: React.FC = () => {
                           {new Date(u.createdAt).toLocaleDateString('vi-VN')}
                         </td>
                         <td>
-                          <div className="admin-actions-cell" style={{ justifyContent: 'flex-end' }}>
+                          <div className="admin-actions-cell user-management-actions" style={{ justifyContent: 'flex-end' }}>
                             <button
                               onClick={() => handleViewDetail(u)}
                               className="admin-action-btn"

@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 type User = {
   id: string;
@@ -33,9 +33,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setHealthProfileComplete(null);
   };
 
-  const updateUser = (updatedUser: Partial<User>) => {
+  const updateUser = useCallback((updatedUser: Partial<User>) => {
     setUser((currentUser) => currentUser ? { ...currentUser, ...updatedUser } : currentUser);
-  };
+  }, []);
 
   const logout = () => {
      localStorage.removeItem('poo_hms_token');
@@ -55,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setHealthProfileComplete,
       logout,
     }),
-    [token, user, healthProfileComplete],
+    [token, user, healthProfileComplete, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
