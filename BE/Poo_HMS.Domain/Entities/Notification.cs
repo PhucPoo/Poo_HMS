@@ -10,6 +10,7 @@ public class Notification : BaseEntity
     public string Message { get; set; } = null!;
     public string Type { get; set; } = null!;
     public bool IsRead { get; set; }
+    public DateTime? ReadAt { get; set; }
 
     // Navigation
     public User User { get; set; } = null!;

@@ -26,6 +26,8 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.Property(n => n.IsRead)
             .HasDefaultValue(false);
 
+        builder.Property(n => n.ReadAt);
+
         builder.Property(n => n.CreatedAt)
             .HasDefaultValueSql("GETDATE()");
 

@@ -18,6 +18,18 @@ public class NotificationService : INotificationService
 
     public async Task<NotificationResultDto> GetNotificationsAsync(int userId, CancellationToken cancellationToken = default)
     {
+        var expiredReadNotifications = await _notificationRepository.FindAsync(
+            notification => notification.UserID == userId &&
+                notification.IsRead &&
+                notification.ReadAt.HasValue &&
+                notification.ReadAt.Value <= DateTime.UtcNow.AddDays(-1),
+            cancellationToken);
+        if (expiredReadNotifications.Count > 0)
+        {
+            _notificationRepository.RemoveRange(expiredReadNotifications);
+            await _notificationRepository.SaveChangesAsync(cancellationToken);
+        }
+
         var items = await _notificationRepository.GetByUserIdAsync(userId, cancellationToken);
         var dtos = items.Select(MapToDto).ToList();
         return new NotificationResultDto { Success = true, Message = $"Retrieved {dtos.Count} notification(s).", Items = dtos };
@@ -57,6 +69,7 @@ public class NotificationService : INotificationService
         var n = await _notificationRepository.GetByIdAsync(notificationId, cancellationToken);
         if (n == null) return new NotificationResultDto { Success = false, Message = "Notification not found." };
         n.IsRead = true;
+        n.ReadAt = DateTime.UtcNow;
         _notificationRepository.Update(n);
         await _notificationRepository.SaveChangesAsync(cancellationToken);
         return new NotificationResultDto { Success = true, Message = "Marked as read.", Data = MapToDto(n) };
@@ -68,6 +81,7 @@ public class NotificationService : INotificationService
         foreach (var n in items)
         {
             n.IsRead = true;
+            n.ReadAt = DateTime.UtcNow;
             _notificationRepository.Update(n);
         }
         await _notificationRepository.SaveChangesAsync(cancellationToken);
@@ -148,7 +162,8 @@ public class NotificationService : INotificationService
             Message = n.Message,
             Type = n.Type,
             IsRead = n.IsRead,
-            CreatedAt = n.CreatedAt
+            CreatedAt = n.CreatedAt,
+            ReadAt = n.ReadAt
         };
     }
 }
