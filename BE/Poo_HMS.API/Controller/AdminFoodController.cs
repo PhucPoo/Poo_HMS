@@ -59,6 +59,10 @@ public class AdminFoodController : ControllerBase
     public async Task<IActionResult> CreateCategory([FromBody] CreateFoodCategoryRequestDto request, CancellationToken cancellationToken)
         => HandleResult(await _adminFoodService.CreateCategoryAsync(request, cancellationToken));
 
+    [HttpPut("categories/{categoryId:int}")]
+    public async Task<IActionResult> UpdateCategory(int categoryId, [FromBody] CreateFoodCategoryRequestDto request, CancellationToken cancellationToken)
+        => HandleResult(await _adminFoodService.UpdateCategoryAsync(categoryId, request, cancellationToken));
+
     [HttpDelete("categories/{categoryId:int}")]
     public async Task<IActionResult> DeleteCategory(int categoryId, CancellationToken cancellationToken)
         => HandleResult(await _adminFoodService.DeleteCategoryAsync(categoryId, cancellationToken));

@@ -89,6 +89,8 @@ export const adminApi = {
     apiClient.get<AdminFoodResultDto>('/admin/foods/categories'),
   createCategory: (payload: { categoryName: string; description?: string }) =>
     apiClient.post<AdminFoodResultDto>('/admin/foods/categories', payload),
+  updateCategory: (categoryId: number, payload: { categoryName: string; description?: string }) =>
+    apiClient.put<AdminFoodResultDto>(`/admin/foods/categories/${categoryId}`, payload),
   deleteCategory: (categoryId: number) =>
     apiClient.delete<AdminFoodResultDto>(`/admin/foods/categories/${categoryId}`),
 

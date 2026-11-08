@@ -542,6 +542,41 @@ public class AdminFoodService : IAdminFoodService
         };
     }
 
+    public async Task<FoodResultDto> UpdateCategoryAsync(
+        int categoryId,
+        CreateFoodCategoryRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.CategoryName))
+        {
+            return Fail("Category name is required.");
+        }
+
+        var category = await _categoryRepository.GetByIdAsync(categoryId, cancellationToken);
+        if (category is null)
+        {
+            return Fail("Category was not found.");
+        }
+
+        category.CategoryName = request.CategoryName.Trim();
+        category.Description = request.Description?.Trim();
+        _categoryRepository.Update(category);
+        await _categoryRepository.SaveChangesAsync(cancellationToken);
+
+        return new FoodResultDto
+        {
+            Success = true,
+            Message = "Food category updated successfully.",
+            Category = new FoodCategoryDto
+            {
+                CategoryID = category.CategoryID,
+                CategoryName = category.CategoryName,
+                Description = category.Description,
+                CreatedAt = category.CreatedAt
+            }
+        };
+    }
+
     // function DeleteCategoryAsync - Admin: Delete food category
     public async Task<FoodResultDto> DeleteCategoryAsync(int categoryId, CancellationToken cancellationToken = default)
     {

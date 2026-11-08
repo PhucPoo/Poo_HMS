@@ -30,6 +30,8 @@ public interface IAdminFoodService
 
     Task<FoodResultDto> CreateCategoryAsync(CreateFoodCategoryRequestDto request, CancellationToken cancellationToken = default);
 
+    Task<FoodResultDto> UpdateCategoryAsync(int categoryId, CreateFoodCategoryRequestDto request, CancellationToken cancellationToken = default);
+
     Task<FoodResultDto> DeleteCategoryAsync(int categoryId, CancellationToken cancellationToken = default);
 
     Task<FoodResultDto> ManageSuitableDietTypesAsync(int foodId, string dietTypes, CancellationToken cancellationToken = default);

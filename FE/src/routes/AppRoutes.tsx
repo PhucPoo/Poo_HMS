@@ -9,6 +9,7 @@ import AdminDashboardPage from '@/pages/admin/dashboard/AdminDashboardPage';
 import AdminProfilePage from '@/pages/admin/profile/AdminProfilePage';
 import UserManagementPage from '@/pages/admin/users/UserManagementPage';
 import FoodManagementPage from '@/pages/admin/foods/FoodManagementPage';
+import FoodCategoryManagementPage from '@/pages/admin/food-categories/FoodCategoryManagementPage';
 import MealPlanManagementPage from '@/pages/admin/meal-plans/MealPlanManagementPage';
 import ExerciseManagementPage from '@/pages/admin/exercises/ExerciseManagementPage';
 import HealthConditionManagementPage from '@/pages/admin/health-conditions/HealthConditionManagementPage';
@@ -57,6 +58,7 @@ function AppRoutes() {
           <Route path={ROUTES.admin.dashboard} element={<AdminDashboardPage />} />
           <Route path={ROUTES.admin.users} element={<UserManagementPage />} />
           <Route path={ROUTES.admin.foods} element={<FoodManagementPage />} />
+          <Route path={ROUTES.admin.foodCategories} element={<FoodCategoryManagementPage />} />
           <Route path={ROUTES.admin.mealPlans} element={<MealPlanManagementPage />} />
 
           {/* Auth Routes */}

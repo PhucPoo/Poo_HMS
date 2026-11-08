@@ -24,6 +24,7 @@ export const ROUTES = {
     profile: '/admin/profile',
     users: '/admin/users',
     foods: '/admin/foods',
+    foodCategories: '/admin/food-categories',
     exercises: '/admin/exercises',
     mealPlans: '/admin/meal-plans',
     healthConditions: '/admin/health-conditions',

@@ -1,0 +1,135 @@
+.food-category-summary {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px);
+  gap: 1rem;
+}
+
+.food-category-summary-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #eef2ef;
+  border-radius: var(--radius-lg);
+  background: #fff;
+  color: #64748b;
+}
+
+.food-category-summary-card > span {
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.food-category-summary-card strong {
+  grid-row: span 2;
+  color: #15803d;
+  font-size: 1.7rem;
+}
+
+.food-category-summary-card small {
+  font-size: 0.75rem;
+}
+
+.food-category-toolbar {
+  justify-content: space-between;
+}
+
+.food-category-section-title {
+  margin: 0;
+  color: #1e293b;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.food-category-section-subtitle {
+  margin: 0.3rem 0 0;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+
+.food-category-search {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.food-category-search .admin-search-box {
+  max-width: 520px;
+}
+
+.food-category-index {
+  color: #64748b !important;
+  font-weight: 700;
+}
+
+.food-category-description {
+  max-width: 560px;
+  color: #64748b !important;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.food-category-actions {
+  justify-content: flex-end;
+}
+
+.food-category-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.25rem;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.food-category-feedback.is-success {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #15803d;
+}
+
+.food-category-feedback.is-error,
+.food-category-form-error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.food-category-feedback button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.food-category-modal {
+  max-width: 520px;
+}
+
+.food-category-character-count {
+  align-self: flex-end;
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.food-category-form-error {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .food-category-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .food-category-toolbar {
+    align-items: stretch;
+  }
+}
