@@ -1,27 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { isAxiosError } from 'axios';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useNotifications } from '@/contexts/NotificationContext';
 import { ROUTES } from '@/constants/routes';
-import { notificationApi } from '@/services/api/notificationApi';
 import { userProfileApi } from '@/services/api/userApi';
 import type { NotificationItem } from '@/types/notification';
 import defaultAvatar from '../../../assets/images/avatar_basic.png';
 import './Header.css';
 
-function getNotificationError(error: unknown, fallback = 'Không thể tải thông báo.') {
-  if (isAxiosError<{ message?: string }>(error)) {
-    return error.response?.data?.message || error.message || fallback;
-  }
-  return error instanceof Error ? error.message : fallback;
-}
-
 export const Header: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notificationsError, setNotificationsError] = useState<string | null>(null);
+  const { notifications, notificationsError, markAsRead } = useNotifications();
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -54,54 +45,10 @@ export const Header: React.FC = () => {
     };
   }, [isAuthenticated, user, updateUser]);
 
-  useEffect(() => {
-    if (!isAuthenticated || !user) {
-      setNotifications([]);
-      return;
-    }
-
-    let active = true;
-    const loadNotifications = async () => {
-      try {
-        const response = await notificationApi.getAll();
-        if (!response.data.success) throw new Error(response.data.message || 'Không thể tải thông báo.');
-        if (active) {
-          setNotifications(response.data.items ?? []);
-          setNotificationsError(null);
-        }
-      } catch (error) {
-        console.error('Failed to load notifications:', error);
-        if (active) {
-          setNotificationsError(getNotificationError(error));
-        }
-      }
-    };
-
-    void loadNotifications();
-    const intervalId = window.setInterval(() => void loadNotifications(), 30_000);
-    return () => {
-      active = false;
-      window.clearInterval(intervalId);
-    };
-  }, [isAuthenticated, user]);
-
   const unreadNotifications = notifications.filter((notification) => !notification.isRead).length;
 
   const handleNotificationClick = async (notification: NotificationItem) => {
-    if (notification.isRead) return;
-    try {
-      const response = await notificationApi.markAsRead(notification.notificationID);
-      if (!response.data.success) throw new Error(response.data.message || 'Không thể đánh dấu thông báo đã đọc.');
-      const readAt = response.data.data?.readAt ?? new Date().toISOString();
-      setNotifications((current) => current.map((item) =>
-        item.notificationID === notification.notificationID
-          ? { ...item, isRead: true, readAt }
-          : item,
-      ));
-    } catch (error) {
-      console.error('Failed to mark notification as read:', error);
-      setNotificationsError(getNotificationError(error, 'Không thể đánh dấu thông báo đã đọc.'));
-    }
+    await markAsRead(notification);
   };
 
   const navItems = [

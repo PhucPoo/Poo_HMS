@@ -1,4 +1,17 @@
 
+## Lưu đệm ảnh
+
+Ảnh tĩnh do API phục vụ từ `wwwroot` được trình duyệt lưu đệm riêng trong tối đa một giờ
+(`Cache-Control: private, max-age=3600`), giúp hạn chế tải lại khi chuyển trang. Ảnh có
+thể vẫn còn trong cache đến hết thời gian này sau khi bị thay đổi hoặc xóa. Ảnh bài viết
+mới được lưu với tên mới nên không dùng lại cache của ảnh cũ.
+
+Ảnh từ các website bên ngoài phụ thuộc vào chính sách cache của website đó. Ảnh frontend
+được phục vụ bởi máy chủ triển khai frontend, không phải API; cần cấu hình cache trên máy
+chủ đó. Với các tệp build có tên chứa mã băm, có thể dùng thời gian cache dài và
+`immutable`; với ảnh có URL cố định, nên dùng thời gian ngắn hơn hoặc đổi URL khi ảnh thay
+đổi. Không lưu nội dung ảnh vào cookie.
+
 ## Trợ lý chat AI
 
 Chat API dùng Ollama để phân tích ý định, tạo embedding tìm tài liệu và tổng hợp câu trả lời. Món ăn được lọc trực tiếp trong SQL Server theo protein, calories và danh mục; kiến thức được tìm theo độ tương đồng embedding trong `AiKnowledgeMessages`.

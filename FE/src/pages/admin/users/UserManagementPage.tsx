@@ -301,7 +301,6 @@ export const UserManagementPage: React.FC = () => {
                     <th>STT</th>
                     <th>Người dùng</th>
                     <th>Email</th>
-                    <th>Số điện thoại</th>
                     <th>Vai trò</th>
                     <th>Trạng thái</th>
                     <th>Email xác thực</th>
@@ -330,7 +329,6 @@ export const UserManagementPage: React.FC = () => {
                           </div>
                         </td>
                         <td style={{ color: '#334155' }}>{u.email}</td>
-                        <td style={{ color: '#64748b' }}>{u.phone || '—'}</td>
                         <td>
                           <span className={`admin-badge ${isAdmin ? 'badge-role-admin' : 'badge-role-user'}`}>
                             {isAdmin ? 'Quản trị viên' : 'Thành viên'}

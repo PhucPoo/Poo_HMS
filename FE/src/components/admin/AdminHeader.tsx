@@ -1,9 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { isAxiosError } from 'axios';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useNotifications } from '@/contexts/NotificationContext';
 import { ROUTES } from '@/constants/routes';
-import { notificationApi } from '@/services/api/notificationApi';
 import type { NotificationItem } from '@/types/notification';
 
 export interface AdminHeaderProps {
@@ -17,77 +15,18 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   searchValue = '',
   onSearchChange,
 }) => {
-  const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notificationsError, setNotificationsError] = useState<string | null>(null);
-  const isAdmin = isAuthenticated && user?.role.toLocaleLowerCase() === 'admin';
-
-  useEffect(() => {
-    if (!isAdmin || !user) {
-      setNotifications([]);
-      return;
-    }
-
-    let active = true;
-    const loadNotifications = async () => {
-      try {
-        const response = await notificationApi.getAll();
-        if (!response.data.success) {
-          throw new Error(response.data.message || 'Không thể tải thông báo.');
-        }
-        if (active) {
-          setNotifications(response.data.items ?? []);
-          setNotificationsError(null);
-        }
-      } catch (error) {
-        console.error('Failed to load Admin notifications:', error);
-        if (active) {
-          setNotificationsError(
-            isAxiosError<{ message?: string }>(error)
-              ? error.response?.data?.message || error.message
-              : error instanceof Error ? error.message : 'Không thể tải thông báo.',
-          );
-        }
-      }
-    };
-
-    void loadNotifications();
-    const intervalId = window.setInterval(() => void loadNotifications(), 30_000);
-    return () => {
-      active = false;
-      window.clearInterval(intervalId);
-    };
-  }, [isAdmin, user]);
+  const { notifications, notificationsError, markAsRead } = useNotifications();
 
   const unreadNotifications = notifications.filter((notification) => !notification.isRead).length;
 
   const handleNotificationClick = async (notification: NotificationItem) => {
-    try {
-      if (!notification.isRead) {
-        const response = await notificationApi.markAsRead(notification.notificationID);
-        if (!response.data.success) {
-          throw new Error(response.data.message || 'Không thể đánh dấu thông báo đã đọc.');
-        }
-        const readAt = response.data.data?.readAt ?? new Date().toISOString();
-        setNotifications((current) => current.map((item) =>
-          item.notificationID === notification.notificationID
-            ? { ...item, isRead: true, readAt }
-            : item,
-        ));
-      }
+    if (await markAsRead(notification)) {
       if (notification.type === 'MealPlanPending') {
         setNotificationsOpen(false);
         navigate(ROUTES.admin.mealPlanApprovals);
       }
-    } catch (error) {
-      console.error('Failed to mark Admin notification as read:', error);
-      setNotificationsError(
-        isAxiosError<{ message?: string }>(error)
-          ? error.response?.data?.message || error.message
-          : error instanceof Error ? error.message : 'Không thể đánh dấu thông báo đã đọc.',
-      );
     }
   };
 

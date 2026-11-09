@@ -151,7 +151,14 @@ app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = new PhysicalFileProvider(webRootPath)
+    FileProvider = new PhysicalFileProvider(webRootPath),
+    OnPrepareResponse = context =>
+    {
+        if (context.Context.Response.ContentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            context.Context.Response.Headers.CacheControl = "private, max-age=3600";
+        }
+    }
 });
 
 app.UseAuthentication();
