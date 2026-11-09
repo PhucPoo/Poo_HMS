@@ -1,3 +1,5 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
+import { toast } from 'sonner';
 import { useEffect, useState, type FormEvent } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
@@ -120,7 +122,7 @@ export default function AdminProfilePage() {
       updateUser({ fullName: savedProfile.fullName });
       setSuccessMessage('Cập nhật thông tin cơ bản thành công.');
     } catch (error) {
-      setErrorMessage(`Cập nhật hồ sơ thất bại. ${getErrorMessage(error)}`);
+      toast.error(`Cập nhật hồ sơ thất bại. ${getErrorMessage(error)}`);
     } finally {
       setSaving(false);
     }
@@ -143,7 +145,7 @@ export default function AdminProfilePage() {
           </div>
         </div>
 
-        {successMessage && <div className={styles.success} role="status">{successMessage}</div>}
+        {successMessage && <FeedbackToast message={successMessage} type={'success'} />}
         {errorMessage && (
           <AutoDismissMessage resetKey={errorMessage}>
             <div className={styles.error} role="alert">{errorMessage}</div>

@@ -1,8 +1,8 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
 import React from 'react';
 import PasswordInput from './PasswordInput';
 import TermsAgreement from './TermsAgreement';
 import AuthSubmitButton from './AuthSubmitButton';
-import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 
 export interface RegisterFormData {
   lastName: string;
@@ -51,32 +51,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
         </p>
       </div>
 
-      {generalError && (
-        <AutoDismissMessage resetKey={generalError}>
-        <div
-          role="alert"
-          style={{
-            padding: '0.75rem 1rem',
-            marginBottom: '1rem',
-            borderRadius: '0.5rem',
-            backgroundColor: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#b91c1c',
-            fontSize: '0.875rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <span>{generalError}</span>
-        </div>
-        </AutoDismissMessage>
-      )}
+      {generalError && <FeedbackToast message={generalError} type={'error'} />}
 
       {/* Form Content / Inputs */}
       <div className="auth-form-body">

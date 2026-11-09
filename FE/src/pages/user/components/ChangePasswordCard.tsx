@@ -1,10 +1,10 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
 // src/pages/user/components/ChangePasswordCard.tsx
 import { useState } from 'react'
 import styles from './Card.module.css'
 import { useAuth } from '@/contexts/AuthContext'
 import { userProfileApi } from '@/services/api/userApi'
 import { useAutoDismiss } from '@/hooks/useAutoDismiss'
-import AutoDismissMessage from '@/components/common/AutoDismissMessage'
 
 interface PwFields {
   current: string
@@ -149,14 +149,8 @@ export default function ChangePasswordCard() {
       </div>
 
       <div className={styles.cardBody}>
-        {saved && (
-          <div className={styles.successInline}>✓ Cập nhật mật khẩu thành công!</div>
-        )}
-        {requestError && (
-          <AutoDismissMessage resetKey={requestError}>
-            <div className={styles.errorText} role="alert">{requestError}</div>
-          </AutoDismissMessage>
-        )}
+        {saved && <FeedbackToast message={'C?p nh?t m?t kh?u th?nh c?ng!'} type={'success'} />}
+        {requestError && <FeedbackToast message={requestError} type={'error'} />}
 
         {pwInput('current', 'Mật khẩu hiện tại')}
 

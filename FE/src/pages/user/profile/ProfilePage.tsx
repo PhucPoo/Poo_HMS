@@ -1,3 +1,5 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
+import { toast } from 'sonner';
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ProfileSidebar from '../components/ProfileSidebar'
@@ -228,7 +230,7 @@ export default function ProfilePage() {
       return true
     } catch (error) {
       console.error('Failed to update avatar:', error)
-      setErrorMsg(`Cập nhật ảnh đại diện thất bại. ${getErrorMessage(error)}`)
+      toast.error(`Cập nhật ảnh đại diện thất bại. ${getErrorMessage(error)}`)
       return false
     }
   }
@@ -273,7 +275,7 @@ export default function ProfilePage() {
           ? { ...current, targetWeight: originalProfile.targetWeight }
           : current)
         setErrorMsg('')
-        window.alert(
+        toast.error(
           `Mục tiêu không khả dụng: cân nặng mục tiêu tháng tới chỉ được chênh lệch từ -5 đến +5 kg so với cân nặng hiện tại.`
         )
         return
@@ -333,7 +335,7 @@ export default function ProfilePage() {
       )
     } catch (error) {
       console.error('Failed to update profile:', error)
-      setErrorMsg(`Cập nhật hồ sơ thất bại. ${getErrorMessage(error)}`)
+      toast.error(`Cập nhật hồ sơ thất bại. ${getErrorMessage(error)}`)
     } finally {
       setSaving(false)
     }
@@ -399,7 +401,7 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {successMsg && <div className={styles.successBanner}>{successMsg}</div>}
+        {successMsg && <FeedbackToast message={successMsg} type={'success'} />}
         {errorMsg && (
           <AutoDismissMessage resetKey={errorMsg}>
             <div className={styles.errorBanner} role="alert">{errorMsg}</div>

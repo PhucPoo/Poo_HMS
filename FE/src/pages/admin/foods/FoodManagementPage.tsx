@@ -1,3 +1,5 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
+import { toast } from 'sonner';
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
@@ -241,7 +243,7 @@ export const FoodManagementPage: React.FC = () => {
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.foodName.trim()) {
-      alert('Vui lòng nhập tên món ăn.');
+      toast.error('Vui lòng nhập tên món ăn.');
       return;
     }
 
@@ -342,30 +344,7 @@ export const FoodManagementPage: React.FC = () => {
         />
 
         {/* Feedback Alert */}
-        {feedbackMessage && (
-          <div
-            style={{
-              padding: '0.85rem 1.25rem',
-              borderRadius: '8px',
-              backgroundColor: feedbackMessage.type === 'success' ? '#ecfdf5' : '#fef2f2',
-              color: feedbackMessage.type === 'success' ? '#15803d' : '#dc2626',
-              border: `1px solid ${feedbackMessage.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              fontWeight: 600,
-              fontSize: '0.88rem',
-            }}
-          >
-            <span>{feedbackMessage.text}</span>
-            <button
-              onClick={() => setFeedbackMessage(null)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem', color: 'inherit' }}
-            >
-              ✕
-            </button>
-          </div>
-        )}
+        {feedbackMessage && <FeedbackToast message={feedbackMessage.text} type={feedbackMessage.type} trigger={feedbackMessage} />}
 
         {/* Action Controls & Table Card */}
         <div className="admin-card">

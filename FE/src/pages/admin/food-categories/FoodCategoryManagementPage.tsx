@@ -1,3 +1,5 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
+import { toast } from 'sonner';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
@@ -132,7 +134,7 @@ export default function FoodCategoryManagementPage() {
       setFeedback({ type: 'success', message: response.data.message });
       await loadCategories();
     } catch (error) {
-      setFormError(getErrorMessage(error, 'Không thể lưu danh mục.'));
+      toast.error(getErrorMessage(error, 'Không thể lưu danh mục.'));
     } finally {
       setActionLoading(false);
     }
@@ -168,17 +170,7 @@ export default function FoodCategoryManagementPage() {
           subtitle="Tổ chức các món ăn theo danh mục để tiện quản lý và lập thực đơn."
         />
 
-        {feedback && (
-          <div
-            className={`food-category-feedback is-${feedback.type}`}
-            role={feedback.type === 'error' ? 'alert' : 'status'}
-          >
-            <span>{feedback.message}</span>
-            <button type="button" onClick={() => setFeedback(null)} aria-label="Đóng thông báo">
-              ×
-            </button>
-          </div>
-        )}
+        {feedback && <FeedbackToast message={feedback.message} type={feedback.type} trigger={feedback} />}
 
         <section className="food-category-summary" aria-label="Tổng quan danh mục">
           <div className="food-category-summary-card">

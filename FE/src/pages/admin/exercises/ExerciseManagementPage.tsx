@@ -1,3 +1,5 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
+import { toast } from 'sonner';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import AdminLayout from '@/layouts/AdminLayout';
@@ -131,7 +133,7 @@ export default function ExerciseManagementPage() {
       setDialogOpen(false);
       await loadExercises();
     } catch (error) {
-      setFormError(getErrorMessage(error, 'Không thể lưu bài tập. Vui lòng thử lại.'));
+      toast.error(getErrorMessage(error, 'Không thể lưu bài tập. Vui lòng thử lại.'));
     } finally {
       setActionLoading(false);
     }
@@ -193,14 +195,7 @@ export default function ExerciseManagementPage() {
           subtitle="Thêm, cập nhật và quản lý danh sách bài tập trong hệ thống"
         />
 
-        {feedback && (
-          <div className={`exercise-feedback is-${feedback.type}`} role="status">
-            <span>{feedback.message}</span>
-            <button type="button" aria-label="Đóng thông báo" onClick={() => setFeedback(null)}>
-              ×
-            </button>
-          </div>
-        )}
+        {feedback && <FeedbackToast message={feedback.message} type={feedback.type} trigger={feedback} />}
 
         <section className="admin-card">
           <div className="admin-card-header">

@@ -1,3 +1,4 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
 import React, { useEffect, useState, useMemo } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
@@ -190,30 +191,7 @@ export const UserManagementPage: React.FC = () => {
         />
 
         {/* Feedback message */}
-        {feedbackMessage && (
-          <div
-            style={{
-              padding: '0.85rem 1.25rem',
-              borderRadius: '8px',
-              backgroundColor: feedbackMessage.type === 'success' ? '#ecfdf5' : '#fef2f2',
-              color: feedbackMessage.type === 'success' ? '#15803d' : '#dc2626',
-              border: `1px solid ${feedbackMessage.type === 'success' ? '#a7f3d0' : '#fecaca'}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              fontWeight: 600,
-              fontSize: '0.88rem',
-            }}
-          >
-            <span>{feedbackMessage.text}</span>
-            <button
-              onClick={() => setFeedbackMessage(null)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1rem', color: 'inherit' }}
-            >
-              ✕
-            </button>
-          </div>
-        )}
+        {feedbackMessage && <FeedbackToast message={feedbackMessage.text} type={feedbackMessage.type} trigger={feedbackMessage} />}
 
         {/* Card Table Container */}
         <div className="admin-card">

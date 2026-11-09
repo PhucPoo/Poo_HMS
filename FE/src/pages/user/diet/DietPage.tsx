@@ -1,3 +1,5 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
+import { toast } from 'sonner';
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
@@ -254,7 +256,7 @@ export default function DietPage() {
       setSuccessMessage('Cập nhật dị ứng và bệnh lý thành công.')
     } catch (error) {
       console.error('Failed to save health conditions:', error)
-      setErrorMessage(`Không thể cập nhật dị ứng và bệnh lý. ${getErrorMessage(error)}`)
+      toast.error(`Không thể cập nhật dị ứng và bệnh lý. ${getErrorMessage(error)}`)
     } finally {
       setSaving(false)
     }
@@ -276,7 +278,7 @@ export default function DietPage() {
       return true
     } catch (error) {
       console.error('Failed to update avatar:', error)
-      setErrorMessage(`Cập nhật ảnh đại diện thất bại. ${getErrorMessage(error)}`)
+      toast.error(`Cập nhật ảnh đại diện thất bại. ${getErrorMessage(error)}`)
       return false
     }
   }
@@ -304,7 +306,7 @@ export default function DietPage() {
           <Link className={styles.btnCancel} to={ROUTES.profile}>← Về hồ sơ</Link>
         </div>
 
-        {successMessage && <div className={styles.successBanner} role="status">{successMessage}</div>}
+        {successMessage && <FeedbackToast message={successMessage} type={'success'} />}
         {errorMessage && (
           <AutoDismissMessage resetKey={errorMessage}>
             <div className={styles.errorBanner} role="alert">{errorMessage}</div>

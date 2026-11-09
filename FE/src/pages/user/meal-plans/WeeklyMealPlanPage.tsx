@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
+import { toast } from 'sonner';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import UserLayout from '@/layouts/UserLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { ROUTES } from '@/constants/routes';
-import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { foodApi } from '@/services/api/foodApi';
 import { mealPlanApi } from '@/services/api/mealPlanApi';
@@ -149,8 +149,6 @@ export default function WeeklyMealPlanPage() {
   const [foodError, setFoodError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionWarning, setActionWarning] = useState<string[]>([]);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  useAutoDismiss(Boolean(feedback), () => setFeedback(null), feedback);
   const [actionLoading, setActionLoading] = useState(false);
   const [generatingPlan, setGeneratingPlan] = useState(false);
   const [scoreLoading, setScoreLoading] = useState(false);
@@ -373,7 +371,6 @@ export default function WeeklyMealPlanPage() {
 
     setActionLoading(true);
     setActionError(null);
-    setFeedback(null);
     try {
       const payload = {
         planDate: selectedDate,
@@ -394,10 +391,10 @@ export default function WeeklyMealPlanPage() {
         delete next[selectedDate];
         return next;
       });
-      setFeedback('Đã lưu thực đơn và gửi Admin chờ duyệt. Trong thời gian này bạn chưa thể chỉnh sửa thực đơn ngày này.');
+      toast.success('Đã lưu thực đơn và gửi Admin chờ duyệt. Trong thời gian này bạn chưa thể chỉnh sửa thực đơn ngày này.');
       await loadPlans();
     } catch (error) {
-      setActionError(getErrorMessage(error, 'Không thể gửi thực đơn để duyệt.'));
+      toast.error(getErrorMessage(error, 'Không thể gửi thực đơn để duyệt.'));
     } finally {
       setActionLoading(false);
     }
@@ -438,7 +435,7 @@ export default function WeeklyMealPlanPage() {
       setRecommendations(response.data.items);
       setRecommendationWarnings(response.data.warnings ?? []);
     } catch (error) {
-      setRecommendationError(getErrorMessage(error, 'Không thể gợi ý thực đơn cho ngày đã chọn.'));
+      toast.error(getErrorMessage(error, 'Không thể gợi ý thực đơn cho ngày đã chọn.'));
     } finally {
       setGeneratingPlan(false);
       setActionLoading(false);
@@ -473,11 +470,11 @@ export default function WeeklyMealPlanPage() {
       setShowGenerateDialog(false);
       setRecommendations([]);
       setRecommendationWarnings([]);
-      setFeedback('Đã lưu thực đơn gợi ý và gửi Admin chờ duyệt.');
+      toast.success('Đã lưu thực đơn gợi ý và gửi Admin chờ duyệt.');
       setActionWarning(response.data.warnings ?? []);
       await loadPlans();
     } catch (error) {
-      setRecommendationError(getErrorMessage(error, 'Không thể lưu thực đơn được chọn.'));
+      toast.error(getErrorMessage(error, 'Không thể lưu thực đơn được chọn.'));
     } finally {
       setActionLoading(false);
     }
@@ -486,7 +483,7 @@ export default function WeeklyMealPlanPage() {
   const addFoodToSelectedPlan = async (food: FoodRecommendationDto) => {
     if (!Number.isInteger(userId) || userId <= 0) return;
     if (selectedPlanLocked) {
-      setActionError(selectedPlan?.status === 'Pending'
+      toast.error(selectedPlan?.status === 'Pending'
         ? 'Thực đơn đang chờ Admin duyệt nên không thể chỉnh sửa.'
         : 'Thực đơn bị từ chối chỉ có thể xóa.');
       return;
@@ -495,14 +492,13 @@ export default function WeeklyMealPlanPage() {
     const mealLabel = MEALS.find((meal) => meal.value === targetMealType)?.label ?? targetMealType;
     const restriction = getMealTypeRestriction(food.categoryName, targetMealType);
     if (restriction) {
-      window.alert(`Món "${food.foodName}" không được thêm vào ${mealLabel}.`);
+      toast.error(`Món "${food.foodName}" không được thêm vào ${mealLabel}.`);
       return;
     }
 
     setActionLoading(true);
     setActionError(null);
     setActionWarning([]);
-    setFeedback(null);
     try {
       const warningResponse = await mealPlanApi.getFoodWarnings(userId, food.foodID);
       if (!warningResponse.data.success) {
@@ -537,7 +533,7 @@ export default function WeeklyMealPlanPage() {
         ...current,
         [selectedDate]: [...(current[selectedDate] ?? selectedPlan?.details ?? []), newDetail],
       }));
-      setFeedback(`Đã thêm "${food.foodName}" vào bản nháp. Nhấn “Lưu thực đơn” để gửi Admin duyệt.`);
+      toast.success(`Đã thêm "${food.foodName}" vào bản nháp. Nhấn “Lưu thực đơn” để gửi Admin duyệt.`);
       setActionWarning(warnings);
     } catch (error) {
       const message = getErrorMessage(error, 'Không thể thêm món vào kế hoạch.');
@@ -547,9 +543,9 @@ export default function WeeklyMealPlanPage() {
         || message.startsWith('Chỉ món thuộc danh mục món canh')
         || message.startsWith('Chỉ món thuộc danh mục món tráng miệng')
       ) {
-        window.alert(`Món "${food.foodName}" không được thêm vào ${mealLabel}.`);
+        toast.error(`Món "${food.foodName}" không được thêm vào ${mealLabel}.`);
       } else {
-        setActionError(message);
+        toast.error(message);
       }
     } finally {
       setActionLoading(false);
@@ -563,7 +559,7 @@ export default function WeeklyMealPlanPage() {
       ...current,
       [selectedDate]: currentDetails.filter((detail) => detail.mealPlanDetailID !== mealPlanDetailId),
     }));
-    setFeedback('Đã xóa món khỏi bản nháp. Nhấn “Lưu thực đơn” để gửi thay đổi duyệt.');
+    toast.success('Đã xóa món khỏi bản nháp. Nhấn “Lưu thực đơn” để gửi thay đổi duyệt.');
     setActionError(null);
     setActionWarning([]);
   };
@@ -600,16 +596,15 @@ export default function WeeklyMealPlanPage() {
 
     setActionLoading(true);
     setActionError(null);
-    setFeedback(null);
     try {
       const response = await mealPlanApi.deletePlan(selectedPlan.mealPlanID);
       if (!response.data.success) {
         throw new Error(response.data.message || 'Không thể xóa thực đơn.');
       }
-      setFeedback('Đã xóa thực đơn của ngày đã chọn.');
+      toast.success('Đã xóa thực đơn của ngày đã chọn.');
       await loadPlans();
     } catch (error) {
-      setActionError(getErrorMessage(error, 'Không thể xóa thực đơn.'));
+      toast.error(getErrorMessage(error, 'Không thể xóa thực đơn.'));
     } finally {
       setActionLoading(false);
     }
@@ -664,7 +659,7 @@ export default function WeeklyMealPlanPage() {
           </div>
         </div>
 
-        {(actionError || actionWarning.length > 0 || feedback) && (
+        {(actionError || actionWarning.length > 0) && (
           <div className="weekly-plan-feedback">
             {actionError ? (
               <AutoDismissMessage resetKey={actionError}>
@@ -675,11 +670,6 @@ export default function WeeklyMealPlanPage() {
               </AutoDismissMessage>
             ) : (
               <>
-                {feedback && (
-                  <div className="weekly-plan-alert is-success" role="status">
-                    <span>{feedback}</span>
-                  </div>
-                )}
                 {actionWarning.length > 0 && (
                   <div className="weekly-plan-alert is-warning" role="alert">
                     <div>

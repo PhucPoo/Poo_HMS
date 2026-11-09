@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
-import AutoDismissMessage from './AutoDismissMessage';
+import { toast } from 'sonner';
 import { aiChatApi, type AiChatMessage } from '@/services/api/aiChatApi';
 import './AIChatWidget.css';
 
@@ -19,7 +19,6 @@ export default function AIChatWidget() {
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const messageListRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -38,7 +37,6 @@ export default function AIChatWidget() {
     const conversation = [...messages.slice(-14), { role: 'user' as const, content }];
     setMessages(conversation);
     setDraft('');
-    setError(null);
     setLoading(true);
 
     try {
@@ -51,7 +49,7 @@ export default function AIChatWidget() {
       console.error('Failed to send AI chat message:', requestError);
       setMessages(messages);
       setDraft(content);
-      setError(getErrorMessage(requestError));
+      toast.error(getErrorMessage(requestError));
     } finally {
       setLoading(false);
     }
@@ -60,7 +58,6 @@ export default function AIChatWidget() {
   const handleNewConversation = () => {
     if (loading) return;
     setMessages([]);
-    setError(null);
     setDraft('');
     inputRef.current?.focus();
   };
@@ -132,11 +129,6 @@ export default function AIChatWidget() {
                 <span />
                 <span className="ai-chat-sr-only">AI đang trả lời</span>
               </div>
-            )}
-            {error && (
-              <AutoDismissMessage resetKey={error}>
-                <p className="ai-chat-error" role="alert">{error}</p>
-              </AutoDismissMessage>
             )}
           </div>
 

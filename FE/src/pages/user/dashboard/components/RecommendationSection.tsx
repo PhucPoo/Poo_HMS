@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
+import FeedbackToast from '@/components/common/FeedbackToast';
 import type { FoodRecommendationDto } from '@/types/mealPlan';
 import FoodCard from './FoodCard';
 
@@ -62,9 +63,7 @@ export const RecommendationSection: React.FC<RecommendationSectionProps> = ({
         </AutoDismissMessage>
       )}
       {favoriteActionError && (
-        <AutoDismissMessage resetKey={favoriteActionError}>
-          <p role="alert">{favoriteActionError}</p>
-        </AutoDismissMessage>
+        <FeedbackToast message={favoriteActionError} type="error" />
       )}
       {loading ? (
         <p role="status">Đang tải danh sách món ăn...</p>

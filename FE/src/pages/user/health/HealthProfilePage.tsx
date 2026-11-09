@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
@@ -165,10 +166,11 @@ export default function HealthProfilePage() {
         await healthProfileApi.update(user.id, measurements);
       }
       setHealthProfileComplete(true);
+      toast.success('Lưu hồ sơ sức khỏe thành công.');
       navigate(ROUTES.dashboard, { replace: true });
     } catch (error) {
       console.error('Failed to save health profile:', error);
-      setErrorMessage(getApiMessage(error));
+      toast.error(getApiMessage(error));
     } finally {
       setSaving(false);
     }

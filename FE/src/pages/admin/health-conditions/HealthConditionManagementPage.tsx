@@ -1,3 +1,5 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
+import { toast } from 'sonner';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
@@ -146,7 +148,7 @@ export default function HealthConditionManagementPage() {
       setFeedback({ type: 'success', message: response.data.message });
       await loadCatalogs();
     } catch (error) {
-      setFormError(getErrorMessage(error, `Không thể lưu ${activeTab.singular}.`));
+      toast.error(getErrorMessage(error, `Không thể lưu ${activeTab.singular}.`));
     } finally {
       setActionLoading(false);
     }
@@ -182,12 +184,7 @@ export default function HealthConditionManagementPage() {
           subtitle="Quản lý danh mục để người dùng khai báo trong hồ sơ sức khỏe."
         />
 
-        {feedback && (
-          <div className={`health-condition-feedback is-${feedback.type}`} role={feedback.type === 'error' ? 'alert' : 'status'}>
-            <span>{feedback.message}</span>
-            <button type="button" onClick={() => setFeedback(null)} aria-label="Đóng thông báo">×</button>
-          </div>
-        )}
+        {feedback && <FeedbackToast message={feedback.message} type={feedback.type} trigger={feedback} />}
 
         <div className="health-condition-summary">
           {catalogTabs.map((tab) => (

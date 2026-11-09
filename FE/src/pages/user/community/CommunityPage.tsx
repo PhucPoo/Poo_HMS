@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import UserLayout from '@/layouts/UserLayout';
 import { API_BASE_URL } from '@/constants/api';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
+import { toast } from 'sonner';
 import {
   communityApi,
   type CommunityPost,
@@ -320,7 +321,7 @@ export const CommunityPage: React.FC = () => {
       setSelectedImage(null);
       await loadPosts();
     } catch (error) {
-      setCommunityError(getErrorMessage(error));
+      toast.error(getErrorMessage(error));
     } finally {
       setIsSubmittingPost(false);
     }
@@ -340,7 +341,7 @@ export const CommunityPage: React.FC = () => {
       setCommentContent((current) => ({ ...current, [postId]: '' }));
       await loadPosts();
     } catch (error) {
-      setCommunityError(getErrorMessage(error));
+      toast.error(getErrorMessage(error));
     } finally {
       setSubmittingCommentId(null);
     }
@@ -352,7 +353,7 @@ export const CommunityPage: React.FC = () => {
       await communityApi.toggleReaction(postId, reaction);
       await loadPosts();
     } catch (error) {
-      setCommunityError(getErrorMessage(error));
+      toast.error(getErrorMessage(error));
     }
   };
 

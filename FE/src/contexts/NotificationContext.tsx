@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { isAxiosError } from 'axios';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { notificationApi } from '@/services/api/notificationApi';
 import type { NotificationItem } from '@/types/notification';
@@ -115,9 +116,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       return true;
     } catch (error) {
       console.error('Failed to mark notification as read:', error);
-      setState((current) => current.identity === identity
-        ? { ...current, error: getErrorMessage(error, 'Không thể đánh dấu thông báo đã đọc.') }
-        : current);
+      if (reads.current.identity === identity) {
+        toast.error(getErrorMessage(error, 'Không thể đánh dấu thông báo đã đọc.'));
+      }
       return false;
     }
   }, [identity]);

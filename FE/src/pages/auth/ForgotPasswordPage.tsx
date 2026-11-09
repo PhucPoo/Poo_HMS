@@ -1,8 +1,8 @@
+import FeedbackToast from '@/components/common/FeedbackToast';
 import React, { useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/constants/routes';
-import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { authApi } from '@/services/api/authApi';
 import AuthHeader from './components/AuthHeader';
 import AuthHero from './components/AuthHero';
@@ -171,18 +171,8 @@ export const ForgotPasswordPage: React.FC = () => {
             </p>
           </div>
 
-          {errorMessage && (
-            <AutoDismissMessage resetKey={errorMessage}>
-            <div className="auth-recovery-message auth-recovery-error" role="alert">
-              {errorMessage}
-            </div>
-            </AutoDismissMessage>
-          )}
-          {successMessage && (
-            <div className="auth-recovery-message auth-recovery-success" role="status">
-              {successMessage}
-            </div>
-          )}
+          {errorMessage && <FeedbackToast message={errorMessage} type={'error'} />}
+          {successMessage && <FeedbackToast message={successMessage} type={'success'} />}
 
           <div className="auth-form-body">
             {step === 'email' && (
