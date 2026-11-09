@@ -1,4 +1,5 @@
 import FeedbackToast from '@/components/common/FeedbackToast';
+import { confirmAction } from '@/utils/confirm';
 import { toast } from 'sonner';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
@@ -170,7 +171,7 @@ export default function ExerciseManagementPage() {
   };
 
   const deleteExercise = async (exercise: ExerciseDto) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa bài tập "${exercise.name}" không?`)) return;
+    if (!await confirmAction(`Bạn có chắc muốn xóa bài tập "${exercise.name}" không?`)) return;
     setActionLoading(true);
     setFeedback(null);
     try {

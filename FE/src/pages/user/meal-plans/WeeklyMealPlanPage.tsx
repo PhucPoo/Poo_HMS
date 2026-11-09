@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { confirmAction } from '@/utils/confirm';
+import { useSearchParams } from 'react-router-dom';
 import UserLayout from '@/layouts/UserLayout';
 import { useAuth } from '@/contexts/AuthContext';
-import { ROUTES } from '@/constants/routes';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { foodApi } from '@/services/api/foodApi';
 import { mealPlanApi } from '@/services/api/mealPlanApi';
@@ -123,7 +123,6 @@ function getMealTypeRestriction(categoryName: string, mealType: MealPlanItemPayl
 
 export default function WeeklyMealPlanPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const userId = Number(user?.id);
   const [initialSelectedDate] = useState(() => getInitialSelectedDate(searchParams.get('date')));
@@ -509,7 +508,7 @@ export default function WeeklyMealPlanPage() {
       setActionWarning(warnings);
       if (
         warnings.length > 0 &&
-        !window.confirm(`${warnings.join('\n\n')}\n\nBạn vẫn muốn thêm món này vào thực đơn?`)
+        !await confirmAction(`${warnings.join('\n\n')}\n\nBạn vẫn muốn thêm món này vào thực đơn?`)
       ) {
         return;
       }
@@ -586,13 +585,10 @@ export default function WeeklyMealPlanPage() {
   const deleteSelectedPlan = async () => {
     if (!selectedPlan) return;
 
-    const confirmed = window.confirm(
+    const confirmed = await confirmAction(
       `Bạn có chắc muốn xóa thực đơn ngày ${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(dateFromKey(selectedDate))}? Dữ liệu đã tạo sẽ bị xóa.`,
     );
-    if (!confirmed) {
-      navigate(ROUTES.dashboard);
-      return;
-    }
+    if (!confirmed) return;
 
     setActionLoading(true);
     setActionError(null);

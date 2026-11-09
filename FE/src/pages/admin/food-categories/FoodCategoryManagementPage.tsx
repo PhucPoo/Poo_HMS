@@ -1,4 +1,5 @@
 import FeedbackToast from '@/components/common/FeedbackToast';
+import { confirmAction } from '@/utils/confirm';
 import { toast } from 'sonner';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
@@ -141,7 +142,7 @@ export default function FoodCategoryManagementPage() {
   };
 
   const handleDelete = async (category: FoodCategoryDto) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa danh mục "${category.categoryName}" không?`)) return;
+    if (!await confirmAction(`Bạn có chắc muốn xóa danh mục "${category.categoryName}" không?`)) return;
 
     setActionLoading(true);
     setFeedback(null);

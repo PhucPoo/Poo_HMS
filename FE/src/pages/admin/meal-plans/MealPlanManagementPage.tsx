@@ -1,4 +1,5 @@
 import FeedbackToast from '@/components/common/FeedbackToast';
+import { confirmAction } from '@/utils/confirm';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { isAxiosError } from 'axios';
 import AdminLayout from '@/layouts/AdminLayout';
@@ -158,7 +159,7 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
   };
 
   const handleApprove = async (plan: AdminMealPlanDto) => {
-    if (!window.confirm(`Duyệt thực đơn ngày ${plan.planDate} của ${plan.userName || `người dùng #${plan.userID}`}?`)) return;
+    if (!await confirmAction(`Duyệt thực đơn ngày ${plan.planDate} của ${plan.userName || `người dùng #${plan.userID}`}?`)) return;
     setActionLoading(true);
     try {
       const response = await adminApi.approveMealPlan(plan.mealPlanID);
