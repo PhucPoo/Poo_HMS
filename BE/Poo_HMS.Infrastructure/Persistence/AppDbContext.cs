@@ -87,6 +87,7 @@ public class AppDbContext : DbContext
     // AI Knowledge
     // =========================
     public DbSet<AiKnowledgeMessage> AiKnowledgeMessages { get; set; }
+    public DbSet<AiChatConversation> AiChatConversations { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

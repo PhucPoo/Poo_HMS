@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
-import { aiChatApi, type AiChatMessage } from '@/services/api/aiChatApi';
+import {
+  aiChatApi,
+  type AiChatConversation,
+  type AiChatMessage,
+} from '@/services/api/aiChatApi';
 import './AIChatWidget.css';
 
 function getErrorMessage(error: unknown) {
@@ -17,10 +21,25 @@ function getErrorMessage(error: unknown) {
 export default function AIChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
+  const [conversations, setConversations] = useState<AiChatConversation[]>([]);
+  const [conversationId, setConversationId] = useState<number | null>(null);
+  const [tokenLimitReached, setTokenLimitReached] = useState(false);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const messageListRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    aiChatApi.getConversations()
+      .then(({ data }) => setConversations(data))
+      .catch((error: unknown) => {
+        console.error('Failed to load AI chat history:', error);
+        toast.error(getErrorMessage(error));
+      });
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -34,21 +53,33 @@ export default function AIChatWidget() {
     const content = draft.trim();
     if (!content || loading) return;
 
-    const conversation = [...messages.slice(-14), { role: 'user' as const, content }];
-    setMessages(conversation);
+    const previousMessages = messages;
+    const updatedMessages = [...messages, { role: 'user' as const, content }];
+    setMessages(updatedMessages);
     setDraft('');
     setLoading(true);
 
     try {
-      const response = await aiChatApi.sendMessage(conversation);
+      const response = await aiChatApi.sendMessage(conversationId, content);
       if (!response.data.success || !response.data.reply?.trim()) {
         throw new Error(response.data.message || 'Trợ lý AI chưa thể trả lời tin nhắn này.');
       }
-      setMessages([...conversation, { role: 'assistant', content: response.data.reply.trim() }]);
+      setMessages([...updatedMessages, { role: 'assistant', content: response.data.reply.trim() }]);
+      setConversationId(response.data.conversationId);
+      setTokenLimitReached(response.data.tokenLimitReached);
+      try {
+        const { data: updatedConversations } = await aiChatApi.getConversations();
+        setConversations(updatedConversations);
+      } catch (historyError) {
+        console.error('Failed to refresh AI chat history:', historyError);
+      }
     } catch (requestError) {
       console.error('Failed to send AI chat message:', requestError);
-      setMessages(messages);
+      setMessages(previousMessages);
       setDraft(content);
+      if (isAxiosError(requestError) && requestError.response?.status === 409) {
+        setTokenLimitReached(true);
+      }
       toast.error(getErrorMessage(requestError));
     } finally {
       setLoading(false);
@@ -58,8 +89,39 @@ export default function AIChatWidget() {
   const handleNewConversation = () => {
     if (loading) return;
     setMessages([]);
+    setConversationId(null);
+    setTokenLimitReached(false);
     setDraft('');
+    setShowHistory(false);
     inputRef.current?.focus();
+  };
+
+  const handleOpenConversation = async (id: number) => {
+    if (loading) return;
+    setLoading(true);
+    try {
+      const { data } = await aiChatApi.getConversation(id);
+      setConversationId(data.conversationId);
+      setMessages(data.messages);
+      setTokenLimitReached(data.tokenLimitReached);
+      setShowHistory(false);
+    } catch (error) {
+      console.error('Failed to open AI chat conversation:', error);
+      toast.error(getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteConversation = async (id: number) => {
+    try {
+      await aiChatApi.deleteConversation(id);
+      setConversations((current) => current.filter((conversation) => conversation.conversationId !== id));
+      if (conversationId === id) handleNewConversation();
+    } catch (error) {
+      console.error('Failed to delete AI chat conversation:', error);
+      toast.error(getErrorMessage(error));
+    }
   };
 
   return (
@@ -83,9 +145,22 @@ export default function AIChatWidget() {
               <button
                 type="button"
                 className="ai-chat-icon-button"
+                aria-label="Xem lịch sử trò chuyện"
+                title="Lịch sử trò chuyện"
+                disabled={loading}
+                onClick={() => setShowHistory((visible) => !visible)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
+                  <path d="M3 3v5h5m4-1v5l3 2" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="ai-chat-icon-button"
                 aria-label="Bắt đầu cuộc trò chuyện mới"
                 title="Cuộc trò chuyện mới"
-                disabled={loading || messages.length === 0}
+                disabled={loading || (messages.length === 0 && conversationId === null)}
                 onClick={handleNewConversation}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -107,14 +182,46 @@ export default function AIChatWidget() {
           </header>
 
           <div className="ai-chat-messages" ref={messageListRef} aria-live="polite">
-            {messages.length === 0 && (
+            {showHistory ? (
+              <div className="ai-chat-history">
+                <div className="ai-chat-history-heading">
+                  <h3>Lịch sử trò chuyện</h3>
+                  <button type="button" onClick={handleNewConversation} disabled={loading}>
+                    Cuộc trò chuyện mới
+                  </button>
+                </div>
+                {conversations.length === 0 ? (
+                  <p className="ai-chat-history-empty">Chưa có cuộc trò chuyện nào được lưu.</p>
+                ) : conversations.map((conversation) => (
+                  <div className="ai-chat-history-item" key={conversation.conversationId}>
+                    <button
+                      type="button"
+                      className="ai-chat-history-open"
+                      onClick={() => void handleOpenConversation(conversation.conversationId)}
+                      disabled={loading}
+                    >
+                      <span>{conversation.title}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="ai-chat-history-delete"
+                      aria-label={`Xóa cuộc trò chuyện ${conversation.title}`}
+                      onClick={() => void handleDeleteConversation(conversation.conversationId)}
+                      disabled={loading}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : messages.length === 0 ? (
               <div className="ai-chat-welcome">
                 <span className="ai-chat-welcome-icon" aria-hidden="true">✦</span>
                 <h3>Xin chào! Mình có thể giúp gì cho bạn?</h3>
                 <p>Hỏi mình về dinh dưỡng, món ăn hoặc thói quen sống khỏe nhé.</p>
               </div>
-            )}
-            {messages.map((message, index) => (
+            ) : null}
+            {!showHistory && messages.length > 0 && messages.map((message, index) => (
               <div
                 key={`${index}-${message.role}`}
                 className={`ai-chat-message ${message.role === 'user' ? 'is-user' : 'is-assistant'}`}
@@ -132,6 +239,11 @@ export default function AIChatWidget() {
             )}
           </div>
 
+          {tokenLimitReached && !showHistory && (
+            <p className="ai-chat-limit-notice">
+              Cuộc trò chuyện đã đạt giới hạn 50.000 token. Hãy bắt đầu cuộc trò chuyện mới.
+            </p>
+          )}
           <form className="ai-chat-form" onSubmit={handleSubmit}>
             <label className="ai-chat-sr-only" htmlFor="ai-chat-input">Tin nhắn</label>
             <input
@@ -142,12 +254,12 @@ export default function AIChatWidget() {
               onChange={(event) => setDraft(event.target.value)}
               placeholder="Nhập câu hỏi của bạn..."
               maxLength={2000}
-              disabled={loading}
+              disabled={loading || tokenLimitReached || showHistory}
             />
             <button
               type="submit"
               aria-label="Gửi tin nhắn"
-              disabled={loading || !draft.trim()}
+              disabled={loading || tokenLimitReached || showHistory || !draft.trim()}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="m22 2-7 20-4-9-9-4Z" />

@@ -29,7 +29,7 @@ public sealed class OllamaClient : IOllamaClient
     public string ChatModel { get; }
     public string EmbeddingModel { get; }
 
-    public async Task<string> ChatAsync(
+    public async Task<OllamaChatResult> ChatAsync(
         IReadOnlyList<OllamaChatMessage> messages,
         bool jsonFormat,
         bool think = false,
@@ -67,8 +67,15 @@ public sealed class OllamaClient : IOllamaClient
 
         var result = await response.Content.ReadFromJsonAsync<ChatResponse>(
             cancellationToken: cancellationToken);
-        return result?.Message?.Content?.Trim()
-            ?? throw new InvalidOperationException("Ollama returned an empty chat response.");
+        if (string.IsNullOrWhiteSpace(result?.Message?.Content))
+        {
+            throw new InvalidOperationException("Ollama returned an empty chat response.");
+        }
+
+        return new OllamaChatResult(
+            result.Message.Content.Trim(),
+            result.PromptEvalCount,
+            result.EvalCount);
     }
 
     public async Task<IReadOnlyList<float[]>> EmbedAsync(
@@ -152,6 +159,12 @@ public sealed class OllamaClient : IOllamaClient
     private sealed class ChatResponse
     {
         public OllamaMessage? Message { get; init; }
+
+        [JsonPropertyName("prompt_eval_count")]
+        public int PromptEvalCount { get; init; }
+
+        [JsonPropertyName("eval_count")]
+        public int EvalCount { get; init; }
     }
 
     private sealed class OllamaMessage

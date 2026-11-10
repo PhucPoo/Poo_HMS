@@ -1,13 +1,14 @@
 namespace Poo_HMS.Infrastructure.ExternalServices;
 
 public sealed record OllamaChatMessage(string Role, string Content);
+public sealed record OllamaChatResult(string Content, int PromptTokenCount, int CompletionTokenCount);
 
 public interface IOllamaClient
 {
     string ChatModel { get; }
     string EmbeddingModel { get; }
 
-    Task<string> ChatAsync(
+    Task<OllamaChatResult> ChatAsync(
         IReadOnlyList<OllamaChatMessage> messages,
         bool jsonFormat,
         bool think = false,

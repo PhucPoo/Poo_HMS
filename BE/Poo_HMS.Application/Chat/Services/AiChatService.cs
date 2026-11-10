@@ -30,7 +30,7 @@ public class AiChatService : IAiChatService
         _ollamaClient = ollamaClient;
     }
 
-    public async Task<string> GetReplyAsync(
+    public async Task<AiChatReplyDto> GetReplyAsync(
      IReadOnlyList<AiChatMessageDto> messages,
      CancellationToken cancellationToken = default)
     {
@@ -78,13 +78,22 @@ public class AiChatService : IAiChatService
                 """)
         };
 
-        answerMessages.Add(new OllamaChatMessage("user", question));
+        answerMessages.AddRange(messages
+            .Skip(Math.Max(0, messages.Count - 5))
+            .Select(message => new OllamaChatMessage(
+                message.Role.ToLowerInvariant(),
+                message.Content)));
 
-        return await _ollamaClient.ChatAsync(
+        var result = await _ollamaClient.ChatAsync(
             answerMessages,
             jsonFormat: false,
             false,
             cancellationToken);
+        return new AiChatReplyDto
+        {
+            Reply = result.Content,
+            TokenCount = result.PromptTokenCount + result.CompletionTokenCount
+        };
     }
 
     private static bool IsFoodRequest(string question) =>

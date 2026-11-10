@@ -4,7 +4,7 @@ namespace Poo_HMS.Application.Chat.Interfaces;
 
 public interface IAiChatService
 {
-    Task<string> GetReplyAsync(
+    Task<AiChatReplyDto> GetReplyAsync(
         IReadOnlyList<AiChatMessageDto> messages,
         CancellationToken cancellationToken = default);
 }

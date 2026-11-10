@@ -1,8 +1,8 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Poo_HMS.Application.Chat.DTOs;
 using Poo_HMS.Application.Chat.Interfaces;
-using Poo_HMS.Application.Chat.Services;
 
 namespace Poo_HMS.API.Controller;
 
@@ -11,49 +11,72 @@ namespace Poo_HMS.API.Controller;
 [Authorize]
 public class AiChatController : ControllerBase
 {
-    private const int MaxConversationCharacters = 12000;
-    private readonly IAiChatService _aiChatService;
+    private readonly IAiChatConversationService _conversationService;
 
-    public AiChatController(IAiChatService aiChatService)
+    public AiChatController(IAiChatConversationService conversationService)
     {
-        _aiChatService = aiChatService;
+        _conversationService = conversationService;
+    }
+
+    [HttpGet("conversations")]
+    public async Task<IActionResult> GetConversations(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        return Ok(await _conversationService.GetConversationsAsync(userId, cancellationToken));
+    }
+
+    [HttpGet("conversations/{conversationId:long}")]
+    public async Task<IActionResult> GetConversation(long conversationId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var conversation = await _conversationService.GetConversationAsync(userId, conversationId, cancellationToken);
+        return conversation is null
+            ? NotFound(new { message = "Không tìm thấy cuộc trò chuyện." })
+            : Ok(conversation);
+    }
+
+    [HttpDelete("conversations/{conversationId:long}")]
+    public async Task<IActionResult> DeleteConversation(long conversationId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        return await _conversationService.DeleteConversationAsync(userId, conversationId, cancellationToken)
+            ? NoContent()
+            : NotFound(new { message = "Không tìm thấy cuộc trò chuyện." });
     }
 
     [HttpPost("message")]
-    public async Task<IActionResult> SendMessage(
-        [FromBody] AiChatRequestDto request,
-        CancellationToken cancellationToken)
+    public async Task<IActionResult> SendMessage([FromBody] AiChatRequestDto request, CancellationToken cancellationToken)
     {
-        if (request.Messages.Count == 0 ||
-            !string.Equals(request.Messages[0].Role, "user", StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(request.Messages[^1].Role, "user", StringComparison.OrdinalIgnoreCase))
+        if (!TryGetUserId(out var userId))
         {
-            return BadRequest(new { message = "Cuộc trò chuyện phải bắt đầu và kết thúc bằng tin nhắn của bạn." });
+            return Unauthorized();
         }
 
-        var totalCharacters = 0;
-        for (var index = 0; index < request.Messages.Count; index++)
+        var result = await _conversationService.SendMessageAsync(userId, request, cancellationToken);
+        return result.Status switch
         {
-            var message = request.Messages[index];
-            var expectedRole = index % 2 == 0 ? "user" : "assistant";
-            if (!string.Equals(message.Role, expectedRole, StringComparison.OrdinalIgnoreCase))
+            AiChatSendStatus.NotFound => NotFound(new { message = "Không tìm thấy cuộc trò chuyện." }),
+            AiChatSendStatus.TokenLimitReached => Conflict(new
             {
-                return BadRequest(new { message = "Lịch sử trò chuyện không hợp lệ." });
-            }
-
-            totalCharacters += message.Content.Length;
-            if (totalCharacters > MaxConversationCharacters)
-            {
-                return BadRequest(new { message = "Cuộc trò chuyện quá dài. Hãy bắt đầu cuộc trò chuyện mới." });
-            }
-        }
-
-        var reply = await _aiChatService.GetReplyAsync(request.Messages, cancellationToken);
-        return Ok(new AiChatResponseDto
-        {
-            Success = true,
-            Message = "Đã tổng hợp thông tin phù hợp.",
-            Reply = reply
-        });
+                message = "Cuộc trò chuyện đã đạt giới hạn 50.000 token. Vui lòng tạo cuộc trò chuyện mới."
+            }),
+            AiChatSendStatus.Success => Ok(result.Response),
+            _ => throw new InvalidOperationException("Unknown chat send status.")
+        };
     }
+
+    private bool TryGetUserId(out int userId) =>
+        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
 }

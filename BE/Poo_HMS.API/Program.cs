@@ -50,9 +50,11 @@ builder.Services.AddSignalR();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAiChatService, AiChatService>();
+builder.Services.AddScoped<IAiChatConversationService, AiChatConversationService>();
 builder.Services.AddHttpClient<IOllamaClient, OllamaClient>(client =>
     client.Timeout = TimeSpan.FromMinutes(3));
 builder.Services.AddScoped<IKnowledgeRepository, KnowledgeRepository>();
+builder.Services.AddScoped<IAiChatConversationRepository, AiChatConversationRepository>();
 builder.Services.AddScoped<ICommunityService, CommunityService>();
 builder.Services.AddSingleton<IImageService>(
     new FileImageService(webRootPath));

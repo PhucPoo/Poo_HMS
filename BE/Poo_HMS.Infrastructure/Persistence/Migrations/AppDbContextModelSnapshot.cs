@@ -22,6 +22,48 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Poo_HMS.Domain.Entities.AiChatConversation", b =>
+                {
+                    b.Property<long>("AiChatConversationID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AiChatConversationID"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("MessagesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("TotalTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int>("UserID")
+                        .HasColumnType("int");
+
+                    b.HasKey("AiChatConversationID");
+
+                    b.HasIndex("UserID", "UpdatedAt");
+
+                    b.ToTable("AiChatConversations", (string)null);
+                });
+
             modelBuilder.Entity("Poo_HMS.Domain.Entities.AiKnowledgeMessage", b =>
                 {
                     b.Property<int>("AiKnowledgeMessageID")
@@ -1439,6 +1481,15 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("WorkoutID");
 
                     b.ToTable("WorkoutDetails", (string)null);
+                });
+
+            modelBuilder.Entity("Poo_HMS.Domain.Entities.AiChatConversation", b =>
+                {
+                    b.HasOne("Poo_HMS.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Comment", b =>

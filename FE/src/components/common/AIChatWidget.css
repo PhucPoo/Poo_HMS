@@ -145,6 +145,101 @@
   background: #f8faf9;
 }
 
+.ai-chat-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ai-chat-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.4rem;
+}
+
+.ai-chat-history-heading h3 {
+  margin: 0;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.ai-chat-history-heading button {
+  padding: 0.35rem 0.55rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #e5f3e9;
+  color: #176342;
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.ai-chat-history-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.65rem;
+  background: #fff;
+}
+
+.ai-chat-history-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: #1e293b;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ai-chat-history-open span {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-chat-history-delete {
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: #64748b;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.ai-chat-history-delete:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.ai-chat-history-empty {
+  margin: 0;
+  padding: 0.75rem 0;
+  color: #64748b;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.ai-chat-limit-notice {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
 .ai-chat-welcome {
   display: flex;
   flex: 1;
