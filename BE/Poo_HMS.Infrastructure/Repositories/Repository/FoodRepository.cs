@@ -69,8 +69,6 @@ public class FoodRepository : Repository<Food>, IFoodRepository
     }
 
     public async Task<IReadOnlyList<Food>> SearchForChatAsync(
-        decimal? minProtein,
-        decimal? maxCalories,
         string? category,
         CancellationToken cancellationToken = default)
     {
@@ -79,17 +77,28 @@ public class FoodRepository : Repository<Food>, IFoodRepository
             .Include(food => food.FoodCategory)
             .Where(food => food.IsActive);
 
-        if (minProtein.HasValue)
+        if (string.Equals(category, "Breakfast", StringComparison.OrdinalIgnoreCase))
         {
-            query = query.Where(food => food.Protein >= minProtein.Value);
+            query = query.Where(food =>
+                food.FoodCategory.CategoryName.Contains("Breakfast") ||
+                food.FoodCategory.CategoryName.Contains("Bữa sáng") ||
+                food.FoodCategory.CategoryName.Contains("Bua sang"));
         }
-
-        if (maxCalories.HasValue)
+        else if (string.Equals(category, "Lunch", StringComparison.OrdinalIgnoreCase))
         {
-            query = query.Where(food => food.Calories <= maxCalories.Value);
+            query = query.Where(food =>
+                food.FoodCategory.CategoryName.Contains("Lunch") ||
+                food.FoodCategory.CategoryName.Contains("Bữa trưa") ||
+                food.FoodCategory.CategoryName.Contains("Bua trua"));
         }
-
-        if (!string.IsNullOrWhiteSpace(category))
+        else if (string.Equals(category, "Dinner", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(food =>
+                food.FoodCategory.CategoryName.Contains("Dinner") ||
+                food.FoodCategory.CategoryName.Contains("Bữa tối") ||
+                food.FoodCategory.CategoryName.Contains("Bua toi"));
+        }
+        else if (!string.IsNullOrWhiteSpace(category))
         {
             query = query.Where(food => food.FoodCategory.CategoryName.Contains(category));
         }

@@ -47,7 +47,7 @@ public sealed class OllamaClient : IOllamaClient
             {
                 Temperature = jsonFormat ? 0 : 0.2,
                 NumCtx = 2048,
-                NumPredict = 150,
+                NumPredict = jsonFormat ? 64 : 128,
                 RepeatPenalty = 1.1
             }
         };

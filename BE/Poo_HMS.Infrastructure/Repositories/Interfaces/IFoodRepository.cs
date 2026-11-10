@@ -20,8 +20,6 @@ public interface IFoodRepository : IRepository<Food>
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Food>> SearchForChatAsync(
-        decimal? minProtein,
-        decimal? maxCalories,
         string? category,
         CancellationToken cancellationToken = default);
 
