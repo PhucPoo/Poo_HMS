@@ -468,7 +468,7 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.Property<int>("IngredientID")
                         .HasColumnType("int");
 
-                    b.Property<decimal>("Quantity")
+                    b.Property<decimal?>("Quantity")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
@@ -642,6 +642,10 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IngredientID"));
 
+                    b.Property<decimal?>("CaloriesPer100g")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -655,6 +659,10 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NutritionSource")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("Unit")
                         .HasMaxLength(50)

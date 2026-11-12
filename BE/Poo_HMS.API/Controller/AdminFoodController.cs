@@ -35,6 +35,20 @@ public class AdminFoodController : ControllerBase
     public async Task<IActionResult> GetFoodDetail(int foodId, CancellationToken cancellationToken)
         => HandleResult(await _adminFoodService.GetFoodDetailAsync(foodId, cancellationToken));
 
+    [HttpGet("ingredients")]
+    public async Task<IActionResult> GetIngredients(CancellationToken cancellationToken)
+        => HandleResult(await _adminFoodService.GetIngredientCatalogAsync(cancellationToken));
+
+    [HttpPost("ingredients")]
+    public async Task<IActionResult> CreateIngredient(
+        [FromBody] CreateIngredientRequestDto request,
+        CancellationToken cancellationToken)
+        => HandleResult(await _adminFoodService.CreateIngredientAsync(request, cancellationToken));
+
+    [HttpPost("backfill-ingredients")]
+    public async Task<IActionResult> BackfillIngredients(CancellationToken cancellationToken)
+        => HandleResult(await _adminFoodService.BackfillIngredientsAsync(cancellationToken));
+
     [HttpPost]
     public async Task<IActionResult> CreateFood([FromBody] CreateFoodRequestDto request, CancellationToken cancellationToken)
         => HandleResult(await _adminFoodService.CreateFoodAsync(request, cancellationToken));

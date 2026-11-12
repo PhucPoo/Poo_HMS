@@ -24,6 +24,12 @@ public interface IAdminFoodService
 
     Task<FoodResultDto> ManageIngredientsAsync(int foodId, List<ManageFoodIngredientRequestDto> request, CancellationToken cancellationToken = default);
 
+    Task<FoodResultDto> GetIngredientCatalogAsync(CancellationToken cancellationToken = default);
+
+    Task<FoodResultDto> CreateIngredientAsync(CreateIngredientRequestDto request, CancellationToken cancellationToken = default);
+
+    Task<FoodResultDto> BackfillIngredientsAsync(CancellationToken cancellationToken = default);
+
     Task<FoodResultDto> UpdateCookingInstructionsAsync(int foodId, int? cookingTime, string? difficulty, string? description, CancellationToken cancellationToken = default);
 
     Task<FoodResultDto> GetCategoriesAsync(CancellationToken cancellationToken = default);

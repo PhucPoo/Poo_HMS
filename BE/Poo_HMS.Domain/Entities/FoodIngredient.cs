@@ -5,7 +5,7 @@ public class FoodIngredient
     public int FoodIngredientID { get; set; }
     public int FoodID { get; set; }
     public int IngredientID { get; set; }
-    public decimal Quantity { get; set; }
+    public decimal? Quantity { get; set; }
     public string? Unit { get; set; }
 
     // Navigation

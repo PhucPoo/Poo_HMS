@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using Poo_HMS.Application.Foods.DTOs;
 using Poo_HMS.Application.Foods.Interfaces;
 using Poo_HMS.Domain.Entities;
@@ -7,6 +10,11 @@ namespace Poo_HMS.Application.Foods.Services;
 
 public class AdminFoodService : IAdminFoodService
 {
+    private const string UsdaSource = "USDA FoodData Central";
+    private static readonly Regex IngredientAmountRegex = new(
+        @"^\s*(?<amount>\d+(?:[.,]\d+)?(?:/\d+(?:[.,]\d+)?)?)\s*(?<unit>kg|g|gr|gram|grams|ml|l|quả|trái|củ|nhánh|tép|lát|muỗng|thìa|chén|bát|miếng|con|gói|bó|lá)?\s*(?<name>.+?)\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     private readonly IFoodRepository _foodRepository;
     private readonly IRepository<FoodCategory> _categoryRepository;
     private readonly IRepository<FoodIngredient> _foodIngredientRepository;
@@ -47,12 +55,22 @@ public class AdminFoodService : IAdminFoodService
             return Fail("Category was not found.");
         }
 
+        var requestedIngredients = request.Ingredients ?? new List<ManageFoodIngredientRequestDto>();
+        var ingredientBuild = await BuildFoodIngredientsAsync(
+            requestedIngredients,
+            requireCompleteNutrition: true,
+            cancellationToken);
+        if (ingredientBuild.Error is not null)
+        {
+            return Fail(ingredientBuild.Error);
+        }
+
         var food = new Food
         {
             CategoryID = request.CategoryID,
             FoodName = request.FoodName.Trim(),
             Description = request.Description?.Trim(),
-            Calories = request.Calories,
+            Calories = ingredientBuild.Calories!.Value,
             Protein = request.Protein,
             Carb = request.Carb,
             Fat = request.Fat,
@@ -74,19 +92,9 @@ public class AdminFoodService : IAdminFoodService
         await _foodRepository.AddAsync(food, cancellationToken);
         await _foodRepository.SaveChangesAsync(cancellationToken);
 
-        if (request.Ingredients.Count > 0)
-        {
-            var foodIngredients = request.Ingredients.Select(i => new FoodIngredient
-            {
-                FoodID = food.FoodID,
-                IngredientID = i.IngredientID,
-                Quantity = i.Quantity,
-                Unit = i.Unit?.Trim()
-            }).ToList();
-
-            await _foodIngredientRepository.AddRangeAsync(foodIngredients, cancellationToken);
-            await _foodIngredientRepository.SaveChangesAsync(cancellationToken);
-        }
+        ingredientBuild.Links.ForEach(link => link.FoodID = food.FoodID);
+        await _foodIngredientRepository.AddRangeAsync(ingredientBuild.Links, cancellationToken);
+        await _foodIngredientRepository.SaveChangesAsync(cancellationToken);
 
         var catDict = new Dictionary<int, string> { { category.CategoryID, category.CategoryName } };
         return new FoodResultDto
@@ -117,10 +125,23 @@ public class AdminFoodService : IAdminFoodService
             return Fail("Category was not found.");
         }
 
+        var requestedIngredients = request.Ingredients ?? new List<ManageFoodIngredientRequestDto>();
+        var ingredientBuild = await BuildFoodIngredientsAsync(
+            requestedIngredients,
+            requireCompleteNutrition: false,
+            cancellationToken);
+        if (ingredientBuild.Error is not null)
+        {
+            return Fail(ingredientBuild.Error);
+        }
+
         food.CategoryID = request.CategoryID;
         food.FoodName = request.FoodName.Trim();
         food.Description = request.Description?.Trim();
-        food.Calories = request.Calories;
+        if (ingredientBuild.Calories.HasValue)
+        {
+            food.Calories = ingredientBuild.Calories.Value;
+        }
         food.Protein = request.Protein;
         food.Carb = request.Carb;
         food.Fat = request.Fat;
@@ -140,24 +161,16 @@ public class AdminFoodService : IAdminFoodService
 
         _foodRepository.Update(food);
 
-        if (request.Ingredients.Count > 0)
+        if (requestedIngredients.Count > 0)
         {
             var existingIngredients = await _foodIngredientRepository.FindAsync(fi => fi.FoodID == foodId, cancellationToken);
             _foodIngredientRepository.RemoveRange(existingIngredients);
 
-            var newIngredients = request.Ingredients.Select(i => new FoodIngredient
-            {
-                FoodID = foodId,
-                IngredientID = i.IngredientID,
-                Quantity = i.Quantity,
-                Unit = i.Unit?.Trim()
-            }).ToList();
-
-            await _foodIngredientRepository.AddRangeAsync(newIngredients, cancellationToken);
+            ingredientBuild.Links.ForEach(link => link.FoodID = foodId);
+            await _foodIngredientRepository.AddRangeAsync(ingredientBuild.Links, cancellationToken);
         }
 
         await _foodRepository.SaveChangesAsync(cancellationToken);
-
         var catDict = new Dictionary<int, string> { { category.CategoryID, category.CategoryName } };
         return new FoodResultDto
         {
@@ -222,9 +235,7 @@ public class AdminFoodService : IAdminFoodService
             : await _ingredientRepository.FindAsync(
                 ingredient => ingredientIds.Contains(ingredient.IngredientID),
                 cancellationToken);
-        var ingredientNames = ingredients.ToDictionary(
-            ingredient => ingredient.IngredientID,
-            ingredient => ingredient.IngredientName);
+        var ingredientById = ingredients.ToDictionary(ingredient => ingredient.IngredientID);
         var reviews = await _reviewRepository.FindAsync(
             review => review.FoodID == foodId && review.Status == "Visible",
             cancellationToken);
@@ -259,11 +270,13 @@ public class AdminFoodService : IAdminFoodService
                 FoodIngredientID = ingredient.FoodIngredientID,
                 FoodID = ingredient.FoodID,
                 IngredientID = ingredient.IngredientID,
-                IngredientName = ingredientNames.TryGetValue(ingredient.IngredientID, out var name)
-                    ? name
+                IngredientName = ingredientById.TryGetValue(ingredient.IngredientID, out var linkedIngredient)
+                    ? linkedIngredient.IngredientName
                     : "Unknown",
                 Quantity = ingredient.Quantity,
-                Unit = ingredient.Unit
+                Unit = ingredient.Unit,
+                CaloriesPer100g = linkedIngredient?.CaloriesPer100g,
+                NutritionSource = linkedIngredient?.NutritionSource
             }).ToList(),
             AverageRating = reviews.Count > 0 ? Math.Round((decimal)reviews.Average(review => review.Rating), 1) : 0,
             ReviewCount = reviews.Count,
@@ -393,7 +406,22 @@ public class AdminFoodService : IAdminFoodService
             return Fail("Food was not found.");
         }
 
-        food.Calories = request.Calories;
+        var foodIngredients = await _foodIngredientRepository.FindAsync(
+            ingredient => ingredient.FoodID == foodId,
+            cancellationToken);
+        var ingredientIds = foodIngredients.Select(ingredient => ingredient.IngredientID).Distinct().ToList();
+        var ingredients = ingredientIds.Count == 0
+            ? Array.Empty<Ingredient>()
+            : await _ingredientRepository.FindAsync(
+                ingredient => ingredientIds.Contains(ingredient.IngredientID),
+                cancellationToken);
+        var calculatedCalories = CalculateCalories(foodIngredients, ingredients.ToDictionary(ingredient => ingredient.IngredientID));
+        if (!calculatedCalories.HasValue)
+        {
+            return Fail("Calories must be calculated from ingredient quantities and USDA values per 100 g.");
+        }
+
+        food.Calories = calculatedCalories.Value;
         food.Protein = request.Protein;
         food.Carb = request.Carb;
         food.Fat = request.Fat;
@@ -406,6 +434,7 @@ public class AdminFoodService : IAdminFoodService
         food.Zinc = request.Zinc;
         food.Magnesium = request.Magnesium;
         food.UpdatedAt = DateTime.UtcNow;
+        request.Calories = calculatedCalories.Value;
 
         _foodRepository.Update(food);
         await _foodRepository.SaveChangesAsync(cancellationToken);
@@ -430,30 +459,484 @@ public class AdminFoodService : IAdminFoodService
             return Fail("Food was not found.");
         }
 
+        var ingredientBuild = await BuildFoodIngredientsAsync(
+            request,
+            requireCompleteNutrition: false,
+            cancellationToken: cancellationToken);
+        if (ingredientBuild.Error is not null)
+        {
+            return Fail(ingredientBuild.Error);
+        }
+
         var existing = await _foodIngredientRepository.FindAsync(fi => fi.FoodID == foodId, cancellationToken);
         _foodIngredientRepository.RemoveRange(existing);
 
-        if (request.Count > 0)
+        if (ingredientBuild.Links.Count > 0)
         {
-            var newIngredients = request.Select(i => new FoodIngredient
-            {
-                FoodID = foodId,
-                IngredientID = i.IngredientID,
-                Quantity = i.Quantity,
-                Unit = i.Unit?.Trim()
-            }).ToList();
-
-            await _foodIngredientRepository.AddRangeAsync(newIngredients, cancellationToken);
+            ingredientBuild.Links.ForEach(link => link.FoodID = foodId);
+            await _foodIngredientRepository.AddRangeAsync(ingredientBuild.Links, cancellationToken);
         }
 
+        if (ingredientBuild.Calories.HasValue)
+        {
+            food.Calories = ingredientBuild.Calories.Value;
+        }
         food.UpdatedAt = DateTime.UtcNow;
         _foodRepository.Update(food);
         await _foodRepository.SaveChangesAsync(cancellationToken);
-
         return new FoodResultDto
         {
             Success = true,
             Message = $"Ingredients updated successfully ({request.Count} item(s))."
+        };
+    }
+
+    private async Task<(List<FoodIngredient> Links, decimal? Calories, string? Error)>
+        BuildFoodIngredientsAsync(
+            IReadOnlyList<ManageFoodIngredientRequestDto> request,
+            bool requireCompleteNutrition,
+            CancellationToken cancellationToken)
+    {
+        var links = new List<FoodIngredient>();
+        if (request.Count == 0)
+        {
+            return requireCompleteNutrition
+                ? (links, null, "Add at least one ingredient with a measured quantity before creating a food.")
+                : (links, null, null);
+        }
+
+        if (request.Any(item => item.IngredientID <= 0) ||
+            request.Select(item => item.IngredientID).Distinct().Count() != request.Count)
+        {
+            return (links, null, "Select each ingredient only once.");
+        }
+
+        if (request.Any(item => item.Quantity.HasValue && item.Quantity.Value <= 0))
+        {
+            return (links, null, "Ingredient quantities must be greater than zero.");
+        }
+
+        if (request.Any(item => item.Quantity.HasValue && item.Quantity.Value > 99999999.99m))
+        {
+            return (links, null, "Ingredient quantities cannot exceed 99999999.99.");
+        }
+
+        var ingredientIds = request.Select(item => item.IngredientID).ToList();
+        var ingredients = await _ingredientRepository.FindAsync(
+            ingredient => ingredientIds.Contains(ingredient.IngredientID),
+            cancellationToken);
+        var ingredientById = ingredients.ToDictionary(ingredient => ingredient.IngredientID);
+        if (ingredientById.Count != ingredientIds.Count)
+        {
+            return (links, null, "One or more selected ingredients were not found.");
+        }
+
+        foreach (var item in request)
+        {
+            var ingredient = ingredientById[item.IngredientID];
+
+            if (requireCompleteNutrition &&
+                (!item.Quantity.HasValue ||
+                 !IsMassUnit(item.Unit) ||
+                 !ingredient.CaloriesPer100g.HasValue))
+            {
+                return (
+                    links,
+                    null,
+                    $"'{ingredient.IngredientName}' needs a measured gram quantity and a kcal/100 g value in Ingredients before this food can be created.");
+            }
+
+            links.Add(new FoodIngredient
+            {
+                IngredientID = item.IngredientID,
+                Quantity = item.Quantity,
+                Unit = item.Unit?.Trim()
+            });
+        }
+
+        return (
+            links,
+            CalculateCalories(links, ingredientById),
+            null);
+    }
+
+    private async Task RecalculateFoodsUsingIngredientsAsync(
+        IReadOnlyCollection<int> ingredientIds,
+        CancellationToken cancellationToken)
+    {
+        if (ingredientIds.Count == 0)
+        {
+            return;
+        }
+
+        var relatedLinks = await _foodIngredientRepository.FindAsync(
+            link => ingredientIds.Contains(link.IngredientID),
+            cancellationToken);
+        var foodIds = relatedLinks.Select(link => link.FoodID).Distinct().ToList();
+        if (foodIds.Count == 0)
+        {
+            return;
+        }
+
+        var allFoodLinks = await _foodIngredientRepository.FindAsync(
+            link => foodIds.Contains(link.FoodID),
+            cancellationToken);
+        var linkedIngredientIds = allFoodLinks.Select(link => link.IngredientID).Distinct().ToList();
+        var ingredients = await _ingredientRepository.FindAsync(
+            ingredient => linkedIngredientIds.Contains(ingredient.IngredientID),
+            cancellationToken);
+        var ingredientById = ingredients.ToDictionary(ingredient => ingredient.IngredientID);
+
+        foreach (var group in allFoodLinks.GroupBy(link => link.FoodID))
+        {
+            var calories = CalculateCalories(group.ToList(), ingredientById);
+            if (!calories.HasValue)
+            {
+                continue;
+            }
+
+            var food = await _foodRepository.GetByIdAsync(group.Key, cancellationToken);
+            if (food is null)
+            {
+                continue;
+            }
+
+            food.Calories = calories.Value;
+            food.UpdatedAt = DateTime.UtcNow;
+            _foodRepository.Update(food);
+        }
+
+        await _foodRepository.SaveChangesAsync(cancellationToken);
+    }
+
+    private static decimal? CalculateCalories(
+        IReadOnlyCollection<FoodIngredient> foodIngredients,
+        IReadOnlyDictionary<int, Ingredient> ingredients)
+    {
+        if (foodIngredients.Count == 0)
+        {
+            return null;
+        }
+
+        decimal totalCalories = 0;
+        foreach (var foodIngredient in foodIngredients)
+        {
+            if (!foodIngredient.Quantity.HasValue ||
+                !TryConvertToGrams(foodIngredient.Quantity.Value, foodIngredient.Unit, out var quantityInGrams) ||
+                !ingredients.TryGetValue(foodIngredient.IngredientID, out var ingredient) ||
+                !ingredient.CaloriesPer100g.HasValue)
+            {
+                return null;
+            }
+
+            totalCalories += ingredient.CaloriesPer100g.Value * quantityInGrams / 100m;
+        }
+
+        return Math.Round(totalCalories, 2, MidpointRounding.AwayFromZero);
+    }
+
+    private static bool IsMassUnit(string? unit)
+    {
+        return unit?.Trim().ToLowerInvariant() is "g" or "gr" or "gram" or "grams" or "kg";
+    }
+
+    private static bool TryConvertToGrams(decimal quantity, string? unit, out decimal quantityInGrams)
+    {
+        switch (unit?.Trim().ToLowerInvariant())
+        {
+            case "g":
+            case "gr":
+            case "gram":
+            case "grams":
+                quantityInGrams = quantity;
+                return true;
+            case "kg":
+                quantityInGrams = quantity * 1000m;
+                return true;
+            default:
+                quantityInGrams = 0;
+                return false;
+        }
+    }
+
+    private static IReadOnlyList<ParsedIngredient> ParseIngredientsFromDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return Array.Empty<ParsedIngredient>();
+        }
+
+        var markerIndex = description.IndexOf("Nguyên liệu", StringComparison.OrdinalIgnoreCase);
+        if (markerIndex < 0)
+        {
+            return Array.Empty<ParsedIngredient>();
+        }
+
+        var colonIndex = description.IndexOf(':', markerIndex);
+        if (colonIndex < 0)
+        {
+            return Array.Empty<ParsedIngredient>();
+        }
+
+        var ingredientsText = description[(colonIndex + 1)..];
+        foreach (var endMarker in new[] { "Cách làm", "Cách chế biến", "Hướng dẫn", "Dinh dưỡng" })
+        {
+            var endIndex = ingredientsText.IndexOf(endMarker, StringComparison.OrdinalIgnoreCase);
+            if (endIndex >= 0)
+            {
+                ingredientsText = ingredientsText[..endIndex];
+            }
+        }
+
+        var parsed = new List<ParsedIngredient>();
+        foreach (var itemText in Regex.Split(ingredientsText, @"[,;\r\n]|\s+\bvà\b\s+", RegexOptions.IgnoreCase))
+        {
+            var text = itemText.Trim().Trim('.', '-', '•');
+            if (text.Length == 0)
+            {
+                continue;
+            }
+
+            var match = IngredientAmountRegex.Match(text);
+            if (!match.Success || string.IsNullOrWhiteSpace(match.Groups["name"].Value))
+            {
+                parsed.Add(new ParsedIngredient(text, null, null));
+                continue;
+            }
+
+            var name = match.Groups["name"].Value.Trim().Trim('.', '-', '•');
+            var amount = ParseAmount(match.Groups["amount"].Value);
+            var unit = match.Groups["unit"].Value.ToLowerInvariant();
+            if (unit == "kg")
+            {
+                amount *= 1000m;
+                unit = "g";
+            }
+            else if (unit is "gr" or "gram" or "grams")
+            {
+                unit = "g";
+            }
+
+            parsed.Add(new ParsedIngredient(name, amount, unit.Length == 0 ? null : unit));
+        }
+
+        return parsed
+            .GroupBy(item => NormalizeIngredientName(item.Name))
+            .Select(group =>
+            {
+                var first = group.First();
+                var sameUnit = group.All(item => string.Equals(item.Unit, first.Unit, StringComparison.OrdinalIgnoreCase));
+                var allQuantitiesKnown = group.All(item => item.Quantity.HasValue);
+                return new ParsedIngredient(
+                    first.Name,
+                    sameUnit && allQuantitiesKnown ? group.Sum(item => item.Quantity!.Value) : null,
+                    sameUnit ? first.Unit : null);
+            })
+            .ToList();
+    }
+
+    private static decimal ParseAmount(string value)
+    {
+        var normalized = value.Replace(',', '.');
+        var fractionParts = normalized.Split('/');
+        if (fractionParts.Length == 2 &&
+            decimal.TryParse(fractionParts[0], NumberStyles.Number, CultureInfo.InvariantCulture, out var numerator) &&
+            decimal.TryParse(fractionParts[1], NumberStyles.Number, CultureInfo.InvariantCulture, out var denominator) &&
+            denominator != 0)
+        {
+            return numerator / denominator;
+        }
+
+        return decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)
+            ? amount
+            : 0;
+    }
+
+    private static string NormalizeIngredientName(string name)
+    {
+        var decomposed = name.Trim().Normalize(NormalizationForm.FormD);
+        var normalized = new StringBuilder(decomposed.Length);
+        foreach (var character in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+            {
+                normalized.Append(character);
+            }
+        }
+
+        return normalized.ToString()
+            .Replace('đ', 'd')
+            .Replace('Đ', 'D')
+            .ToLowerInvariant();
+    }
+
+    private static IngredientCatalogDto MapIngredientToDto(Ingredient ingredient)
+    {
+        return new IngredientCatalogDto
+        {
+            IngredientID = ingredient.IngredientID,
+            IngredientName = ingredient.IngredientName,
+            CaloriesPer100g = ingredient.CaloriesPer100g,
+            NutritionSource = ingredient.NutritionSource
+        };
+    }
+
+    private sealed record ParsedIngredient(string Name, decimal? Quantity, string? Unit);
+
+    public async Task<FoodResultDto> GetIngredientCatalogAsync(CancellationToken cancellationToken = default)
+    {
+        var ingredients = await _ingredientRepository.GetAllAsync(cancellationToken);
+        var catalog = ingredients
+            .OrderBy(ingredient => ingredient.IngredientName)
+            .Select(ingredient => MapIngredientToDto(ingredient))
+            .ToList();
+
+        return new FoodResultDto
+        {
+            Success = true,
+            Message = $"Retrieved {catalog.Count} ingredient(s).",
+            IngredientCatalog = catalog
+        };
+    }
+
+    public async Task<FoodResultDto> CreateIngredientAsync(
+        CreateIngredientRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.IngredientName))
+        {
+            return Fail("Ingredient name is required.");
+        }
+
+        if (request.CaloriesPer100g < 0 || request.CaloriesPer100g > 999999.99m)
+        {
+            return Fail("Calories per 100 g must be between 0 and 999999.99.");
+        }
+
+        if (request.IngredientName.Trim().Length > 100)
+        {
+            return Fail("Ingredient names can contain up to 100 characters.");
+        }
+
+        var normalizedName = NormalizeIngredientName(request.IngredientName);
+        var ingredients = await _ingredientRepository.GetAllAsync(cancellationToken);
+        if (ingredients.Any(ingredient => NormalizeIngredientName(ingredient.IngredientName) == normalizedName))
+        {
+            return Fail("An ingredient with this name already exists.");
+        }
+
+        var ingredient = new Ingredient
+        {
+            IngredientName = request.IngredientName.Trim(),
+            Unit = "g",
+            CaloriesPer100g = request.CaloriesPer100g,
+            NutritionSource = UsdaSource,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _ingredientRepository.AddAsync(ingredient, cancellationToken);
+        await _ingredientRepository.SaveChangesAsync(cancellationToken);
+
+        return new FoodResultDto
+        {
+            Success = true,
+            Message = "Ingredient created successfully.",
+            Ingredient = MapIngredientToDto(ingredient)
+        };
+    }
+
+    public async Task<FoodResultDto> BackfillIngredientsAsync(CancellationToken cancellationToken = default)
+    {
+        var foods = await _foodRepository.GetAllAsync(cancellationToken);
+        var ingredients = (await _ingredientRepository.GetAllAsync(cancellationToken)).ToList();
+        var existingLinks = await _foodIngredientRepository.GetAllAsync(cancellationToken);
+        var ingredientByName = ingredients
+            .GroupBy(ingredient => NormalizeIngredientName(ingredient.IngredientName))
+            .ToDictionary(group => group.Key, group => group.First());
+        var existingIngredientNamesByFood = existingLinks
+            .Select(link => (
+                link.FoodID,
+                IngredientName: ingredients.FirstOrDefault(ingredient => ingredient.IngredientID == link.IngredientID)?.IngredientName))
+            .Where(item => !string.IsNullOrWhiteSpace(item.IngredientName))
+            .Select(item => (item.FoodID, NormalizedName: NormalizeIngredientName(item.IngredientName!)))
+            .ToHashSet();
+        var pendingPairs = new HashSet<(int FoodID, string NormalizedName)>();
+        var pendingLinks = new List<(int FoodID, Ingredient Ingredient, ParsedIngredient Parsed)>();
+        var newIngredientCount = 0;
+        var updatedFoodCount = 0;
+
+        foreach (var food in foods)
+        {
+            var parsedIngredients = ParseIngredientsFromDescription(food.Description);
+            var addedToFood = false;
+            foreach (var parsed in parsedIngredients)
+            {
+                var normalizedName = NormalizeIngredientName(parsed.Name);
+                if (normalizedName.Length == 0)
+                {
+                    continue;
+                }
+
+                if (!pendingPairs.Add((food.FoodID, normalizedName)) ||
+                    existingIngredientNamesByFood.Contains((food.FoodID, normalizedName)))
+                {
+                    continue;
+                }
+
+                if (!ingredientByName.TryGetValue(normalizedName, out var ingredient))
+                {
+                    ingredient = new Ingredient
+                    {
+                        IngredientName = parsed.Name,
+                        Unit = "g",
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    await _ingredientRepository.AddAsync(ingredient, cancellationToken);
+                    ingredients.Add(ingredient);
+                    ingredientByName[normalizedName] = ingredient;
+                    newIngredientCount++;
+                }
+
+                pendingLinks.Add((food.FoodID, ingredient, parsed));
+                addedToFood = true;
+            }
+
+            if (addedToFood)
+            {
+                updatedFoodCount++;
+            }
+        }
+
+        if (newIngredientCount > 0)
+        {
+            await _ingredientRepository.SaveChangesAsync(cancellationToken);
+        }
+
+        var newLinks = pendingLinks.Select(pending => new FoodIngredient
+        {
+            FoodID = pending.FoodID,
+            IngredientID = pending.Ingredient.IngredientID,
+            Quantity = pending.Parsed.Quantity,
+            Unit = pending.Parsed.Unit
+        }).ToList();
+
+        if (newLinks.Count > 0)
+        {
+            await _foodIngredientRepository.AddRangeAsync(newLinks, cancellationToken);
+        }
+
+        if (newLinks.Count > 0)
+        {
+            await _foodRepository.SaveChangesAsync(cancellationToken);
+            await RecalculateFoodsUsingIngredientsAsync(
+                newLinks.Select(link => link.IngredientID).Distinct().ToList(),
+                cancellationToken);
+        }
+
+        return new FoodResultDto
+        {
+            Success = true,
+            Message = $"Parsed descriptions for {foods.Count} food(s); added {newIngredientCount} ingredient(s) and {newLinks.Count} food-ingredient link(s) across {updatedFoodCount} food(s). Existing calories were preserved unless every ingredient has a measured quantity and kcal/100 g value in Ingredients."
         };
     }
 

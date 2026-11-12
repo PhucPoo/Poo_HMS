@@ -22,6 +22,12 @@ public class IngredientConfiguration : IEntityTypeConfiguration<Ingredient>
         builder.Property(i => i.Description)
             .HasMaxLength(500);
 
+        builder.Property(i => i.CaloriesPer100g)
+            .HasPrecision(8, 2);
+
+        builder.Property(i => i.NutritionSource)
+            .HasMaxLength(200);
+
         builder.Property(i => i.CreatedAt)
             .HasDefaultValueSql("GETDATE()");
     }

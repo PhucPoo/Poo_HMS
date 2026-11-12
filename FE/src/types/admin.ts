@@ -94,8 +94,17 @@ export interface AdminFoodIngredientDto {
   foodID: number;
   ingredientID: number;
   ingredientName: string;
-  quantity: number;
+  quantity: number | null;
   unit?: string;
+  caloriesPer100g?: number | null;
+  nutritionSource?: string | null;
+}
+
+export interface AdminIngredientCatalogDto {
+  ingredientID: number;
+  ingredientName: string;
+  caloriesPer100g?: number | null;
+  nutritionSource?: string | null;
 }
 
 export interface AdminFoodDetailDto extends AdminFoodDto {
@@ -124,6 +133,8 @@ export interface AdminFoodResultDto {
   foodDetail?: AdminFoodDetailDto;
   categories?: FoodCategoryDto[];
   category?: FoodCategoryDto;
+  ingredientCatalog?: AdminIngredientCatalogDto[];
+  ingredient?: AdminIngredientCatalogDto;
 }
 
 export interface MealPlanDetailItemDto {

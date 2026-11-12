@@ -6,7 +6,12 @@ import AdminTitleBar from '@/components/admin/AdminTitleBar';
 import { adminApi } from '@/services/api/adminApi';
 import { useAutoDismiss } from '@/hooks/useAutoDismiss';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
-import { AdminFoodDetailDto, AdminFoodDto, FoodCategoryDto } from '@/types/admin';
+import {
+  AdminFoodDetailDto,
+  AdminFoodDto,
+  AdminIngredientCatalogDto,
+  FoodCategoryDto,
+} from '@/types/admin';
 import '@/pages/admin/admin.css';
 import './food-management.css';
 
@@ -31,6 +36,13 @@ interface FoodFormState {
   cookingTime: number;
   difficulty: string;
   isActive: boolean;
+  ingredients: FoodIngredientFormRow[];
+}
+
+interface FoodIngredientFormRow {
+  ingredientID: number;
+  quantity: string;
+  unit: string;
 }
 
 const initialFormState: FoodFormState = {
@@ -53,6 +65,7 @@ const initialFormState: FoodFormState = {
   cookingTime: 20,
   difficulty: 'Dễ',
   isActive: true,
+  ingredients: [],
 };
 
 const nutritionFields: {
@@ -74,9 +87,28 @@ const nutritionFields: {
   { key: 'magnesium', label: 'Magie', unit: 'mg' },
 ];
 
+const getApiErrorMessage = (error: unknown, fallback: string): string => {
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const response = error.response;
+    if (typeof response === 'object' && response !== null && 'data' in response) {
+      const data = response.data;
+      if (
+        typeof data === 'object' &&
+        data !== null &&
+        'message' in data &&
+        typeof data.message === 'string'
+      ) {
+        return data.message;
+      }
+    }
+  }
+  return error instanceof Error ? error.message : fallback;
+};
+
 export const FoodManagementPage: React.FC = () => {
   const [foods, setFoods] = useState<AdminFoodDto[]>([]);
   const [categories, setCategories] = useState<FoodCategoryDto[]>([]);
+  const [ingredientCatalog, setIngredientCatalog] = useState<AdminIngredientCatalogDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,6 +131,11 @@ export const FoodManagementPage: React.FC = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [isIngredientFormOpen, setIsIngredientFormOpen] = useState(false);
+  const [newIngredient, setNewIngredient] = useState({
+    ingredientName: '',
+    caloriesPer100g: '',
+  });
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   useAutoDismiss(Boolean(feedbackMessage), () => setFeedbackMessage(null), feedbackMessage);
 
@@ -110,6 +147,18 @@ export const FoodManagementPage: React.FC = () => {
       }
     } catch (err) {
       console.error('Failed to load food categories:', err);
+    }
+  };
+
+  const fetchIngredientCatalog = async () => {
+    try {
+      const response = await adminApi.getIngredients();
+      if (response.data.success && response.data.ingredientCatalog) {
+        setIngredientCatalog(response.data.ingredientCatalog);
+      }
+    } catch (err) {
+      console.error('Failed to load ingredient catalog:', err);
+      setFeedbackMessage({ type: 'error', text: 'Không thể tải danh sách nguyên liệu.' });
     }
   };
 
@@ -152,6 +201,7 @@ export const FoodManagementPage: React.FC = () => {
 
   useEffect(() => {
     fetchCategories();
+    fetchIngredientCatalog();
   }, []);
 
   useEffect(() => {
@@ -178,6 +228,8 @@ export const FoodManagementPage: React.FC = () => {
   // Open Create Modal
   const handleOpenCreateModal = () => {
     setEditingFood(null);
+    setIsIngredientFormOpen(false);
+    setNewIngredient({ ingredientName: '', caloriesPer100g: '' });
     setFormData({
       ...initialFormState,
       categoryID: categories.length > 0 ? categories[0].categoryID : 1,
@@ -186,31 +238,58 @@ export const FoodManagementPage: React.FC = () => {
   };
 
   // Open Edit Modal
-  const handleOpenEditModal = (food: AdminFoodDto) => {
-    setEditingFood(food);
-    setFormData({
-      foodID: food.foodID,
-      categoryID: food.categoryID,
-      foodName: food.foodName,
-      description: food.description || '',
-      calories: food.calories,
-      protein: food.protein,
-      carb: food.carb,
-      fat: food.fat,
-      fiber: food.fiber ?? 0,
-      vitaminA: food.vitaminA ?? 0,
-      vitaminC: food.vitaminC ?? 0,
-      vitaminD: food.vitaminD ?? 0,
-      calcium: food.calcium ?? 0,
-      iron: food.iron ?? 0,
-      zinc: food.zinc ?? 0,
-      magnesium: food.magnesium ?? 0,
-      image: food.image || '',
-      cookingTime: food.cookingTime || 20,
-      difficulty: food.difficulty || 'Dễ',
-      isActive: food.isActive,
-    });
-    setIsFormModalOpen(true);
+  const handleOpenEditModal = async (food: AdminFoodDto) => {
+    try {
+      setActionLoading(true);
+      const response = await adminApi.getFoodById(food.foodID);
+      if (!response.data.success || !response.data.foodDetail) {
+        throw new Error(response.data.message || 'Không tải được thành phần món ăn.');
+      }
+
+      const detail = response.data.foodDetail;
+      setEditingFood(food);
+      setIsIngredientFormOpen(false);
+      setNewIngredient({
+        ingredientName: '',
+        caloriesPer100g: '',
+      });
+      setFormData({
+        foodID: detail.foodID,
+        categoryID: detail.categoryID,
+        foodName: detail.foodName,
+        description: detail.description || '',
+        calories: detail.calories,
+        protein: detail.protein,
+        carb: detail.carb,
+        fat: detail.fat,
+        fiber: detail.fiber ?? 0,
+        vitaminA: detail.vitaminA ?? 0,
+        vitaminC: detail.vitaminC ?? 0,
+        vitaminD: detail.vitaminD ?? 0,
+        calcium: detail.calcium ?? 0,
+        iron: detail.iron ?? 0,
+        zinc: detail.zinc ?? 0,
+        magnesium: detail.magnesium ?? 0,
+        image: detail.image || '',
+        cookingTime: detail.cookingTime || 20,
+        difficulty: detail.difficulty || 'Dễ',
+        isActive: detail.isActive,
+        ingredients: detail.ingredients.map((ingredient) => ({
+          ingredientID: ingredient.ingredientID,
+          quantity: ingredient.quantity == null ? '' : String(ingredient.quantity),
+          unit: ingredient.unit || 'g',
+        })),
+      });
+      setIsFormModalOpen(true);
+    } catch (err) {
+      console.error('Failed to load food ingredients for editing:', err);
+      setFeedbackMessage({
+        type: 'error',
+        text: getApiErrorMessage(err, 'Không thể tải thành phần món ăn.'),
+      });
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const handleViewDetails = async (food: AdminFoodDto) => {
@@ -247,11 +326,50 @@ export const FoodManagementPage: React.FC = () => {
       return;
     }
 
+    if (!editingFood && formData.ingredients.length === 0) {
+      toast.error('Thêm ít nhất một nguyên liệu trước khi tạo món ăn.');
+      return;
+    }
+
+    if (formData.ingredients.some((ingredient) => ingredient.ingredientID <= 0)) {
+      toast.error('Vui lòng chọn nguyên liệu cho tất cả các dòng.');
+      return;
+    }
+
+    if (
+      !editingFood &&
+      formData.ingredients.some((ingredient) => {
+        const catalogIngredient = ingredientCatalog.find(
+          (item) => item.ingredientID === ingredient.ingredientID,
+        );
+        return (
+          !ingredient.quantity.trim() ||
+          Number(ingredient.quantity) <= 0 ||
+          !['g', 'kg'].includes(ingredient.unit.toLowerCase()) ||
+          catalogIngredient?.caloriesPer100g == null
+        );
+      })
+    ) {
+      toast.error('Món mới cần định lượng g/kg và kcal/100 g đã lưu trong danh mục nguyên liệu.');
+      return;
+    }
+
+    const payload = {
+      ...formData,
+      calories: calculatedCalories ?? formData.calories,
+      ingredients: formData.ingredients.map((ingredient) => ({
+        ingredientID: ingredient.ingredientID,
+        quantity: ingredient.quantity.trim() ? Number(ingredient.quantity) : null,
+        unit: ingredient.unit,
+      })),
+    };
+
     try {
       setActionLoading(true);
       if (editingFood) {
         // Update
-        const res = await adminApi.updateFood(editingFood.foodID, formData);
+        const res = await adminApi.updateFood(editingFood.foodID, payload);
+        if (!res.data.success) throw new Error(res.data.message);
         if (res.data.success) {
           setFeedbackMessage({
             type: 'success',
@@ -262,7 +380,8 @@ export const FoodManagementPage: React.FC = () => {
         }
       } else {
         // Create
-        const res = await adminApi.createFood(formData);
+        const res = await adminApi.createFood(payload);
+        if (!res.data.success) throw new Error(res.data.message);
         if (res.data.success) {
           setFeedbackMessage({
             type: 'success',
@@ -276,12 +395,129 @@ export const FoodManagementPage: React.FC = () => {
       console.error('Failed to save food:', err);
       setFeedbackMessage({
         type: 'error',
-        text: 'Có lỗi xảy ra khi lưu món ăn. Vui lòng kiểm tra lại dữ liệu.',
+        text: getApiErrorMessage(err, 'Có lỗi xảy ra khi lưu món ăn. Vui lòng kiểm tra lại dữ liệu.'),
       });
     } finally {
       setActionLoading(false);
     }
   };
+
+  const handleAddIngredientRow = () => {
+    setFormData((current) => ({
+      ...current,
+      ingredients: [
+        ...current.ingredients,
+        { ingredientID: 0, quantity: '', unit: 'g' },
+      ],
+    }));
+  };
+
+  const handleIngredientSelection = (index: number, ingredientID: number) => {
+    setFormData((current) => ({
+      ...current,
+      ingredients: current.ingredients.map((ingredient, rowIndex) =>
+        rowIndex === index
+          ? {
+              ...ingredient,
+              ingredientID,
+            }
+          : ingredient,
+      ),
+    }));
+  };
+
+  const handleCreateIngredient = async () => {
+    if (
+      !newIngredient.ingredientName.trim() ||
+      !newIngredient.caloriesPer100g.trim()
+    ) {
+      toast.error('Nhập tên nguyên liệu và kcal/100 g.');
+      return;
+    }
+
+    const calories = Number(newIngredient.caloriesPer100g);
+    if (!Number.isFinite(calories) || calories < 0) {
+      toast.error('Kcal/100 g phải là số không âm.');
+      return;
+    }
+
+    try {
+      setActionLoading(true);
+      const response = await adminApi.createIngredient({
+        ingredientName: newIngredient.ingredientName.trim(),
+        caloriesPer100g: calories,
+      });
+      const createdIngredient = response.data.ingredient;
+      if (!response.data.success || !createdIngredient) {
+        throw new Error(response.data.message || 'Không thể thêm nguyên liệu.');
+      }
+
+      setIngredientCatalog((current) => [...current, createdIngredient]);
+      setFormData((current) => ({
+        ...current,
+        ingredients: [
+          ...current.ingredients,
+          {
+            ingredientID: createdIngredient.ingredientID,
+            quantity: '',
+            unit: 'g',
+          },
+        ],
+      }));
+      setNewIngredient({ ingredientName: '', caloriesPer100g: '' });
+      setIsIngredientFormOpen(false);
+    } catch (err) {
+      console.error('Failed to create ingredient:', err);
+      setFeedbackMessage({
+        type: 'error',
+        text: getApiErrorMessage(err, 'Không thể thêm nguyên liệu.'),
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleBackfillIngredients = async () => {
+    try {
+      setActionLoading(true);
+      const response = await adminApi.backfillFoodIngredients();
+      if (!response.data.success) {
+        throw new Error(response.data.message || 'Không thể bổ sung nguyên liệu.');
+      }
+      setFeedbackMessage({ type: 'success', text: response.data.message });
+      await fetchIngredientCatalog();
+    } catch (err) {
+      console.error('Failed to backfill ingredients:', err);
+      setFeedbackMessage({
+        type: 'error',
+        text: getApiErrorMessage(err, 'Không thể bổ sung nguyên liệu từ mô tả.'),
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const calculatedCalories = formData.ingredients.length > 0 &&
+    formData.ingredients.every((ingredient) => {
+      const quantity = Number(ingredient.quantity);
+      const calories = ingredientCatalog.find(
+        (item) => item.ingredientID === ingredient.ingredientID,
+      )?.caloriesPer100g;
+      return quantity > 0 &&
+        Number.isFinite(quantity) &&
+        calories != null &&
+        calories >= 0 &&
+        Number.isFinite(calories) &&
+        ['g', 'kg'].includes(ingredient.unit.toLowerCase());
+    })
+    ? Math.round(formData.ingredients.reduce((total, ingredient) => {
+        const quantity = Number(ingredient.quantity) * (ingredient.unit.toLowerCase() === 'kg' ? 1000 : 1);
+        const caloriesPer100g = ingredientCatalog.find(
+          (item) => item.ingredientID === ingredient.ingredientID,
+        )?.caloriesPer100g ?? 0;
+        return total + caloriesPer100g * quantity / 100;
+      }, 0) * 100) / 100
+    : null;
 
   // Toggle Active Status
   const handleToggleStatus = async (food: AdminFoodDto) => {
@@ -396,6 +632,15 @@ export const FoodManagementPage: React.FC = () => {
 
               <button type="submit" className="admin-btn-secondary">
                 Tìm kiếm
+              </button>
+
+              <button
+                type="button"
+                className="admin-btn-secondary"
+                onClick={handleBackfillIngredients}
+                disabled={actionLoading}
+              >
+                Bổ sung nguyên liệu từ mô tả
               </button>
 
               <button
@@ -673,10 +918,196 @@ export const FoodManagementPage: React.FC = () => {
                     </div>
                   </div>
 
+                  <section className="food-ingredients-section" aria-labelledby="food-ingredients-heading">
+                    <div className="food-ingredients-heading">
+                      <div>
+                        <h5 id="food-ingredients-heading">Nguyên liệu và định lượng *</h5>
+                        <p>
+                          Kcal được tính theo khối lượng (g) và kcal/100 g từ{' '}
+                          <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noreferrer">
+                            USDA FoodData Central
+                          </a>
+                          . Tài liệu tham khảo: <a
+                            href="https://www.fao.org/fileadmin/templates/food_composition/documents/pdf/VTN_FCT_2007.pdf"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Bảng thành phần thực phẩm Việt Nam (FAO, PDF)
+                          </a>
+                          .
+                        </p>
+                      </div>
+                      <div className="food-ingredients-actions">
+                        <button type="button" className="admin-btn-secondary" onClick={handleAddIngredientRow}>
+                          + Chọn nguyên liệu
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn-secondary"
+                          onClick={() => setIsIngredientFormOpen((open) => !open)}
+                        >
+                          + Tạo nguyên liệu
+                        </button>
+                      </div>
+                    </div>
+
+                    {formData.ingredients.map((ingredient, index) => (
+                      <div className="food-ingredient-row" key={`${ingredient.ingredientID}-${index}`}>
+                        <div className="admin-form-group">
+                          <label className="admin-form-label">Nguyên liệu</label>
+                          <select
+                            className="admin-select"
+                            value={ingredient.ingredientID}
+                            onChange={(event) =>
+                              handleIngredientSelection(index, parseInt(event.target.value, 10))
+                            }
+                            required
+                          >
+                            <option value={0}>Chọn nguyên liệu</option>
+                            {ingredientCatalog.map((option) => (
+                              <option key={option.ingredientID} value={option.ingredientID}>
+                                {option.ingredientName}
+                                {option.caloriesPer100g == null
+                                  ? ' (chưa có kcal USDA)'
+                                  : ` (${option.caloriesPer100g} kcal/100 g)`}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="admin-form-group">
+                          <label className="admin-form-label">Định lượng</label>
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            className="admin-form-input"
+                            placeholder="Ví dụ: 120"
+                            value={ingredient.quantity}
+                            onChange={(event) =>
+                              setFormData((current) => ({
+                                ...current,
+                                ingredients: current.ingredients.map((row, rowIndex) =>
+                                  rowIndex === index ? { ...row, quantity: event.target.value } : row,
+                                ),
+                              }))
+                            }
+                          />
+                        </div>
+                        <div className="admin-form-group">
+                          <label className="admin-form-label">Đơn vị</label>
+                          <select
+                            className="admin-select"
+                            value={ingredient.unit}
+                            onChange={(event) =>
+                              setFormData((current) => ({
+                                ...current,
+                                ingredients: current.ingredients.map((row, rowIndex) =>
+                                  rowIndex === index ? { ...row, unit: event.target.value } : row,
+                                ),
+                              }))
+                            }
+                          >
+                            {[
+                              'g', 'kg', 'ml', 'l', 'quả', 'trái', 'củ', 'nhánh', 'tép',
+                              'lát', 'muỗng', 'thìa', 'chén', 'bát', 'miếng', 'con', 'gói',
+                              'bó', 'lá',
+                            ].map((unit) => (
+                              <option key={unit} value={unit}>{unit}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="admin-form-group food-ingredient-source">
+                          <label className="admin-form-label">Dinh dưỡng đã lưu</label>
+                          <span>
+                            {ingredientCatalog.find((item) => item.ingredientID === ingredient.ingredientID)
+                              ?.caloriesPer100g == null
+                              ? 'Chưa có kcal/100 g'
+                              : `${ingredientCatalog.find((item) => item.ingredientID === ingredient.ingredientID)?.caloriesPer100g} kcal/100 g`}
+                          </span>
+                          <span>
+                            Nguồn: {ingredientCatalog.find((item) => item.ingredientID === ingredient.ingredientID)
+                              ?.nutritionSource || 'Chưa ghi nguồn'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="food-remove-ingredient"
+                          aria-label={`Xóa nguyên liệu thứ ${index + 1}`}
+                          onClick={() =>
+                            setFormData((current) => ({
+                              ...current,
+                              ingredients: current.ingredients.filter((_, rowIndex) => rowIndex !== index),
+                            }))
+                          }
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    ))}
+
+                    {formData.ingredients.length === 0 && (
+                      <p className="food-ingredients-empty">Chưa có nguyên liệu. Thêm nguyên liệu trước khi tạo món.</p>
+                    )}
+
+                    {isIngredientFormOpen && (
+                      <div className="food-new-ingredient">
+                        <h6>Thêm nguyên liệu vào danh mục</h6>
+                        <p>
+                          Tra cứu kcal/100 g tại{' '}
+                          <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noreferrer">
+                            USDA FoodData Central
+                          </a>{' '}
+                          rồi lưu tên và kcal vào bảng Ingredients.
+                        </p>
+                        <div className="food-form-meta-grid">
+                          <div className="admin-form-group">
+                            <label className="admin-form-label">Tên nguyên liệu *</label>
+                            <input
+                              className="admin-form-input"
+                              value={newIngredient.ingredientName}
+                              onChange={(event) =>
+                                setNewIngredient((current) => ({
+                                  ...current,
+                                  ingredientName: event.target.value,
+                                }))
+                              }
+                              required
+                            />
+                          </div>
+                          <div className="admin-form-group">
+                            <label className="admin-form-label">Kcal trên 100 g *</label>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              className="admin-form-input"
+                              value={newIngredient.caloriesPer100g}
+                              onChange={(event) =>
+                                setNewIngredient((current) => ({
+                                  ...current,
+                                  caloriesPer100g: event.target.value,
+                                }))
+                              }
+                              required
+                            />
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="admin-btn-primary"
+                          onClick={handleCreateIngredient}
+                          disabled={actionLoading}
+                        >
+                          Lưu nguyên liệu vào danh mục
+                        </button>
+                      </div>
+                    )}
+                  </section>
+
                   <section className="food-nutrition-section" aria-labelledby="food-nutrition-heading">
                     <div className="food-nutrition-heading">
                       <h5 id="food-nutrition-heading">Giá trị dinh dưỡng</h5>
-                      <span>Trên mỗi khẩu phần</span>
+                      <span>Kcal tự tính, giá trị khác trên mỗi khẩu phần</span>
                     </div>
                     <div className="food-nutrition-grid">
                       {nutritionFields.map(({ key, label, unit }) => (
@@ -690,13 +1121,16 @@ export const FoodManagementPage: React.FC = () => {
                             min="0"
                             step="0.1"
                             className="admin-form-input"
-                            value={formData[key]}
-                            onChange={(event) =>
-                              setFormData({
-                                ...formData,
-                                [key]: parseFloat(event.target.value) || 0,
-                              })
-                            }
+                            value={key === 'calories' ? calculatedCalories ?? formData.calories : formData[key]}
+                            disabled={key === 'calories'}
+                            onChange={(event) => {
+                              if (key !== 'calories') {
+                                setFormData({
+                                  ...formData,
+                                  [key]: parseFloat(event.target.value) || 0,
+                                });
+                              }
+                            }}
                           />
                         </div>
                       ))}
@@ -811,6 +1245,29 @@ export const FoodManagementPage: React.FC = () => {
                 <section className="food-detail-section">
                   <h4>Mô tả / Hướng dẫn chế biến</h4>
                   <p>{detailFood.description || 'Chưa có mô tả hoặc hướng dẫn chế biến.'}</p>
+                </section>
+
+                <section className="food-detail-section">
+                  <h4>Nguyên liệu</h4>
+                  {'ingredients' in detailFood && detailFood.ingredients.length > 0 ? (
+                    <ul className="food-detail-ingredients">
+                      {detailFood.ingredients.map((ingredient) => (
+                        <li key={ingredient.foodIngredientID}>
+                          <span>
+                            {ingredient.ingredientName}: {ingredient.quantity ?? 'Chưa rõ'} {ingredient.unit || ''}
+                          </span>
+                          <span>
+                            {ingredient.caloriesPer100g == null
+                              ? 'Chưa có kcal/100 g từ USDA'
+                              : `${ingredient.caloriesPer100g} kcal/100 g`}
+                            {ingredient.nutritionSource && ` · ${ingredient.nutritionSource}`}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>Chưa có dữ liệu nguyên liệu.</p>
+                  )}
                 </section>
 
                 <section className="food-detail-section">

@@ -77,6 +77,14 @@ export const adminApi = {
     apiClient.get<AdminFoodResultDto>('/admin/foods', { params }),
   getFoodById: (foodId: number) =>
     apiClient.get<AdminFoodResultDto>(`/admin/foods/${foodId}`),
+  getIngredients: () =>
+    apiClient.get<AdminFoodResultDto>('/admin/foods/ingredients'),
+  createIngredient: (payload: {
+    ingredientName: string;
+    caloriesPer100g: number;
+  }) => apiClient.post<AdminFoodResultDto>('/admin/foods/ingredients', payload),
+  backfillFoodIngredients: () =>
+    apiClient.post<AdminFoodResultDto>('/admin/foods/backfill-ingredients'),
   createFood: (payload: unknown) =>
     apiClient.post<AdminFoodResultDto>('/admin/foods', payload),
   updateFood: (foodId: number, payload: unknown) =>

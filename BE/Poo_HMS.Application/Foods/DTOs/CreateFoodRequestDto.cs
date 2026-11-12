@@ -3,7 +3,7 @@ namespace Poo_HMS.Application.Foods.DTOs;
 public class ManageFoodIngredientRequestDto
 {
     public int IngredientID { get; set; }
-    public decimal Quantity { get; set; }
+    public decimal? Quantity { get; set; }
     public string? Unit { get; set; }
 }
 
