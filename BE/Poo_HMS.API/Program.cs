@@ -24,10 +24,10 @@ using Poo_HMS.Application.HealthRecords.Interfaces;
 using Poo_HMS.Application.HealthRecords.Services;
 using Poo_HMS.Application.MealPlans.Interfaces;
 using Poo_HMS.Application.MealPlans.Services;
-using Poo_HMS.Application.Nutrition.Interfaces;
-using Poo_HMS.Application.Nutrition.Services;
 using Poo_HMS.Application.Notifications.Interfaces;
 using Poo_HMS.Application.Notifications.Services;
+using Poo_HMS.Application.Nutrition.Interfaces;
+using Poo_HMS.Application.Nutrition.Services;
 using Poo_HMS.Application.Users.Interfaces;
 using Poo_HMS.Application.Users.Services;
 using Poo_HMS.Infrastructure.Email;
@@ -72,6 +72,7 @@ builder.Services.AddScoped<IHealthProfileRepository, HealthProfileRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IHealthRecordRepository, HealthRecordRepository>();
 builder.Services.AddScoped<IFoodRepository, FoodRepository>();
+builder.Services.AddScoped<IGoalRepository, GoalRepository>();
 builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 
 

@@ -2,6 +2,8 @@ using Poo_HMS.Application.Nutrition.DTOs;
 using Poo_HMS.Application.Nutrition.Interfaces;
 using Poo_HMS.Domain.Entities;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
+using System.Globalization;
+using System.Text;
 
 namespace Poo_HMS.Application.Nutrition.Services;
 
@@ -9,11 +11,16 @@ public class NutritionService : INutritionService
 {
     private readonly IFoodRepository _foodRepository;
     private readonly IHealthProfileRepository _healthProfileRepository;
+    private readonly IGoalRepository _goalRepository;
 
-    public NutritionService(IFoodRepository foodRepository, IHealthProfileRepository healthProfileRepository)
+    public NutritionService(
+        IFoodRepository foodRepository,
+        IHealthProfileRepository healthProfileRepository,
+        IGoalRepository goalRepository)
     {
         _foodRepository = foodRepository;
         _healthProfileRepository = healthProfileRepository;
+        _goalRepository = goalRepository;
     }
 
     public async Task<NutritionResultDto> GetFoodNutritionAsync(int foodId, CancellationToken cancellationToken = default)
@@ -47,7 +54,10 @@ public class NutritionService : INutritionService
         var hp = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
         if (hp == null) return Fail("Health profile not found.");
 
-        var calories = CalculateBmr(hp.Weight, hp.Height, hp.Age, hp.Gender) * ActivityMultiplier(hp.ActivityLevel);
+        var calculatedBmr = CalculateBmr(hp.Weight, hp.Height, hp.Age, hp.Gender);
+        var maintenanceCalories = hp.TDEE ?? calculatedBmr * ActivityMultiplier(hp.ActivityLevel);
+        var activeGoal = await _goalRepository.GetActiveUserGoalByUserIdAsync(userId, cancellationToken);
+        var calories = CalculateTargetCalories(maintenanceCalories, hp.BMR ?? calculatedBmr, activeGoal);
         var protein = Math.Round(1.6m * hp.Weight, 1);
         var fatCalories = Math.Round(calories * 0.25m, 0);
         var fat = Math.Round(fatCalories / 9m, 1);
@@ -136,6 +146,55 @@ public class NutritionService : INutritionService
     }
 
     private static NutritionResultDto Fail(string message) => new() { Success = false, Message = message };
+
+    private static decimal CalculateTargetCalories(
+        decimal maintenanceCalories,
+        decimal bmr,
+        UserGoal? activeGoal)
+    {
+        var configuredTarget = activeGoal?.TargetCalories.GetValueOrDefault() ?? 0m;
+        if (configuredTarget > 0)
+            return configuredTarget;
+
+        var goalName = activeGoal?.Goal?.GoalName;
+        if (string.IsNullOrWhiteSpace(goalName))
+            return maintenanceCalories;
+
+        var normalizedName = RemoveDiacritics(goalName)
+            .Replace('đ', 'd')
+            .ToLowerInvariant();
+
+        if (normalizedName.Contains("giam can") ||
+            normalizedName.Contains("giam mo") ||
+            normalizedName.Contains("weight loss") ||
+            normalizedName.Contains("lose weight"))
+        {
+            return Math.Max(bmr, maintenanceCalories * 0.85m);
+        }
+
+        if (normalizedName.Contains("tang can") ||
+            normalizedName.Contains("tang co") ||
+            normalizedName.Contains("weight gain") ||
+            normalizedName.Contains("muscle"))
+        {
+            return maintenanceCalories * 1.1m;
+        }
+
+        return maintenanceCalories;
+    }
+
+    private static string RemoveDiacritics(string value)
+    {
+        var normalizedValue = value.Normalize(NormalizationForm.FormD);
+        var result = new StringBuilder(normalizedValue.Length);
+        foreach (var character in normalizedValue)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+                result.Append(character);
+        }
+
+        return result.ToString().Normalize(NormalizationForm.FormC);
+    }
 
     private static decimal CalculateBmr(decimal weightKg, decimal heightCm, int age, string gender)
     {
