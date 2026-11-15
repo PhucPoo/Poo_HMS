@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 import { confirmAction } from '@/utils/confirm';
@@ -28,6 +28,8 @@ const MEALS: { value: MealPlanItemPayload['mealType']; label: string }[] = [
 
 const WEEKDAY_LABELS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
 const FOODS_PER_PAGE = 12;
+const shortDateFormatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' });
+const longDateFormatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' });
 
 function toDateKey(date: Date) {
   const year = date.getFullYear();
@@ -71,7 +73,7 @@ function formatNumber(value: number | null | undefined) {
 }
 
 function formatShortDate(date: Date) {
-  return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' }).format(date);
+  return shortDateFormatter.format(date);
 }
 
 function normalizeMealType(value: string) {
@@ -140,7 +142,6 @@ export default function WeeklyMealPlanPage() {
   const [foodCategory, setFoodCategory] = useState('');
   const [foodNameSearch, setFoodNameSearch] = useState('');
   const [foodPage, setFoodPage] = useState(1);
-  const [foodImages, setFoodImages] = useState<Record<number, string>>({});
   const [mealType, setMealType] = useState<MealPlanItemPayload['mealType']>('Breakfast');
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [loadingFoods, setLoadingFoods] = useState(true);
@@ -158,6 +159,11 @@ export default function WeeklyMealPlanPage() {
   const [recommendationError, setRecommendationError] = useState<string | null>(null);
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
   const [generationDate, setGenerationDate] = useState(() => toDateKey(initialSelectedDate));
+  const weekKey = toDateKey(weekStart);
+  const activeRequestKey = `${userId}:${weekKey}`;
+  const activeRequestKeyRef = useRef(activeRequestKey);
+  activeRequestKeyRef.current = activeRequestKey;
+  const plansRequestId = useRef(0);
 
   const weekDates = useMemo(
     () => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
@@ -195,6 +201,10 @@ export default function WeeklyMealPlanPage() {
     });
     return [...categories.entries()];
   }, [foods]);
+  const foodImagesById = useMemo(
+    () => new Map(foods.map((food) => [food.foodID, food.image])),
+    [foods],
+  );
   const filteredFoods = useMemo(
     () => foods.filter((food) =>
       (!foodCategory || normalizeCategory(food.categoryName) === foodCategory)
@@ -210,6 +220,11 @@ export default function WeeklyMealPlanPage() {
   );
 
   const loadPlans = useCallback(async () => {
+    if (activeRequestKeyRef.current !== activeRequestKey) return;
+    const requestId = ++plansRequestId.current;
+    const isCurrentRequest = () =>
+      plansRequestId.current === requestId && activeRequestKeyRef.current === activeRequestKey;
+
     if (!Number.isInteger(userId) || userId <= 0) {
       setPageError('Không xác định được tài khoản hiện tại. Vui lòng đăng nhập lại.');
       setLoadingPlans(false);
@@ -219,14 +234,14 @@ export default function WeeklyMealPlanPage() {
     setLoadingPlans(true);
     setPageError(null);
     try {
-      const response = await mealPlanApi.getByWeek(userId, toDateKey(weekStart));
+      const response = await mealPlanApi.getByWeek(userId, weekKey);
       if (!response.data.success) {
         throw new Error(response.data.message || 'Máy chủ không thể tải kế hoạch tuần.');
       }
       const weeklyPlans = response.data.items ?? [];
       const plansWithDetails = await Promise.all(
         weeklyPlans.map(async (plan) => {
-          if (plan.details?.length) return plan;
+          if (plan.details != null) return plan;
 
           const detailResponse = await mealPlanApi.getById(plan.mealPlanID);
           if (!detailResponse.data.success || !detailResponse.data.data) {
@@ -235,58 +250,19 @@ export default function WeeklyMealPlanPage() {
           return detailResponse.data.data;
         }),
       );
-      setPlans(plansWithDetails);
-
-      const missingImageFoodIds = [...new Set(
-        plansWithDetails.flatMap((plan) =>
-          (plan.details ?? [])
-            .filter((detail) => !detail.foodImage)
-            .map((detail) => detail.foodID),
-        ),
-      )].filter((foodId) =>
-        !foods.some((food) => food.foodID === foodId && food.image) &&
-        !foodImages[foodId],
-      );
-      if (missingImageFoodIds.length > 0) {
-        const imageResults = await Promise.all(
-          missingImageFoodIds.map(async (foodId) => {
-            try {
-              const foodResponse = await foodApi.getById(String(foodId));
-              if (!foodResponse.data.success) {
-                throw new Error(foodResponse.data.message || `Không thể tải ảnh món #${foodId}.`);
-              }
-              const image = foodResponse.data.foodDetail?.image ?? foodResponse.data.data?.image;
-              return { foodId, image };
-            } catch (error) {
-              return { foodId, error: getErrorMessage(error, `Không thể tải ảnh món #${foodId}.`) };
-            }
-          }),
-        );
-        const loadedImages: Record<number, string> = {};
-        const failedImages: string[] = [];
-        for (const result of imageResults) {
-          if ('error' in result && result.error) {
-            failedImages.push(result.error);
-          } else if (result.image) {
-            loadedImages[result.foodId] = result.image;
-          }
-        }
-        if (Object.keys(loadedImages).length > 0) {
-          setFoodImages((current) => ({ ...current, ...loadedImages }));
-        }
-        if (failedImages.length > 0) {
-          setActionError(`Một số ảnh món ăn không tải được. ${failedImages.join(' ')}`);
-        }
-      }
+      if (isCurrentRequest()) setPlans(plansWithDetails);
     } catch (error) {
-      setPageError(getErrorMessage(error, 'Không thể tải kế hoạch tuần từ máy chủ.'));
+      if (isCurrentRequest()) setPageError(getErrorMessage(error, 'Không thể tải kế hoạch tuần từ máy chủ.'));
     } finally {
-      setLoadingPlans(false);
+      if (isCurrentRequest()) setLoadingPlans(false);
     }
-  }, [foodImages, foods, userId, weekStart]);
+  }, [activeRequestKey, userId, weekKey]);
 
   useEffect(() => {
     void loadPlans();
+    return () => {
+      plansRequestId.current += 1;
+    };
   }, [loadPlans]);
 
   useEffect(() => {
@@ -353,13 +329,22 @@ export default function WeeklyMealPlanPage() {
 
   const changeWeek = (offset: number) => {
     const nextWeek = addDays(weekStart, offset * 7);
+    setPlans([]);
+    setLoadingPlans(true);
+    setPageError(null);
     setWeekStart(nextWeek);
     setSelectedDate(toDateKey(nextWeek));
   };
 
   const selectToday = () => {
     const today = new Date();
-    setWeekStart(getMonday(today));
+    const todayWeek = getMonday(today);
+    if (toDateKey(todayWeek) !== weekKey) {
+      setPlans([]);
+      setLoadingPlans(true);
+      setPageError(null);
+      setWeekStart(todayWeek);
+    }
     setSelectedDate(toDateKey(today));
   };
 
@@ -586,7 +571,7 @@ export default function WeeklyMealPlanPage() {
     if (!selectedPlan) return;
 
     const confirmed = await confirmAction(
-      `Bạn có chắc muốn xóa thực đơn ngày ${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(dateFromKey(selectedDate))}? Dữ liệu đã tạo sẽ bị xóa.`,
+      `Bạn có chắc muốn xóa thực đơn ngày ${longDateFormatter.format(dateFromKey(selectedDate))}? Dữ liệu đã tạo sẽ bị xóa.`,
     );
     if (!confirmed) return;
 
@@ -772,9 +757,9 @@ export default function WeeklyMealPlanPage() {
                                 <div className={`weekly-meal-items ${mealDetails.length > 1 ? 'has-multiple' : ''}`}>
                                   {mealDetails.map((detail) => (
                                     <div className="weekly-meal-item" key={detail.mealPlanDetailID}>
-                                      {(detail.foodImage || foods.find((food) => food.foodID === detail.foodID)?.image || foodImages[detail.foodID]) ? (
+                                      {(detail.foodImage || foodImagesById.get(detail.foodID)) ? (
                                         <img
-                                          src={detail.foodImage || foods.find((food) => food.foodID === detail.foodID)?.image || foodImages[detail.foodID]}
+                                          src={detail.foodImage || foodImagesById.get(detail.foodID) || undefined}
                                           alt={detail.foodName || ''}
                                           loading="lazy"
                                         />
@@ -803,9 +788,9 @@ export default function WeeklyMealPlanPage() {
                             <div className={`weekly-meal-items ${details.filter((detail) => !normalizeMealType(detail.mealType)).length > 1 ? 'has-multiple' : ''}`}>
                               {details.filter((detail) => !normalizeMealType(detail.mealType)).map((detail) => (
                                 <div className="weekly-meal-item" key={detail.mealPlanDetailID}>
-                                  {(detail.foodImage || foods.find((food) => food.foodID === detail.foodID)?.image || foodImages[detail.foodID]) ? (
+                                  {(detail.foodImage || foodImagesById.get(detail.foodID)) ? (
                                     <img
-                                      src={detail.foodImage || foods.find((food) => food.foodID === detail.foodID)?.image || foodImages[detail.foodID]}
+                                      src={detail.foodImage || foodImagesById.get(detail.foodID) || undefined}
                                       alt={detail.foodName || ''}
                                       loading="lazy"
                                     />
@@ -834,7 +819,7 @@ export default function WeeklyMealPlanPage() {
               </div>
             )}
             <p className="weekly-plan-hint">
-              Đang chọn: <strong>{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(dateFromKey(selectedDate))}</strong>.
+              Đang chọn: <strong>{longDateFormatter.format(dateFromKey(selectedDate))}</strong>.
               {selectedPlan?.status === 'Pending'
                 ? 'Thực đơn đang chờ Admin duyệt, bạn chưa thể chỉnh sửa ngày này.'
                 : selectedPlan?.status === 'Rejected'

@@ -62,8 +62,8 @@ export const DailyOverview: React.FC<DailyOverviewProps> = ({ plan, needs, loadi
             <div className="overview-calories-meta">
               <span className="overview-label">THỰC ĐƠN HÔM NAY</span>
               <div className="overview-calories-val">
-                <strong>{calories.current.toLocaleString('vi-VN')}</strong>
-                <span> / {calories.target.toLocaleString('vi-VN')} kcal</span>
+                <strong>{Math.round(calories.current).toLocaleString('vi-VN')}</strong>
+                <span> / {Math.round(calories.target).toLocaleString('vi-VN')} kcal</span>
               </div>
               <span className="overview-label">
                 {plan ? 'Tổng dinh dưỡng theo thực đơn đã lập' : 'Bạn chưa có thực đơn cho hôm nay'}
