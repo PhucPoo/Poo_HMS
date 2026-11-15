@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotifications } from '@/contexts/NotificationContext';
@@ -12,12 +12,46 @@ export const Header: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { notifications, notificationsError, markAsRead } = useNotifications();
 
   const location = useLocation();
   const navigate = useNavigate();
 
   const { user, isAuthenticated, logout, updateUser } = useAuth();
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const handleResize = () => {
+      if (!window.matchMedia('(max-width: 900px)').matches) setMobileMenuOpen(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     if (!isAuthenticated || !user || user.avatar || !/^\d+$/.test(user.id)) return;
@@ -61,9 +95,11 @@ export const Header: React.FC = () => {
 
   const isHomeActive =
     location.pathname === ROUTES.home || location.pathname === ROUTES.dashboard;
+  const isNavActive = (path: string) =>
+    path === ROUTES.dashboard ? isHomeActive : location.pathname.startsWith(path);
 
   return (
-    <header className="site-header">
+    <header className="site-header" ref={headerRef}>
       <div className="header-container">
 
         {/* Logo */}
@@ -71,6 +107,7 @@ export const Header: React.FC = () => {
           to={ROUTES.dashboard}
           className="header-logo"
           aria-label="Ăn Khỏe Trang Chủ"
+          onClick={() => setMobileMenuOpen(false)}
         >
           <div className="logo-badge">
             <svg
@@ -93,22 +130,15 @@ export const Header: React.FC = () => {
 
         {/* Desktop Navigation */}
         <nav className="header-nav" aria-label="Main Navigation">
-          {navItems.map((item) => {
-            const isActive =
-              item.path === ROUTES.dashboard
-                ? isHomeActive
-                : location.pathname.startsWith(item.path);
-
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`nav-link ${isActive ? 'active' : ''}`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+          {navItems.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={`nav-link ${isNavActive(item.path) ? 'active' : ''}`}
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
         {/* Right Actions */}
@@ -123,7 +153,10 @@ export const Header: React.FC = () => {
                 title="Thông báo"
                 aria-expanded={notificationsOpen}
                 aria-haspopup="dialog"
-                onClick={() => setNotificationsOpen((open) => !open)}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setNotificationsOpen((open) => !open);
+                }}
               >
                 <svg
                   width="19"
@@ -188,9 +221,10 @@ export const Header: React.FC = () => {
                 type="button"
                 className="user-profile-badge"
                 title="Tài khoản cá nhân"
-                onClick={() =>
-                  setIsProfileMenuOpen((prev) => !prev)
-                }
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setIsProfileMenuOpen((prev) => !prev);
+                }}
               >
                 <div className="user-avatar-wrap">
                   <img
@@ -270,10 +304,44 @@ export const Header: React.FC = () => {
             </Link>
           )}
 
-          {/* Mobile Menu Toggle */}
-          {/* Giữ nguyên phần này nếu sau này làm responsive */}
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="mobile-menu-toggle"
+            aria-label={mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="user-mobile-navigation"
+            onClick={() => {
+              setIsProfileMenuOpen(false);
+              setNotificationsOpen(false);
+              setMobileMenuOpen((open) => !open);
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              {mobileMenuOpen ? (
+                <path d="M6 6l12 12M18 6 6 18" />
+              ) : (
+                <path d="M3 6h18M3 12h18M3 18h18" />
+              )}
+            </svg>
+          </button>
         </div>
       </div>
+      {mobileMenuOpen && (
+        <nav className="mobile-nav-drawer" id="user-mobile-navigation" aria-label="Điều hướng trên điện thoại">
+          {navItems.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={`mobile-nav-link ${isNavActive(item.path) ? 'active' : ''}`}
+              aria-current={isNavActive(item.path) ? 'page' : undefined}
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      )}
     </header>
   );
 };
