@@ -1321,6 +1321,23 @@
   color: #1e293b;
 }
 
+.admin-catalog-detail {
+  max-width: 520px;
+  margin: auto;
+  padding: 0;
+  border: 0;
+}
+
+.admin-catalog-detail::backdrop {
+  background-color: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.admin-catalog-detail-value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .admin-form-group {
   display: flex;
   flex-direction: column;

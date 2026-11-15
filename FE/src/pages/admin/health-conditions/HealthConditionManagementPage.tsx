@@ -1,9 +1,11 @@
 import FeedbackToast from '@/components/common/FeedbackToast';
 import { confirmAction } from '@/utils/confirm';
+import { truncateDescription } from '@/utils/formatters';
 import { toast } from 'sonner';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
+import CatalogDetailDialog from '@/components/admin/CatalogDetailDialog';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { adminApi, type AdminHealthConditionItem, type HealthConditionCatalogType } from '@/services/api/adminApi';
 import { useAutoDismiss } from '@/hooks/useAutoDismiss';
@@ -51,6 +53,7 @@ export default function HealthConditionManagementPage() {
   const [keyword, setKeyword] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<AdminHealthConditionItem | null>(null);
+  const [detailItem, setDetailItem] = useState<AdminHealthConditionItem | null>(null);
   const [formName, setFormName] = useState('');
   const [formDescription, setFormDescription] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -282,9 +285,19 @@ export default function HealthConditionManagementPage() {
                     <tr key={item.id}>
                       <td style={{ fontWeight: 700, color: '#64748b' }}>{index + 1}</td>
                       <td><span className="admin-table-user-name">{item.name}</span></td>
-                      <td className="health-condition-description">{item.description || '—'}</td>
+                      <td className="health-condition-description" title={item.description || undefined}>
+                        {item.description ? truncateDescription(item.description) : '—'}
+                      </td>
                       <td>
                         <div className="admin-actions-cell" style={{ justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            className="admin-action-btn"
+                            onClick={() => setDetailItem(item)}
+                            disabled={actionLoading}
+                          >
+                            Chi tiết
+                          </button>
                           <button
                             type="button"
                             className="admin-action-btn"
@@ -315,6 +328,15 @@ export default function HealthConditionManagementPage() {
             </div>
           )}
         </section>
+
+        {detailItem && (
+          <CatalogDetailDialog
+            label={activeTab.singular}
+            name={detailItem.name}
+            description={detailItem.description}
+            onClose={() => setDetailItem(null)}
+          />
+        )}
 
         {modalOpen && (
           <div className="admin-modal-overlay" onClick={() => !actionLoading && setModalOpen(false)}>

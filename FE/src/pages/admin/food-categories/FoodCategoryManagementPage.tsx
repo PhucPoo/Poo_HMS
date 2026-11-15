@@ -1,9 +1,11 @@
 import FeedbackToast from '@/components/common/FeedbackToast';
 import { confirmAction } from '@/utils/confirm';
+import { truncateDescription } from '@/utils/formatters';
 import { toast } from 'sonner';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
+import CatalogDetailDialog from '@/components/admin/CatalogDetailDialog';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import { adminApi } from '@/services/api/adminApi';
 import type { FoodCategoryDto } from '@/types/admin';
@@ -39,6 +41,7 @@ export default function FoodCategoryManagementPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<FoodCategoryDto | null>(null);
+  const [detailCategory, setDetailCategory] = useState<FoodCategoryDto | null>(null);
   const [categoryName, setCategoryName] = useState('');
   const [description, setDescription] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -247,10 +250,20 @@ export default function FoodCategoryManagementPage() {
                     <tr key={category.categoryID}>
                       <td className="food-category-index">{(currentPage - 1) * pageSize + index + 1}</td>
                       <td><span className="admin-table-user-name">{category.categoryName}</span></td>
-                      <td className="food-category-description">{category.description || '—'}</td>
+                      <td className="food-category-description" title={category.description || undefined}>
+                        {category.description ? truncateDescription(category.description) : '—'}
+                      </td>
                       <td>{new Date(category.createdAt).toLocaleDateString('vi-VN')}</td>
                       <td>
                         <div className="admin-actions-cell food-category-actions">
+                          <button
+                            type="button"
+                            className="admin-action-btn"
+                            onClick={() => setDetailCategory(category)}
+                            disabled={actionLoading}
+                          >
+                            Chi tiết
+                          </button>
                           <button
                             type="button"
                             className="admin-action-btn"
@@ -318,6 +331,20 @@ export default function FoodCategoryManagementPage() {
             </div>
           )}
         </section>
+
+        {detailCategory && (
+          <CatalogDetailDialog
+            label="danh mục"
+            name={detailCategory.categoryName}
+            description={detailCategory.description}
+            onClose={() => setDetailCategory(null)}
+          >
+            <div className="admin-detail-field">
+              <span className="admin-detail-label">Ngày tạo</span>
+              <span className="admin-detail-value">{new Date(detailCategory.createdAt).toLocaleDateString('vi-VN')}</span>
+            </div>
+          </CatalogDetailDialog>
+        )}
 
         {modalOpen && (
           <div
