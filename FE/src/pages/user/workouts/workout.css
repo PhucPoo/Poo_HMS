@@ -184,6 +184,16 @@
   border-radius: 15px;
   background: #fff;
   box-shadow: 0 6px 18px rgb(22 48 31 / 7%);
+  cursor: pointer;
+  text-align: left;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.workout-card:hover,
+.workout-card:focus-visible {
+  outline: none;
+  box-shadow: 0 10px 24px rgb(22 48 31 / 14%);
+  transform: translateY(-2px);
 }
 
 .workout-card-image {
@@ -260,6 +270,110 @@
   gap: 0.35rem;
   color: #52665a;
   font-size: 0.76rem;
+}
+
+.workout-card-action {
+  color: #17613a;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.workout-detail-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  padding: 1rem;
+  place-items: center;
+  background: rgb(15 31 21 / 58%);
+}
+
+.workout-detail {
+  width: min(100%, 620px);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 22%);
+}
+
+.workout-detail-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.workout-detail-heading h2 {
+  margin-top: 0.7rem;
+  color: #22392b;
+  font-size: 1.4rem;
+}
+
+.workout-detail-close {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #edf3ee;
+  color: #315d3d;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.workout-detail-image {
+  width: 100%;
+  max-height: 300px;
+  margin-top: 1.25rem;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.workout-detail-description {
+  margin-top: 1.25rem;
+  color: #52665a;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.workout-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1rem;
+  color: #52665a;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.workout-video {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: #f1f7f2;
+}
+
+.workout-video h3 {
+  margin-bottom: 0.75rem;
+  color: #22392b;
+  font-size: 0.95rem;
+}
+
+.workout-video a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #155b36;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.workout-video p {
+  color: #65776b;
+  font-size: 0.85rem;
 }
 
 .workout-state {

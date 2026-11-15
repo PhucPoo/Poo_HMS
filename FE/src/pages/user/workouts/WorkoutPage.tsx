@@ -14,9 +14,38 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Đã xảy ra lỗi không xác định.';
 }
 
-function ExerciseCard({ exercise }: { exercise: ExerciseDto }) {
+function getVideoUrl(link: string | null) {
+  if (!link) return null;
+
+  try {
+    const url = new URL(link);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function ExerciseCard({
+  exercise,
+  onSelect,
+}: {
+  exercise: ExerciseDto;
+  onSelect: (exercise: ExerciseDto) => void;
+}) {
   return (
-    <article className="workout-card">
+    <article
+      className="workout-card"
+      role="button"
+      tabIndex={0}
+      aria-haspopup="dialog"
+      onClick={() => onSelect(exercise)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onSelect(exercise);
+        }
+      }}
+    >
       <div className="workout-card-image">
         <div className="workout-image-placeholder" aria-hidden="true">
           <svg viewBox="0 0 48 48" fill="none">
@@ -43,6 +72,7 @@ function ExerciseCard({ exercise }: { exercise: ExerciseDto }) {
           {exercise.difficulty && <span>{exercise.difficulty}</span>}
           <span>{exercise.caloriesPerMinute} kcal/phút</span>
         </div>
+        <span className="workout-card-action">Xem chi tiết <span aria-hidden="true">→</span></span>
       </div>
     </article>
   );
@@ -56,6 +86,18 @@ export default function WorkoutPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [selectedExercise, setSelectedExercise] = useState<ExerciseDto | null>(null);
+
+  useEffect(() => {
+    if (!selectedExercise) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedExercise(null);
+    };
+
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [selectedExercise]);
 
   useEffect(() => {
     let active = true;
@@ -182,7 +224,11 @@ export default function WorkoutPage() {
           ) : visibleExercises.length ? (
             <div className="workout-grid">
               {visibleExercises.map((exercise) => (
-                <ExerciseCard key={exercise.id} exercise={exercise} />
+                <ExerciseCard
+                  key={exercise.id}
+                  exercise={exercise}
+                  onSelect={setSelectedExercise}
+                />
               ))}
             </div>
           ) : (
@@ -194,6 +240,63 @@ export default function WorkoutPage() {
           )}
         </section>
       </main>
+      {selectedExercise && (
+        <div className="workout-detail-backdrop">
+          <section
+            className="workout-detail"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="workout-detail-title"
+          >
+            <div className="workout-detail-heading">
+              <div>
+                <span className="workout-group-badge">{selectedExercise.muscleGroup}</span>
+                <h2 id="workout-detail-title">{selectedExercise.name}</h2>
+              </div>
+              <button
+                type="button"
+                className="workout-detail-close"
+                aria-label="Đóng chi tiết bài tập"
+                onClick={() => setSelectedExercise(null)}
+              >
+                ×
+              </button>
+            </div>
+            {selectedExercise.image && (
+              <img
+                className="workout-detail-image"
+                src={selectedExercise.image}
+                alt={selectedExercise.name}
+              />
+            )}
+            {selectedExercise.description && (
+              <p className="workout-detail-description">{selectedExercise.description}</p>
+            )}
+            <div className="workout-detail-meta">
+              {selectedExercise.difficulty && <span>Độ khó: {selectedExercise.difficulty}</span>}
+              <span>{selectedExercise.caloriesPerMinute} kcal/phút</span>
+            </div>
+            <div className="workout-video">
+              <h3>Video hướng dẫn</h3>
+              {getVideoUrl(selectedExercise.link) ? (
+                <a
+                  href={getVideoUrl(selectedExercise.link) ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Xem video bài tập <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <p>
+                  {selectedExercise.link
+                    ? 'Đường dẫn video không hợp lệ.'
+                    : 'Bài tập chưa có đường dẫn video.'}
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </UserLayout>
   );
 }
