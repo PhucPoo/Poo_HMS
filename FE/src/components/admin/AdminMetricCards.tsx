@@ -69,7 +69,7 @@ export const AdminMetricCards: React.FC = () => {
   if (loading) {
     return (
       <section className="admin-metrics-grid" aria-label="Đang tải dữ liệu">
-        <div style={{ padding: '1.5rem', background: '#fff', borderRadius: '12px', gridColumn: 'span 4', textAlign: 'center', color: '#64748b' }}>
+        <div style={{ padding: '1.5rem', background: '#fff', borderRadius: '12px', gridColumn: '1 / -1', textAlign: 'center', color: '#64748b' }}>
           Đang tải số liệu thống kê...
         </div>
       </section>
@@ -79,7 +79,7 @@ export const AdminMetricCards: React.FC = () => {
   if (error) {
     return (
       <section className="admin-metrics-grid" aria-label="Lỗi tải dữ liệu">
-        <div style={{ padding: '1.5rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', gridColumn: 'span 4', textAlign: 'center', color: '#dc2626' }}>
+        <div style={{ padding: '1.5rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '12px', gridColumn: '1 / -1', textAlign: 'center', color: '#dc2626' }}>
           {error}
         </div>
       </section>

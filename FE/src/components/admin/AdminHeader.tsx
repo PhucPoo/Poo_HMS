@@ -6,12 +6,16 @@ import type { NotificationItem } from '@/types/notification';
 
 export interface AdminHeaderProps {
   onToggleSidebar?: () => void;
+  sidebarOpen?: boolean;
+  menuButtonRef?: React.RefObject<HTMLButtonElement>;
   searchValue?: string;
   onSearchChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
 export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onToggleSidebar,
+  sidebarOpen = false,
+  menuButtonRef,
   searchValue = '',
   onSearchChange,
 }) => {
@@ -130,8 +134,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           <button
             type="button"
             className="admin-mobile-toggle-btn"
+            ref={menuButtonRef}
             onClick={onToggleSidebar}
-            aria-label="Toggle Sidebar"
+            aria-label={sidebarOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+            aria-expanded={sidebarOpen}
+            aria-controls="admin-sidebar"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <line x1="3" y1="12" x2="21" y2="12" />
