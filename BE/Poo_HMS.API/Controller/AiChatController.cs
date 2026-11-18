@@ -12,10 +12,25 @@ namespace Poo_HMS.API.Controller;
 public class AiChatController : ControllerBase
 {
     private readonly IAiChatConversationService _conversationService;
+    private readonly IAiChatSuggestionService _suggestionService;
 
-    public AiChatController(IAiChatConversationService conversationService)
+    public AiChatController(
+        IAiChatConversationService conversationService,
+        IAiChatSuggestionService suggestionService)
     {
         _conversationService = conversationService;
+        _suggestionService = suggestionService;
+    }
+
+    [HttpGet("suggestions")]
+    public async Task<IActionResult> GetSuggestions(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        return Ok(await _suggestionService.GetSuggestionsAsync(userId, cancellationToken));
     }
 
     [HttpGet("conversations")]

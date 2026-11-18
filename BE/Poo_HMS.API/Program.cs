@@ -51,6 +51,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAiChatService, AiChatService>();
 builder.Services.AddScoped<IAiChatConversationService, AiChatConversationService>();
+builder.Services.AddScoped<IAiChatSuggestionService, AiChatSuggestionService>();
 builder.Services.AddHttpClient<IOllamaClient, OllamaClient>(client =>
     client.Timeout = TimeSpan.FromMinutes(3));
 builder.Services.AddScoped<IKnowledgeRepository, KnowledgeRepository>();

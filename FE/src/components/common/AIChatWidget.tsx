@@ -27,6 +27,7 @@ export default function AIChatWidget() {
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const messageListRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -42,15 +43,22 @@ export default function AIChatWidget() {
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen || suggestions.length > 0) return;
+
+    aiChatApi.getSuggestions()
+      .then(({ data }) => setSuggestions(data))
+      .catch((error: unknown) => console.error('Failed to load AI chat suggestions:', error));
+  }, [isOpen, suggestions.length]);
+
+  useEffect(() => {
     if (isOpen) {
       messageListRef.current?.scrollTo({ top: messageListRef.current.scrollHeight });
       inputRef.current?.focus();
     }
   }, [isOpen, loading, messages]);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const content = draft.trim();
+  const sendContent = async (rawContent: string) => {
+    const content = rawContent.trim();
     if (!content || loading) return;
 
     const previousMessages = messages;
@@ -84,6 +92,11 @@ export default function AIChatWidget() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void sendContent(draft);
   };
 
   const handleNewConversation = () => {
@@ -219,6 +232,20 @@ export default function AIChatWidget() {
                 <span className="ai-chat-welcome-icon" aria-hidden="true">✦</span>
                 <h3>Xin chào! Mình có thể giúp gì cho bạn?</h3>
                 <p>Hỏi mình về dinh dưỡng, món ăn hoặc thói quen sống khỏe nhé.</p>
+                {suggestions.length > 0 && (
+                  <div className="ai-chat-suggestions" aria-label="Câu hỏi gợi ý">
+                    {suggestions.map((suggestion) => (
+                      <button
+                        type="button"
+                        key={suggestion}
+                        disabled={loading || tokenLimitReached}
+                        onClick={() => void sendContent(suggestion)}
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : null}
             {!showHistory && messages.length > 0 && messages.map((message, index) => (

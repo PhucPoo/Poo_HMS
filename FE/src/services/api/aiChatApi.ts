@@ -29,6 +29,7 @@ export interface AiChatConversationDetail extends AiChatConversation {
 export const aiChatApi = {
   getConversations: () =>
     apiClient.get<AiChatConversation[]>('/ai-chat/conversations'),
+  getSuggestions: () => apiClient.get<string[]>('/ai-chat/suggestions'),
   getConversation: (conversationId: number) =>
     apiClient.get<AiChatConversationDetail>(`/ai-chat/conversations/${conversationId}`),
   deleteConversation: (conversationId: number) =>

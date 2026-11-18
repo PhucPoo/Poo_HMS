@@ -104,10 +104,11 @@ public class FoodRepository : Repository<Food>, IFoodRepository
         }
 
         return await query
-            .OrderByDescending(food => food.Protein)
-            .ThenBy(food => food.Calories)
-            .ThenBy(food => food.FoodName)
-            .Take(8)
+            .Include(food => food.FoodIngredients)
+                .ThenInclude(foodIngredient => foodIngredient.Ingredient)
+            .AsSplitQuery()
+            .OrderBy(food => food.FoodName)
+            .Take(300)
             .ToListAsync(cancellationToken);
     }
 

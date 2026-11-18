@@ -90,7 +90,7 @@ public class AiChatConversationService : IAiChatConversationService
         }
 
         messages.Add(new AiChatMessageDto { Role = "user", Content = request.Content.Trim() });
-        var result = await _aiChatService.GetReplyAsync(messages, cancellationToken);
+        var result = await _aiChatService.GetReplyAsync(userId, messages, cancellationToken);
         messages.Add(new AiChatMessageDto { Role = "assistant", Content = result.Reply });
 
         var totalTokens = (int)Math.Min(int.MaxValue, (long)(conversation?.TotalTokens ?? 0) + result.TokenCount);
