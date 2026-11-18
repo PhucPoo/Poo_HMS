@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
+import LoadingSpinner from '@/components/common/LoadingSpinner';
+import SmartImage from '@/components/common/SmartImage';
 import { useAuth } from '@/contexts/AuthContext';
 import UserLayout from '@/layouts/UserLayout';
 import { foodApi } from '@/services/api/foodApi';
@@ -42,8 +44,8 @@ export const UserDashboardPage: React.FC = () => {
   const [todayPlan, setTodayPlan] = useState<MealPlanDto | null>(null);
   const [nutritionLoading, setNutritionLoading] = useState(true);
   const [nutritionError, setNutritionError] = useState<string | null>(null);
-  const [recommendations, setRecommendations] = useState<FoodRecommendationDto[]>([]);
-  const [recommendationsLoading, setRecommendationsLoading] = useState(true);
+  const [recommendations, setRecommendations] = useState<FoodRecommendationDto[]>(() => foodApi.peekAll() ?? []);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(() => foodApi.peekAll() === null);
   const [recommendationsError, setRecommendationsError] = useState<string | null>(null);
   const [favoriteIds, setFavoriteIds] = useState<Set<number>>(() => new Set());
   const [favoritesLoading, setFavoritesLoading] = useState(true);
@@ -103,7 +105,7 @@ export const UserDashboardPage: React.FC = () => {
     }
 
     async function loadFoods() {
-      setRecommendationsLoading(true);
+      setRecommendationsLoading(foodApi.peekAll() === null);
       setRecommendationsError(null);
       try {
         const response = await foodApi.getAll();
@@ -187,23 +189,25 @@ export const UserDashboardPage: React.FC = () => {
     if (favoritesLoading || favoritesError || updatingFavoriteIds.has(food.foodID)) return;
 
     setFavoriteActionError(null);
+    const wasFavorite = favoriteIds.has(food.foodID);
+    const applyFavorite = (isFavorite: boolean) => setFavoriteIds((current) => {
+      const next = new Set(current);
+      if (isFavorite) next.add(food.foodID);
+      else next.delete(food.foodID);
+      return next;
+    });
+    applyFavorite(!wasFavorite);
     setUpdatingFavoriteIds((current) => new Set(current).add(food.foodID));
     try {
-      const response = favoriteIds.has(food.foodID)
+      const response = wasFavorite
         ? await foodApi.removeFavorite(userId, food.foodID)
         : await foodApi.addFavorite(userId, food.foodID);
 
       if (!response.data.success) {
         throw new Error(response.data.message || 'Không thể cập nhật danh sách món đã lưu.');
       }
-
-      setFavoriteIds((current) => {
-        const next = new Set(current);
-        if (next.has(food.foodID)) next.delete(food.foodID);
-        else next.add(food.foodID);
-        return next;
-      });
     } catch (error) {
+      applyFavorite(wasFavorite);
       console.error('Failed to update dashboard favorite:', error);
       setFavoriteActionError(getErrorMessage(error, 'Không thể cập nhật danh sách món đã lưu.'));
     } finally {
@@ -228,6 +232,7 @@ export const UserDashboardPage: React.FC = () => {
   return (
     <UserLayout>
       <div className="dashboard-page">
+        {updatingFavoriteIds.size > 0 && <div className="busy-overlay" aria-hidden="true" />}
         {/* Top Hero Section: Welcome & Daily Overview */}
         <div className="dashboard-top-grid">
           <WelcomeBanner displayName={displayName} onCtaClick={handleViewMenuToday} />
@@ -279,7 +284,7 @@ export const UserDashboardPage: React.FC = () => {
               </button>
               <div className="food-detail-heading">
                 {(foodDetail?.image || selectedFood.image) && (
-                  <img
+                  <SmartImage
                     src={foodDetail?.image || selectedFood.image || ''}
                     alt={foodDetail?.foodName || selectedFood.foodName}
                   />
@@ -291,7 +296,7 @@ export const UserDashboardPage: React.FC = () => {
                 </div>
               </div>
               {foodDetailLoading ? (
-                <p className="food-detail-state" role="status">Đang tải chi tiết món ăn…</p>
+                <LoadingSpinner label="Đang tải chi tiết món ăn…" />
               ) : foodDetailError ? (
                 <AutoDismissMessage resetKey={foodDetailError}>
                   <p className="food-detail-state is-error" role="alert">{foodDetailError}</p>

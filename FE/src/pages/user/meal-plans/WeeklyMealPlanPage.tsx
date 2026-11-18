@@ -6,6 +6,8 @@ import { useSearchParams } from 'react-router-dom';
 import UserLayout from '@/layouts/UserLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
+import SmartImage from '@/components/common/SmartImage';
+import LoadingSpinner from '@/components/common/LoadingSpinner';
 import { foodApi } from '@/services/api/foodApi';
 import { mealPlanApi } from '@/services/api/mealPlanApi';
 import type {
@@ -30,7 +32,7 @@ const WEEKDAY_LABELS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Th�
 const FOODS_PER_PAGE = 12;
 const shortDateFormatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' });
 const longDateFormatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' });
-
+const weeklyPlansCache = new Map<string, MealPlanDto[]>();
 function toDateKey(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -130,11 +132,13 @@ export default function WeeklyMealPlanPage() {
   const [initialSelectedDate] = useState(() => getInitialSelectedDate(searchParams.get('date')));
   const [weekStart, setWeekStart] = useState(() => getMonday(initialSelectedDate));
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(initialSelectedDate));
-  const [plans, setPlans] = useState<MealPlanDto[]>([]);
+  const [plans, setPlans] = useState<MealPlanDto[]>(
+    () => weeklyPlansCache.get(`${Number(user?.id)}:${toDateKey(getMonday(initialSelectedDate))}`) ?? [],
+  );
   const [draftPlans, setDraftPlans] = useState<Record<string, MealPlanDto['details']>>({});
   const [detailPlan, setDetailPlan] = useState<MealPlanDto | null>(null);
   const [showPlanDetails, setShowPlanDetails] = useState(false);
-  const [foods, setFoods] = useState<FoodRecommendationDto[]>([]);
+  const [foods, setFoods] = useState<FoodRecommendationDto[]>(() => foodApi.peekAll() ?? []);
   const [selectedFood, setSelectedFood] = useState<FoodRecommendationDto | null>(null);
   const [foodDetail, setFoodDetail] = useState<FoodDetailDto | null>(null);
   const [foodDetailLoading, setFoodDetailLoading] = useState(false);
@@ -143,8 +147,10 @@ export default function WeeklyMealPlanPage() {
   const [foodNameSearch, setFoodNameSearch] = useState('');
   const [foodPage, setFoodPage] = useState(1);
   const [mealType, setMealType] = useState<MealPlanItemPayload['mealType']>('Breakfast');
-  const [loadingPlans, setLoadingPlans] = useState(true);
-  const [loadingFoods, setLoadingFoods] = useState(true);
+  const [loadingPlans, setLoadingPlans] = useState(
+    () => !weeklyPlansCache.has(`${Number(user?.id)}:${toDateKey(getMonday(initialSelectedDate))}`),
+  );
+  const [loadingFoods, setLoadingFoods] = useState(() => foodApi.peekAll() === null);
   const [pageError, setPageError] = useState<string | null>(null);
   const [foodError, setFoodError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -231,7 +237,7 @@ export default function WeeklyMealPlanPage() {
       return;
     }
 
-    setLoadingPlans(true);
+    setLoadingPlans(!weeklyPlansCache.has(activeRequestKey));
     setPageError(null);
     try {
       const response = await mealPlanApi.getByWeek(userId, weekKey);
@@ -250,7 +256,10 @@ export default function WeeklyMealPlanPage() {
           return detailResponse.data.data;
         }),
       );
-      if (isCurrentRequest()) setPlans(plansWithDetails);
+      if (isCurrentRequest()) {
+        weeklyPlansCache.set(activeRequestKey, plansWithDetails);
+        setPlans(plansWithDetails);
+      }
     } catch (error) {
       if (isCurrentRequest()) setPageError(getErrorMessage(error, 'Không thể tải kế hoạch tuần từ máy chủ.'));
     } finally {
@@ -275,7 +284,7 @@ export default function WeeklyMealPlanPage() {
         return;
       }
 
-      setLoadingFoods(true);
+      setLoadingFoods(foodApi.peekAll() === null);
       setFoodError(null);
       try {
         const response = await foodApi.getAll();
@@ -329,8 +338,9 @@ export default function WeeklyMealPlanPage() {
 
   const changeWeek = (offset: number) => {
     const nextWeek = addDays(weekStart, offset * 7);
-    setPlans([]);
-    setLoadingPlans(true);
+    const cached = weeklyPlansCache.get(`${userId}:${toDateKey(nextWeek)}`);
+    setPlans(cached ?? []);
+    setLoadingPlans(!cached);
     setPageError(null);
     setWeekStart(nextWeek);
     setSelectedDate(toDateKey(nextWeek));
@@ -340,8 +350,9 @@ export default function WeeklyMealPlanPage() {
     const today = new Date();
     const todayWeek = getMonday(today);
     if (toDateKey(todayWeek) !== weekKey) {
-      setPlans([]);
-      setLoadingPlans(true);
+      const cached = weeklyPlansCache.get(`${userId}:${toDateKey(todayWeek)}`);
+      setPlans(cached ?? []);
+      setLoadingPlans(!cached);
       setPageError(null);
       setWeekStart(todayWeek);
     }
@@ -583,7 +594,10 @@ export default function WeeklyMealPlanPage() {
         throw new Error(response.data.message || 'Không thể xóa thực đơn.');
       }
       toast.success('Đã xóa thực đơn của ngày đã chọn.');
-      await loadPlans();
+      const remainingPlans = plans.filter((plan) => plan.mealPlanID !== selectedPlan.mealPlanID);
+      weeklyPlansCache.set(activeRequestKey, remainingPlans);
+      setPlans(remainingPlans);
+      void loadPlans();
     } catch (error) {
       toast.error(getErrorMessage(error, 'Không thể xóa thực đơn.'));
     } finally {
@@ -600,6 +614,7 @@ export default function WeeklyMealPlanPage() {
   return (
     <UserLayout>
       <main className="weekly-plan-page">
+        {(actionLoading || generatingPlan) && <div className="busy-overlay" aria-hidden="true" />}
         <div className="weekly-plan-heading">
           <div>
             <h1>Lập kế hoạch bữa ăn tuần</h1>
@@ -700,7 +715,7 @@ export default function WeeklyMealPlanPage() {
                 </div>
               </AutoDismissMessage>
             ) : loadingPlans ? (
-              <div className="weekly-plan-state" role="status">Đang tải kế hoạch từ máy chủ…</div>
+              <LoadingSpinner label="Đang tải kế hoạch…" />
             ) : (
               <div className="weekly-calendar-scroll">
                 <div className="weekly-calendar-grid">
@@ -758,10 +773,9 @@ export default function WeeklyMealPlanPage() {
                                   {mealDetails.map((detail) => (
                                     <div className="weekly-meal-item" key={detail.mealPlanDetailID}>
                                       {(detail.foodImage || foodImagesById.get(detail.foodID)) ? (
-                                        <img
+                                        <SmartImage
                                           src={detail.foodImage || foodImagesById.get(detail.foodID) || undefined}
                                           alt={detail.foodName || ''}
-                                          loading="lazy"
                                         />
                                       ) : (
                                         <span className="weekly-meal-item-image-empty" aria-hidden="true">🍽️</span>
@@ -789,10 +803,9 @@ export default function WeeklyMealPlanPage() {
                               {details.filter((detail) => !normalizeMealType(detail.mealType)).map((detail) => (
                                 <div className="weekly-meal-item" key={detail.mealPlanDetailID}>
                                   {(detail.foodImage || foodImagesById.get(detail.foodID)) ? (
-                                    <img
+                                    <SmartImage
                                       src={detail.foodImage || foodImagesById.get(detail.foodID) || undefined}
                                       alt={detail.foodName || ''}
-                                      loading="lazy"
                                     />
                                   ) : (
                                     <span className="weekly-meal-item-image-empty" aria-hidden="true">🍽️</span>
@@ -933,7 +946,7 @@ export default function WeeklyMealPlanPage() {
               </div>
             </AutoDismissMessage>
           ) : loadingFoods ? (
-            <div className="weekly-plan-state" role="status">Đang tải danh sách món ăn…</div>
+            <LoadingSpinner label="Đang tải danh sách món ăn…" />
           ) : filteredFoods.length === 0 ? (
             <div className="weekly-plan-state">
               {foods.length === 0
@@ -948,7 +961,7 @@ export default function WeeklyMealPlanPage() {
                 {visibleFoods.map((food) => (
                   <article className="weekly-food-card" key={food.foodID}>
                     {food.image ? (
-                      <img className="weekly-food-image" src={food.image} alt={food.foodName} />
+                    <SmartImage className="weekly-food-image" src={food.image} alt={food.foodName} />
                     ) : (
                       <div className="weekly-food-image weekly-food-image-empty" aria-hidden="true">
                         <svg viewBox="0 0 48 48" fill="none">
@@ -1102,7 +1115,7 @@ export default function WeeklyMealPlanPage() {
               </button>
               <div className="weekly-food-detail-heading">
                 {(foodDetail?.image || selectedFood.image) && (
-                  <img
+                  <SmartImage
                     src={foodDetail?.image || selectedFood.image || ''}
                     alt={foodDetail?.foodName || selectedFood.foodName}
                   />
@@ -1114,7 +1127,7 @@ export default function WeeklyMealPlanPage() {
                 </div>
               </div>
               {foodDetailLoading ? (
-                <p className="weekly-food-detail-state" role="status">Đang tải chi tiết món ăn…</p>
+                <LoadingSpinner label="Đang tải chi tiết món ăn…" />
               ) : foodDetailError ? (
                 <AutoDismissMessage resetKey={foodDetailError}>
                   <p className="weekly-food-detail-state is-error" role="alert">{foodDetailError}</p>

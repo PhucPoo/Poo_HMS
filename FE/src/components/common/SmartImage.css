@@ -1,0 +1,62 @@
+html img.smart-image,
+html span.smart-image {
+  background-color: #eff5ef;
+  background-image: url("/images/food_basic_thumb.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+html span.smart-image {
+  display: block;
+}
+
+html img.smart-image.is-loaded {
+  background-image: none;
+  animation: smart-image-fade 0.25s ease;
+}
+
+@keyframes smart-image-fade {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+/* Vòng quay chờ tải dữ liệu / chuyển trang */
+.loading-spinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem 1rem;
+  color: #4b7a55;
+}
+
+.loading-spinner.is-fullpage {
+  min-height: 60vh;
+}
+
+.loading-spinner-ring {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #d6e5d9;
+  border-top-color: #2f8f4e;
+  border-radius: 50%;
+  animation: loading-spinner-rotate 0.8s linear infinite;
+}
+
+@keyframes loading-spinner-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner-ring { animation-duration: 2s; }
+}
+
+/* Lớp trong suốt chặn thao tác trong lúc chờ máy chủ phản hồi */
+.busy-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: transparent;
+  cursor: progress;
+}

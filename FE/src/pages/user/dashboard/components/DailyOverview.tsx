@@ -1,5 +1,6 @@
 import React from 'react';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
+import LoadingSpinner from '@/components/common/LoadingSpinner';
 import type { NutritionNeedsDto } from '@/services/api/nutritionApi';
 import type { MealPlanDto } from '@/types/mealPlan';
 
@@ -53,7 +54,7 @@ export const DailyOverview: React.FC<DailyOverviewProps> = ({ plan, needs, loadi
         </AutoDismissMessage>
       )}
       {loading ? (
-        <p role="status">Đang tải tổng quan dinh dưỡng...</p>
+        <LoadingSpinner label="Đang tải tổng quan dinh dưỡng…" />
       ) : error || !needs ? (
         <p>Chưa có dữ liệu tổng quan dinh dưỡng.</p>
       ) : (

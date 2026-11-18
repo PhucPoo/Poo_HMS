@@ -570,7 +570,8 @@
   aspect-ratio: 1.65;
 }
 
-.weekly-meal-item img {
+.weekly-meal-item img,
+.weekly-meal-item span.smart-image {
   object-fit: cover;
 }
 
@@ -937,7 +938,8 @@
   padding-right: 2rem;
 }
 
-.weekly-food-detail-heading img {
+.weekly-food-detail-heading img,
+.weekly-food-detail-heading span.smart-image {
   width: 150px;
   height: 120px;
   flex: none;
@@ -1129,7 +1131,8 @@
     flex-direction: column;
   }
 
-  .weekly-food-detail-heading img {
+  .weekly-food-detail-heading img,
+  .weekly-food-detail-heading span.smart-image {
     width: 100%;
     height: 180px;
   }

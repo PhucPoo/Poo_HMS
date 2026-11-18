@@ -56,6 +56,7 @@ public class MealPlanRepository : Repository<MealPlan>, IMealPlanRepository
             .Where(mp => mp.UserID == userId && mp.PlanDate >= fromDate && mp.PlanDate <= toDate)
             .Include(mp => mp.MealPlanDetails)
                 .ThenInclude(detail => detail.Food)
+            .AsSplitQuery()
             .OrderBy(mp => mp.PlanDate)
             .ToListAsync(cancellationToken);
     }

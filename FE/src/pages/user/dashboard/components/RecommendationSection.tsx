@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import FeedbackToast from '@/components/common/FeedbackToast';
+import LoadingSpinner from '@/components/common/LoadingSpinner';
 import type { FoodRecommendationDto } from '@/types/mealPlan';
 import FoodCard from './FoodCard';
 
@@ -66,7 +67,7 @@ export const RecommendationSection: React.FC<RecommendationSectionProps> = ({
         <FeedbackToast message={favoriteActionError} type="error" />
       )}
       {loading ? (
-        <p role="status">Đang tải danh sách món ăn...</p>
+        <LoadingSpinner label="Đang tải danh sách món ăn…" />
       ) : error ? null : foods.length === 0 ? (
         <p>Hiện chưa có món ăn.</p>
       ) : (

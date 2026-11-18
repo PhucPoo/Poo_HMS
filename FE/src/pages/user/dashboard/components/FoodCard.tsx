@@ -1,5 +1,6 @@
 import React from 'react';
 import type { FoodRecommendationDto } from '@/types/mealPlan';
+import SmartImage from '@/components/common/SmartImage';
 
 interface FoodCardProps {
   food: FoodRecommendationDto;
@@ -27,11 +28,7 @@ export const FoodCard: React.FC<FoodCardProps> = ({
           onClick={() => onViewDetails(food)}
           aria-label={`Xem chi tiết ${food.foodName}`}
         >
-          {food.image ? (
-            <img src={food.image} alt={food.foodName} className="food-card-img" loading="lazy" />
-          ) : (
-            <span className="food-card-img" role="img" aria-label={`Chưa có ảnh cho ${food.foodName}`} />
-          )}
+          <SmartImage src={food.image} alt={food.foodName} className="food-card-img" />
         </button>
 
         <button

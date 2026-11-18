@@ -1,46 +1,50 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { lazy, Suspense } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
 import { ROUTES } from '@/constants/routes';
-import UserDashboardPage from '@/pages/user/dashboard/UserDashboardPage';
-import RegisterPage from '@/pages/auth/RegisterPage';
-import AdminDashboardPage from '@/pages/admin/dashboard/AdminDashboardPage';
-import AdminProfilePage from '@/pages/admin/profile/AdminProfilePage';
-import UserManagementPage from '@/pages/admin/users/UserManagementPage';
-import FoodManagementPage from '@/pages/admin/foods/FoodManagementPage';
-import FoodCategoryManagementPage from '@/pages/admin/food-categories/FoodCategoryManagementPage';
-import MealPlanManagementPage from '@/pages/admin/meal-plans/MealPlanManagementPage';
-import MealPlanApprovalPage from '@/pages/admin/meal-plans/MealPlanApprovalPage';
-import ExerciseManagementPage from '@/pages/admin/exercises/ExerciseManagementPage';
-import HealthConditionManagementPage from '@/pages/admin/health-conditions/HealthConditionManagementPage';
-import ProfilePage from '@/pages/user/profile/ProfilePage';
-import DietPage from '@/pages/user/diet/DietPage';
-import ChangePasswordPage from '@/pages/user/password/ChangePasswordPage';
-import UpdatePage from '@/pages/user/update/UpdatePage';
-import HealthProfilePage from '@/pages/user/health/HealthProfilePage';
-import WeeklyMealPlanPage from '@/pages/user/meal-plans/WeeklyMealPlanPage';
-import NutritionPage from '@/pages/user/nutrition/NutritionPage';
-import WorkoutPage from '@/pages/user/workouts/WorkoutPage';
-import CommunityPage from '@/pages/user/community/CommunityPage';
-import { LoginPage } from '@/pages/auth/LoginPage';
-import { VerifyEmailWaitingPage } from '@/pages/auth/VerifyEmailWaitingPage';
-import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage';
+import LoadingSpinner from '@/components/common/LoadingSpinner';
+
+const UserDashboardPage = lazy(() => import('@/pages/user/dashboard/UserDashboardPage'));
+const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'));
+const AdminDashboardPage = lazy(() => import('@/pages/admin/dashboard/AdminDashboardPage'));
+const AdminProfilePage = lazy(() => import('@/pages/admin/profile/AdminProfilePage'));
+const UserManagementPage = lazy(() => import('@/pages/admin/users/UserManagementPage'));
+const FoodManagementPage = lazy(() => import('@/pages/admin/foods/FoodManagementPage'));
+const FoodCategoryManagementPage = lazy(() => import('@/pages/admin/food-categories/FoodCategoryManagementPage'));
+const MealPlanManagementPage = lazy(() => import('@/pages/admin/meal-plans/MealPlanManagementPage'));
+const MealPlanApprovalPage = lazy(() => import('@/pages/admin/meal-plans/MealPlanApprovalPage'));
+const ExerciseManagementPage = lazy(() => import('@/pages/admin/exercises/ExerciseManagementPage'));
+const HealthConditionManagementPage = lazy(() => import('@/pages/admin/health-conditions/HealthConditionManagementPage'));
+const ProfilePage = lazy(() => import('@/pages/user/profile/ProfilePage'));
+const DietPage = lazy(() => import('@/pages/user/diet/DietPage'));
+const ChangePasswordPage = lazy(() => import('@/pages/user/password/ChangePasswordPage'));
+const UpdatePage = lazy(() => import('@/pages/user/update/UpdatePage'));
+const HealthProfilePage = lazy(() => import('@/pages/user/health/HealthProfilePage'));
+const WeeklyMealPlanPage = lazy(() => import('@/pages/user/meal-plans/WeeklyMealPlanPage'));
+const NutritionPage = lazy(() => import('@/pages/user/nutrition/NutritionPage'));
+const WorkoutPage = lazy(() => import('@/pages/user/workouts/WorkoutPage'));
+const CommunityPage = lazy(() => import('@/pages/user/community/CommunityPage'));
+const LoginPage = lazy(() => import('@/pages/auth/LoginPage').then((module) => ({ default: module.LoginPage })));
+const VerifyEmailWaitingPage = lazy(() =>
+  import('@/pages/auth/VerifyEmailWaitingPage').then((module) => ({ default: module.VerifyEmailWaitingPage })),
+);
+const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage'));
 
 function AppRoutes() {
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: prefersReducedMotion ? 0 : -6 }}
-        transition={{ duration: prefersReducedMotion ? 0.01 : 0.22, ease: 'easeOut' }}
-        style={{ width: '100%' }}
-      >
+    <motion.div
+      key={location.pathname}
+      initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: prefersReducedMotion ? 0.01 : 0.15, ease: 'easeOut' }}
+      style={{ width: '100%' }}
+    >
+      <Suspense fallback={<LoadingSpinner fullPage label="Đang chuyển trang…" />}>
         <Routes location={location}>
           {/* Trang Chủ / Dashboard */}
           <Route path={ROUTES.home} element={<Navigate to={ROUTES.login} replace />} />
@@ -96,8 +100,8 @@ function AppRoutes() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+      </Suspense>
       </motion.div>
-    </AnimatePresence>
   );
 }
 
