@@ -458,30 +458,7 @@ export const FoodManagementPage: React.FC = () => {
     : null;
 
   // Toggle Active Status
-  const handleToggleStatus = async (food: AdminFoodDto) => {
-    try {
-      setActionLoading(true);
-      const newStatus = !food.isActive;
-      const res = await adminApi.toggleFoodStatus(food.foodID, newStatus);
-      if (res.data.success) {
-        setFeedbackMessage({
-          type: 'success',
-          text: newStatus
-            ? `Đã kích hoạt hiển thị món "${food.foodName}".`
-            : `Đã tạm ẩn món "${food.foodName}".`,
-        });
-        fetchFoods();
-      }
-    } catch (err) {
-      console.error('Failed to toggle food status:', err);
-      setFeedbackMessage({
-        type: 'error',
-        text: 'Không thể thay đổi trạng thái món ăn.',
-      });
-    } finally {
-      setActionLoading(false);
-    }
-  };
+
 
   // Delete Food
   const handleConfirmDelete = async () => {
@@ -709,15 +686,6 @@ export const FoodManagementPage: React.FC = () => {
                             title="Chỉnh sửa công thức"
                           >
                             Sửa
-                          </button>
-
-                          <button
-                            onClick={() => handleToggleStatus(food)}
-                            disabled={actionLoading}
-                            className={`admin-action-btn ${food.isActive ? 'admin-action-btn-danger' : ''}`}
-                            title={food.isActive ? 'Ẩn món ăn' : 'Hiển thị món ăn'}
-                          >
-                            {food.isActive ? 'Ẩn' : 'Hiện'}
                           </button>
 
                           <button
