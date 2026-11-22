@@ -214,12 +214,6 @@ export const FoodManagementPage: React.FC = () => {
   };
 
   const totalPages = Math.ceil(totalFoods / pageSize) || 1;
-  const firstVisiblePage =
-    totalPages > 4 && currentPage < totalPages - 3 ? currentPage : Math.max(1, totalPages - 3);
-  const visiblePages = Array.from(
-    { length: totalPages > 4 && currentPage < totalPages - 3 ? 3 : totalPages - firstVisiblePage + 1 },
-    (_, index) => firstVisiblePage + index,
-  );
 
   // Open Create Modal
   const handleOpenCreateModal = () => {
@@ -415,26 +409,6 @@ export const FoodManagementPage: React.FC = () => {
     }));
   };
 
-  const handleBackfillIngredients = async () => {
-    try {
-      setActionLoading(true);
-      const response = await adminApi.backfillFoodIngredients();
-      if (!response.data.success) {
-        throw new Error(response.data.message || 'Không thể bổ sung nguyên liệu.');
-      }
-      setFeedbackMessage({ type: 'success', text: response.data.message });
-      await fetchIngredientCatalog();
-    } catch (err) {
-      console.error('Failed to backfill ingredients:', err);
-      setFeedbackMessage({
-        type: 'error',
-        text: getApiErrorMessage(err, 'Không thể bổ sung nguyên liệu từ mô tả.'),
-      });
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
   const calculatedCalories = formData.ingredients.length > 0 &&
     formData.ingredients.every((ingredient) => {
       const quantity = Number(ingredient.quantity);
@@ -547,15 +521,6 @@ export const FoodManagementPage: React.FC = () => {
 
               <button type="submit" className="admin-btn-secondary">
                 Tìm kiếm
-              </button>
-
-              <button
-                type="button"
-                className="admin-btn-secondary"
-                onClick={handleBackfillIngredients}
-                disabled={actionLoading}
-              >
-                Bổ sung nguyên liệu từ mô tả
               </button>
 
               <button
