@@ -1,3 +1,4 @@
+import AdminPagination from '@/components/admin/AdminPagination';
 import FeedbackToast from '@/components/common/FeedbackToast';
 import { confirmAction } from '@/utils/confirm';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
@@ -409,44 +410,7 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
 
           {/* Pagination Footer */}
           {!loading && filteredMealPlans.length > 0 && (
-            <div className="admin-pagination">
-              <div>
-                Hiển thị{' '}
-                <strong>
-                  {Math.min((currentPage - 1) * pageSize + 1, filteredMealPlans.length)} -{' '}
-                  {Math.min(currentPage * pageSize, filteredMealPlans.length)}
-                </strong>{' '}
-                trong tổng số <strong>{filteredMealPlans.length}</strong> thực đơn
-              </div>
-
-              <div className="admin-pagination-btns">
-                <button
-                  className="admin-page-btn"
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                >
-                  ‹
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    className={`admin-page-btn ${pageNum === currentPage ? 'active' : ''}`}
-                    onClick={() => setCurrentPage(pageNum)}
-                  >
-                    {pageNum}
-                  </button>
-                ))}
-
-                <button
-                  className="admin-page-btn"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                >
-                  ›
-                </button>
-              </div>
-            </div>
+            <AdminPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
           )}
         </div>
 

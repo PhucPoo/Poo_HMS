@@ -1179,6 +1179,10 @@
   flex-wrap: wrap;
 }
 
+.admin-pagination-end {
+  justify-content: flex-end;
+}
+
 .admin-pagination-btns {
   display: flex;
   align-items: center;

@@ -322,11 +322,6 @@ export default function HealthConditionManagementPage() {
               </table>
             </div>
           )}
-          {!loading && !pageError && (
-            <div className="admin-pagination">
-              <span>Hiển thị {filteredItems.length} / {currentItems.length} mục</span>
-            </div>
-          )}
         </section>
 
         {detailItem && (

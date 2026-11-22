@@ -28,6 +28,10 @@ public interface IAdminFoodService
 
     Task<FoodResultDto> CreateIngredientAsync(CreateIngredientRequestDto request, CancellationToken cancellationToken = default);
 
+    Task<FoodResultDto> UpdateIngredientAsync(int ingredientId, CreateIngredientRequestDto request, CancellationToken cancellationToken = default);
+
+    Task<FoodResultDto> DeleteIngredientAsync(int ingredientId, CancellationToken cancellationToken = default);
+
     Task<FoodResultDto> BackfillIngredientsAsync(CancellationToken cancellationToken = default);
 
     Task<FoodResultDto> UpdateCookingInstructionsAsync(int foodId, int? cookingTime, string? difficulty, string? description, CancellationToken cancellationToken = default);

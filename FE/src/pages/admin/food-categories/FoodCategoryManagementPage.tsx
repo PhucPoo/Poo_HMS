@@ -1,3 +1,4 @@
+import AdminPagination from '@/components/admin/AdminPagination';
 import FeedbackToast from '@/components/common/FeedbackToast';
 import { confirmAction } from '@/utils/confirm';
 import { truncateDescription } from '@/utils/formatters';
@@ -289,46 +290,7 @@ export default function FoodCategoryManagementPage() {
             </div>
           )}
           {!loading && !pageError && (
-            <div className="admin-pagination">
-              <span>
-                Hiển thị {filteredCategories.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
-                –{Math.min(currentPage * pageSize, filteredCategories.length)} / {filteredCategories.length} danh mục
-              </span>
-              {totalPages > 1 && (
-                <div className="admin-pagination-btns" aria-label="Phân trang danh mục">
-                  <button
-                    type="button"
-                    className="admin-page-btn"
-                    onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                    disabled={currentPage === 1}
-                    aria-label="Trang trước"
-                  >
-                    ‹
-                  </button>
-                  {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
-                    <button
-                      type="button"
-                      key={page}
-                      className={`admin-page-btn${currentPage === page ? ' active' : ''}`}
-                      onClick={() => setCurrentPage(page)}
-                      aria-current={currentPage === page ? 'page' : undefined}
-                      aria-label={`Trang ${page}`}
-                    >
-                      {page}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="admin-page-btn"
-                    onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
-                    disabled={currentPage === totalPages}
-                    aria-label="Trang sau"
-                  >
-                    ›
-                  </button>
-                </div>
-              )}
-            </div>
+            <AdminPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
           )}
         </section>
 

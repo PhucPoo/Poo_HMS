@@ -1,3 +1,4 @@
+import AdminPagination from '@/components/admin/AdminPagination';
 import FeedbackToast from '@/components/common/FeedbackToast';
 import React, { useEffect, useState, useMemo } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
@@ -386,44 +387,7 @@ export const UserManagementPage: React.FC = () => {
 
           {/* Pagination Footer */}
           {!loading && users.length > 0 && (
-            <div className="admin-pagination">
-              <div>
-                Hiển thị{' '}
-                <strong>
-                  {Math.min((currentPage - 1) * pageSize + 1, users.length)} -{' '}
-                  {Math.min(currentPage * pageSize, users.length)}
-                </strong>{' '}
-                trong tổng số <strong>{users.length}</strong> người dùng
-              </div>
-
-              <div className="admin-pagination-btns">
-                <button
-                  className="admin-page-btn"
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                >
-                  ‹
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    className={`admin-page-btn ${pageNum === currentPage ? 'active' : ''}`}
-                    onClick={() => setCurrentPage(pageNum)}
-                  >
-                    {pageNum}
-                  </button>
-                ))}
-
-                <button
-                  className="admin-page-btn"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                >
-                  ›
-                </button>
-              </div>
-            </div>
+            <AdminPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
           )}
         </div>
 

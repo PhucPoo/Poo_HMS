@@ -83,6 +83,12 @@ export const adminApi = {
     ingredientName: string;
     caloriesPer100g: number;
   }) => apiClient.post<AdminFoodResultDto>('/admin/foods/ingredients', payload),
+  updateIngredient: (ingredientId: number, payload: {
+    ingredientName: string;
+    caloriesPer100g: number;
+  }) => apiClient.put<AdminFoodResultDto>(`/admin/foods/ingredients/${ingredientId}`, payload),
+  deleteIngredient: (ingredientId: number) =>
+    apiClient.delete<AdminFoodResultDto>(`/admin/foods/ingredients/${ingredientId}`),
   backfillFoodIngredients: () =>
     apiClient.post<AdminFoodResultDto>('/admin/foods/backfill-ingredients'),
   createFood: (payload: unknown) =>

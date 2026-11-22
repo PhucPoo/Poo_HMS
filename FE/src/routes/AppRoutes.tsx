@@ -12,6 +12,7 @@ const AdminDashboardPage = lazy(() => import('@/pages/admin/dashboard/AdminDashb
 const AdminProfilePage = lazy(() => import('@/pages/admin/profile/AdminProfilePage'));
 const UserManagementPage = lazy(() => import('@/pages/admin/users/UserManagementPage'));
 const FoodManagementPage = lazy(() => import('@/pages/admin/foods/FoodManagementPage'));
+const IngredientManagementPage = lazy(() => import('@/pages/admin/ingredients/IngredientManagementPage'));
 const FoodCategoryManagementPage = lazy(() => import('@/pages/admin/food-categories/FoodCategoryManagementPage'));
 const MealPlanManagementPage = lazy(() => import('@/pages/admin/meal-plans/MealPlanManagementPage'));
 const MealPlanApprovalPage = lazy(() => import('@/pages/admin/meal-plans/MealPlanApprovalPage'));
@@ -65,6 +66,7 @@ function AppRoutes() {
           <Route path={ROUTES.admin.dashboard} element={<AdminDashboardPage />} />
           <Route path={ROUTES.admin.users} element={<UserManagementPage />} />
           <Route path={ROUTES.admin.foods} element={<FoodManagementPage />} />
+          <Route path={ROUTES.admin.ingredients} element={<IngredientManagementPage />} />
           <Route path={ROUTES.admin.foodCategories} element={<FoodCategoryManagementPage />} />
 
           {/* Auth Routes */}

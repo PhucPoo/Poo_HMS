@@ -133,3 +133,28 @@
     align-items: stretch;
   }
 }
+
+.admin-modal .admin-modal-close-btn.is-large {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: #64748b;
+  font-size: 28px;
+  line-height: 1;
+}
+
+/* Căn bộ phân trang nằm đúng dưới cột Thao tác */
+.admin-table th.ingredient-actions-col {
+  width: 300px;
+}
+
+.ingredient-pagination .admin-pagination {
+  padding-right: 0;
+}
+
+.ingredient-pagination .admin-pagination-btns {
+  justify-content: center;
+  width: 300px;
+}
+

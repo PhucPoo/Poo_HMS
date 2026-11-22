@@ -1,3 +1,4 @@
+import AdminPagination from '@/components/admin/AdminPagination';
 import FeedbackToast from '@/components/common/FeedbackToast';
 import { toast } from 'sonner';
 import React, { useEffect, useState } from 'react';
@@ -131,11 +132,6 @@ export const FoodManagementPage: React.FC = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [isIngredientFormOpen, setIsIngredientFormOpen] = useState(false);
-  const [newIngredient, setNewIngredient] = useState({
-    ingredientName: '',
-    caloriesPer100g: '',
-  });
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   useAutoDismiss(Boolean(feedbackMessage), () => setFeedbackMessage(null), feedbackMessage);
 
@@ -228,8 +224,6 @@ export const FoodManagementPage: React.FC = () => {
   // Open Create Modal
   const handleOpenCreateModal = () => {
     setEditingFood(null);
-    setIsIngredientFormOpen(false);
-    setNewIngredient({ ingredientName: '', caloriesPer100g: '' });
     setFormData({
       ...initialFormState,
       categoryID: categories.length > 0 ? categories[0].categoryID : 1,
@@ -248,11 +242,6 @@ export const FoodManagementPage: React.FC = () => {
 
       const detail = response.data.foodDetail;
       setEditingFood(food);
-      setIsIngredientFormOpen(false);
-      setNewIngredient({
-        ingredientName: '',
-        caloriesPer100g: '',
-      });
       setFormData({
         foodID: detail.foodID,
         categoryID: detail.categoryID,
@@ -424,57 +413,6 @@ export const FoodManagementPage: React.FC = () => {
           : ingredient,
       ),
     }));
-  };
-
-  const handleCreateIngredient = async () => {
-    if (
-      !newIngredient.ingredientName.trim() ||
-      !newIngredient.caloriesPer100g.trim()
-    ) {
-      toast.error('Nhập tên nguyên liệu và kcal/100 g.');
-      return;
-    }
-
-    const calories = Number(newIngredient.caloriesPer100g);
-    if (!Number.isFinite(calories) || calories < 0) {
-      toast.error('Kcal/100 g phải là số không âm.');
-      return;
-    }
-
-    try {
-      setActionLoading(true);
-      const response = await adminApi.createIngredient({
-        ingredientName: newIngredient.ingredientName.trim(),
-        caloriesPer100g: calories,
-      });
-      const createdIngredient = response.data.ingredient;
-      if (!response.data.success || !createdIngredient) {
-        throw new Error(response.data.message || 'Không thể thêm nguyên liệu.');
-      }
-
-      setIngredientCatalog((current) => [...current, createdIngredient]);
-      setFormData((current) => ({
-        ...current,
-        ingredients: [
-          ...current.ingredients,
-          {
-            ingredientID: createdIngredient.ingredientID,
-            quantity: '',
-            unit: 'g',
-          },
-        ],
-      }));
-      setNewIngredient({ ingredientName: '', caloriesPer100g: '' });
-      setIsIngredientFormOpen(false);
-    } catch (err) {
-      console.error('Failed to create ingredient:', err);
-      setFeedbackMessage({
-        type: 'error',
-        text: getApiErrorMessage(err, 'Không thể thêm nguyên liệu.'),
-      });
-    } finally {
-      setActionLoading(false);
-    }
   };
 
   const handleBackfillIngredients = async () => {
@@ -800,60 +738,7 @@ export const FoodManagementPage: React.FC = () => {
 
           {/* Pagination Footer */}
           {!loading && totalFoods > 0 && (
-            <div className="admin-pagination">
-              <div>
-                Hiển thị{' '}
-                <strong>
-                  {Math.min((currentPage - 1) * pageSize + 1, totalFoods)} -{' '}
-                  {Math.min(currentPage * pageSize, totalFoods)}
-                </strong>{' '}
-                trong tổng số <strong>{totalFoods}</strong> món ăn
-              </div>
-
-              <div className="admin-pagination-btns">
-                <button
-                  className="admin-page-btn"
-                  disabled={currentPage === 1}
-                  aria-label="Trang trước"
-                  onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                >
-                  ‹
-                </button>
-
-                {visiblePages.map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    className={`admin-page-btn ${pageNum === currentPage ? 'active' : ''}`}
-                    aria-current={pageNum === currentPage ? 'page' : undefined}
-                    onClick={() => setCurrentPage(pageNum)}
-                  >
-                    {pageNum}
-                  </button>
-                ))}
-
-                {visiblePages[visiblePages.length - 1] < totalPages && (
-                  <>
-                    <span className="admin-page-ellipsis" aria-hidden="true">…</span>
-                    <button
-                      className="admin-page-btn"
-                      aria-label={`Trang cuối, trang ${totalPages}`}
-                      onClick={() => setCurrentPage(totalPages)}
-                    >
-                      {totalPages}
-                    </button>
-                  </>
-                )}
-
-                <button
-                  className="admin-page-btn"
-                  disabled={currentPage === totalPages}
-                  aria-label="Trang tiếp theo"
-                  onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                >
-                  ›
-                </button>
-              </div>
-            </div>
+            <AdminPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
           )}
         </div>
 
@@ -940,13 +825,6 @@ export const FoodManagementPage: React.FC = () => {
                       <div className="food-ingredients-actions">
                         <button type="button" className="admin-btn-secondary" onClick={handleAddIngredientRow}>
                           + Chọn nguyên liệu
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn-secondary"
-                          onClick={() => setIsIngredientFormOpen((open) => !open)}
-                        >
-                          + Tạo nguyên liệu
                         </button>
                       </div>
                     </div>
@@ -1047,60 +925,6 @@ export const FoodManagementPage: React.FC = () => {
 
                     {formData.ingredients.length === 0 && (
                       <p className="food-ingredients-empty">Chưa có nguyên liệu. Thêm nguyên liệu trước khi tạo món.</p>
-                    )}
-
-                    {isIngredientFormOpen && (
-                      <div className="food-new-ingredient">
-                        <h6>Thêm nguyên liệu vào danh mục</h6>
-                        <p>
-                          Tra cứu kcal/100 g tại{' '}
-                          <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noreferrer">
-                            USDA FoodData Central
-                          </a>{' '}
-                          rồi lưu tên và kcal vào bảng Ingredients.
-                        </p>
-                        <div className="food-form-meta-grid">
-                          <div className="admin-form-group">
-                            <label className="admin-form-label">Tên nguyên liệu *</label>
-                            <input
-                              className="admin-form-input"
-                              value={newIngredient.ingredientName}
-                              onChange={(event) =>
-                                setNewIngredient((current) => ({
-                                  ...current,
-                                  ingredientName: event.target.value,
-                                }))
-                              }
-                              required
-                            />
-                          </div>
-                          <div className="admin-form-group">
-                            <label className="admin-form-label">Kcal trên 100 g *</label>
-                            <input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              className="admin-form-input"
-                              value={newIngredient.caloriesPer100g}
-                              onChange={(event) =>
-                                setNewIngredient((current) => ({
-                                  ...current,
-                                  caloriesPer100g: event.target.value,
-                                }))
-                              }
-                              required
-                            />
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="admin-btn-primary"
-                          onClick={handleCreateIngredient}
-                          disabled={actionLoading}
-                        >
-                          Lưu nguyên liệu vào danh mục
-                        </button>
-                      </div>
                     )}
                   </section>
 

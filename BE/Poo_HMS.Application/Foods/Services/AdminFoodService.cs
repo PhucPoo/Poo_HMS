@@ -845,6 +845,86 @@ public class AdminFoodService : IAdminFoodService
         };
     }
 
+    public async Task<FoodResultDto> UpdateIngredientAsync(
+        int ingredientId,
+        CreateIngredientRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var ingredient = await _ingredientRepository.GetByIdAsync(ingredientId, cancellationToken);
+        if (ingredient is null)
+        {
+            return Fail("Ingredient not found.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.IngredientName))
+        {
+            return Fail("Ingredient name is required.");
+        }
+
+        if (request.CaloriesPer100g < 0 || request.CaloriesPer100g > 999999.99m)
+        {
+            return Fail("Calories per 100 g must be between 0 and 999999.99.");
+        }
+
+        if (request.IngredientName.Trim().Length > 100)
+        {
+            return Fail("Ingredient names can contain up to 100 characters.");
+        }
+
+        var normalizedName = NormalizeIngredientName(request.IngredientName);
+        var ingredients = await _ingredientRepository.GetAllAsync(cancellationToken);
+        if (ingredients.Any(item =>
+                item.IngredientID != ingredientId &&
+                NormalizeIngredientName(item.IngredientName) == normalizedName))
+        {
+            return Fail("An ingredient with this name already exists.");
+        }
+
+        var caloriesChanged = ingredient.CaloriesPer100g != request.CaloriesPer100g;
+        ingredient.IngredientName = request.IngredientName.Trim();
+        ingredient.CaloriesPer100g = request.CaloriesPer100g;
+        _ingredientRepository.Update(ingredient);
+        await _ingredientRepository.SaveChangesAsync(cancellationToken);
+
+        if (caloriesChanged)
+        {
+            await RecalculateFoodsUsingIngredientsAsync([ingredientId], cancellationToken);
+        }
+
+        return new FoodResultDto
+        {
+            Success = true,
+            Message = "Ingredient updated successfully.",
+            Ingredient = MapIngredientToDto(ingredient)
+        };
+    }
+
+    public async Task<FoodResultDto> DeleteIngredientAsync(
+        int ingredientId,
+        CancellationToken cancellationToken = default)
+    {
+        var ingredient = await _ingredientRepository.GetByIdAsync(ingredientId, cancellationToken);
+        if (ingredient is null)
+        {
+            return Fail("Ingredient not found.");
+        }
+
+        var links = await _foodIngredientRepository.FindAsync(link => link.IngredientID == ingredientId, cancellationToken);
+        if (links.Count > 0)
+        {
+            return Fail($"Cannot delete this ingredient because {links.Select(link => link.FoodID).Distinct().Count()} food(s) are using it.");
+        }
+
+        _ingredientRepository.Remove(ingredient);
+        await _ingredientRepository.SaveChangesAsync(cancellationToken);
+
+        return new FoodResultDto
+        {
+            Success = true,
+            Message = "Ingredient deleted successfully."
+        };
+    }
+
     public async Task<FoodResultDto> BackfillIngredientsAsync(CancellationToken cancellationToken = default)
     {
         var foods = await _foodRepository.GetAllAsync(cancellationToken);
