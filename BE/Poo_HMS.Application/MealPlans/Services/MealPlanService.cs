@@ -153,7 +153,7 @@ public class MealPlanService : IMealPlanService
         if (!allowPending && !string.Equals(mealPlan.Status, "Active", StringComparison.OrdinalIgnoreCase))
             return Fail("Chỉ thực đơn đang sử dụng mới được chấm điểm.");
 
-        var details = mealPlan.MealPlanDetails?.ToList() ?? [];
+        var details = mealPlan.MealPlanDetails?.Where(IsDetailActive).ToList() ?? [];
         if (details.Count == 0)
             return Fail("Thực đơn chưa có món ăn để chấm điểm.");
 
@@ -302,7 +302,7 @@ public class MealPlanService : IMealPlanService
         CancellationToken cancellationToken = default)
     {
         var food = await _foodRepository.GetByIdAsync(foodId, cancellationToken);
-        if (food is null) return Fail("Food not found.");
+        if (food is null || !food.IsActive) return Fail("Food not found or no longer available.");
 
         var result = new MealPlanResultDto
         {
@@ -331,7 +331,7 @@ public class MealPlanService : IMealPlanService
             foreach (var item in request.Items)
             {
                 var food = await _foodRepository.GetWithCategoryAsync(item.FoodID, cancellationToken);
-                if (food == null) return Fail("Food not found.");
+                if (food == null || !food.IsActive) return Fail("Food not found or no longer available.");
 
                 var restriction = GetMealTypeRestriction(food, item.MealType);
                 if (restriction != null) return Fail(restriction);
@@ -400,7 +400,7 @@ public class MealPlanService : IMealPlanService
         foreach (var item in request.Items)
         {
             var food = await _foodRepository.GetWithCategoryAsync(item.FoodID, cancellationToken);
-            if (food is null) return Fail("Food not found.");
+            if (food is null || !food.IsActive) return Fail("Food not found or no longer available.");
             var restriction = GetMealTypeRestriction(food, item.MealType);
             if (restriction is not null) return Fail(restriction);
             validatedItems.Add((item, food));
@@ -860,7 +860,7 @@ public class MealPlanService : IMealPlanService
         if (mp == null) return Fail("Meal plan not found.");
         if (!CanUserEdit(mp)) return Fail("Thực đơn đang chờ duyệt hoặc đã bị từ chối nên không thể chỉnh sửa.");
         var food = await _foodRepository.GetWithCategoryAsync(request.FoodID, cancellationToken);
-        if (food == null) return Fail("Food not found.");
+        if (food == null || !food.IsActive) return Fail("Food not found or no longer available.");
         var restriction = GetMealTypeRestriction(food, request.MealType);
         if (restriction != null) return Fail(restriction);
         var warnings = await BuildFoodWarningsAsync(
@@ -933,21 +933,25 @@ public class MealPlanService : IMealPlanService
         return new MealPlanResultDto { Success = true, Message = $"Found {list.Count} result(s).", Items = list };
     }
 
+    private static bool IsDetailActive(MealPlanDetail detail) => detail.Food?.IsActive != false;
+
     private MealPlanDto MapToDto(MealPlan mp)
     {
+        var activeDetails = mp.MealPlanDetails?.Where(IsDetailActive).ToList();
+        var hasHiddenFoods = activeDetails is not null && activeDetails.Count != mp.MealPlanDetails!.Count;
         return new MealPlanDto
         {
             MealPlanID = mp.MealPlanID,
             UserID = mp.UserID,
             PlanDate = mp.PlanDate,
-            TotalCalories = mp.TotalCalories,
-            TotalProtein = mp.TotalProtein,
-            TotalCarb = mp.TotalCarb,
-            TotalFat = mp.TotalFat,
+            TotalCalories = hasHiddenFoods ? activeDetails!.Sum(d => (d.Food?.Calories ?? 0m) * d.Quantity) : mp.TotalCalories,
+            TotalProtein = hasHiddenFoods ? activeDetails!.Sum(d => (d.Food?.Protein ?? 0m) * d.Quantity) : mp.TotalProtein,
+            TotalCarb = hasHiddenFoods ? activeDetails!.Sum(d => (d.Food?.Carb ?? 0m) * d.Quantity) : mp.TotalCarb,
+            TotalFat = hasHiddenFoods ? activeDetails!.Sum(d => (d.Food?.Fat ?? 0m) * d.Quantity) : mp.TotalFat,
             Notes = mp.Notes,
             Status = mp.Status,
             RejectionReason = mp.RejectionReason,
-            Details = mp.MealPlanDetails?.Select(d => new MealPlanDetailDto
+            Details = activeDetails?.Select(d => new MealPlanDetailDto
             {
                 MealPlanDetailID = d.MealPlanDetailID,
                 MealPlanID = d.MealPlanID,
@@ -1624,10 +1628,10 @@ public class MealPlanService : IMealPlanService
     {
         var withDetails = await _mealPlanRepository.GetWithDetailsAsync(mp.MealPlanID, cancellationToken);
         if (withDetails == null) return;
-        mp.TotalCalories = withDetails.MealPlanDetails?.Sum(d => (d.Food?.Calories ?? 0m) * d.Quantity) ?? 0m;
-        mp.TotalProtein = withDetails.MealPlanDetails?.Sum(d => (d.Food?.Protein ?? 0m) * d.Quantity) ?? 0m;
-        mp.TotalCarb = withDetails.MealPlanDetails?.Sum(d => (d.Food?.Carb ?? 0m) * d.Quantity) ?? 0m;
-        mp.TotalFat = withDetails.MealPlanDetails?.Sum(d => (d.Food?.Fat ?? 0m) * d.Quantity) ?? 0m;
+        mp.TotalCalories = withDetails.MealPlanDetails?.Where(IsDetailActive).Sum(d => (d.Food?.Calories ?? 0m) * d.Quantity) ?? 0m;
+        mp.TotalProtein = withDetails.MealPlanDetails?.Where(IsDetailActive).Sum(d => (d.Food?.Protein ?? 0m) * d.Quantity) ?? 0m;
+        mp.TotalCarb = withDetails.MealPlanDetails?.Where(IsDetailActive).Sum(d => (d.Food?.Carb ?? 0m) * d.Quantity) ?? 0m;
+        mp.TotalFat = withDetails.MealPlanDetails?.Where(IsDetailActive).Sum(d => (d.Food?.Fat ?? 0m) * d.Quantity) ?? 0m;
         _mealPlanRepository.Update(mp);
         await _mealPlanRepository.SaveChangesAsync(cancellationToken);
     }

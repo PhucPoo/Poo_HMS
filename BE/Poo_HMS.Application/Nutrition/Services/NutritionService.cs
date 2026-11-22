@@ -26,7 +26,7 @@ public class NutritionService : INutritionService
     public async Task<NutritionResultDto> GetFoodNutritionAsync(int foodId, CancellationToken cancellationToken = default)
     {
         var f = await _foodRepository.GetByIdAsync(foodId, cancellationToken);
-        if (f == null) return Fail("Food not found.");
+        if (f == null || !f.IsActive) return Fail("Food not found.");
 
         var dto = new FoodNutritionDto
         {
@@ -114,7 +114,7 @@ public class NutritionService : INutritionService
 
         foreach (var it in items)
         {
-            if (!foods.TryGetValue(it.FoodID, out var food) || food == null) continue;
+            if (!foods.TryGetValue(it.FoodID, out var food) || food == null || !food.IsActive) continue;
             var qty = it.Quantity <= 0 ? 1m : it.Quantity;
             totals.Calories += food.Calories * qty;
             totals.Protein += food.Protein * qty;

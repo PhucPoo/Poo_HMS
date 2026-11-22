@@ -189,16 +189,15 @@ public class AdminFoodService : IAdminFoodService
             return Fail("Food was not found.");
         }
 
-        var ingredients = await _foodIngredientRepository.FindAsync(fi => fi.FoodID == foodId, cancellationToken);
-        _foodIngredientRepository.RemoveRange(ingredients);
-
-        _foodRepository.Remove(food);
+        food.IsActive = false;
+        food.UpdatedAt = DateTime.UtcNow;
+        _foodRepository.Update(food);
         await _foodRepository.SaveChangesAsync(cancellationToken);
 
         return new FoodResultDto
         {
             Success = true,
-            Message = "Food item deleted successfully."
+            Message = "Food item is now marked as inactive and hidden from users."
         };
     }
 

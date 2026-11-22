@@ -492,7 +492,7 @@ export const FoodManagementPage: React.FC = () => {
       if (res.data.success) {
         setFeedbackMessage({
           type: 'success',
-          text: `Đã xóa món ăn "${deleteConfirmFood.foodName}" thành công.`,
+          text: `Món ăn "${deleteConfirmFood.foodName}" đã chuyển sang trạng thái không được sử dụng.`,
         });
         setDeleteConfirmFood(null);
         fetchFoods();
@@ -501,7 +501,7 @@ export const FoodManagementPage: React.FC = () => {
       console.error('Failed to delete food:', err);
       setFeedbackMessage({
         type: 'error',
-        text: 'Không thể xóa món ăn do ràng buộc dữ liệu hoặc lỗi hệ thống.',
+        text: 'Không thể chuyển món ăn sang không được sử dụng. Vui lòng thử lại.',
       });
     } finally {
       setActionLoading(false);
@@ -565,7 +565,7 @@ export const FoodManagementPage: React.FC = () => {
               >
                 <option value="all">Tất cả trạng thái</option>
                 <option value="active">Đang hiển thị</option>
-                <option value="inactive">Đang ẩn</option>
+                <option value="inactive">Không được sử dụng</option>
               </select>
 
               <button type="submit" className="admin-btn-secondary">
@@ -687,7 +687,7 @@ export const FoodManagementPage: React.FC = () => {
                       </td>
                       <td>
                         <span className={`admin-badge ${food.isActive ? 'badge-active' : 'badge-inactive'}`}>
-                          {food.isActive ? 'Hiển thị' : 'Đang ẩn'}
+                          {food.isActive ? 'Hiển thị' : 'Không được sử dụng'}
                         </span>
                       </td>
                       <td style={{ color: '#64748b', fontSize: '0.82rem' }}>
@@ -723,7 +723,7 @@ export const FoodManagementPage: React.FC = () => {
                           <button
                             onClick={() => setDeleteConfirmFood(food)}
                             className="admin-action-btn admin-action-btn-danger"
-                            title="Xóa món ăn"
+                            title="Ngừng sử dụng món ăn"
                           >
                             Xóa
                           </button>
@@ -1032,7 +1032,7 @@ export const FoodManagementPage: React.FC = () => {
                     <h4>{detailFood.foodName}</h4>
                     <span className="top-food-category">{detailFood.categoryName || 'Chung'}</span>
                     <span className={`admin-badge ${detailFood.isActive ? 'badge-active' : 'badge-inactive'}`}>
-                      {detailFood.isActive ? 'Đang hiển thị' : 'Đang ẩn'}
+                      {detailFood.isActive ? 'Đang hiển thị' : 'Không được sử dụng'}
                     </span>
                   </div>
                 </div>
@@ -1140,7 +1140,7 @@ export const FoodManagementPage: React.FC = () => {
           <div className="admin-modal-overlay">
             <div className="admin-modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
               <div className="admin-modal-header">
-                <h3 className="admin-modal-title" style={{ color: '#dc2626' }}>Xác nhận xóa món ăn</h3>
+                <h3 className="admin-modal-title" style={{ color: '#dc2626' }}>Xác nhận ngừng sử dụng món ăn</h3>
                 <button className="admin-modal-close-btn" onClick={() => setDeleteConfirmFood(null)}>
                   ✕
                 </button>
@@ -1148,10 +1148,10 @@ export const FoodManagementPage: React.FC = () => {
 
               <div className="admin-modal-body">
                 <p style={{ margin: 0, fontSize: '0.9rem', color: '#334155' }}>
-                  Bạn có chắc chắn muốn xóa món ăn <strong>"{deleteConfirmFood.foodName}"</strong> không?
+                  Bạn có chắc chắn muốn ngừng sử dụng món ăn <strong>"{deleteConfirmFood.foodName}"</strong> không?
                 </p>
                 <p style={{ margin: 0, fontSize: '0.82rem', color: '#dc2626', fontWeight: 600 }}>
-                  ⚠️ Món ăn sẽ bị xóa khỏi cơ sở dữ liệu.
+                  ⚠️ Món ăn sẽ không được hiển thị với người dùng, trong tính toán dinh dưỡng và thực đơn. Dữ liệu vẫn được giữ lại.
                 </p>
               </div>
 
@@ -1169,7 +1169,7 @@ export const FoodManagementPage: React.FC = () => {
                   onClick={handleConfirmDelete}
                   disabled={actionLoading}
                 >
-                  {actionLoading ? 'Đang xóa...' : 'Xóa vĩnh viễn'}
+                  {actionLoading ? 'Đang xử lý...' : 'Ngừng sử dụng'}
                 </button>
               </div>
             </div>
