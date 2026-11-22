@@ -807,20 +807,6 @@ export const FoodManagementPage: React.FC = () => {
                     <div className="food-ingredients-heading">
                       <div>
                         <h5 id="food-ingredients-heading">Nguyên liệu và định lượng *</h5>
-                        <p>
-                          Kcal được tính theo khối lượng (g) và kcal/100 g từ{' '}
-                          <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noreferrer">
-                            USDA FoodData Central
-                          </a>
-                          . Tài liệu tham khảo: <a
-                            href="https://www.fao.org/fileadmin/templates/food_composition/documents/pdf/VTN_FCT_2007.pdf"
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Bảng thành phần thực phẩm Việt Nam (FAO, PDF)
-                          </a>
-                          .
-                        </p>
                       </div>
                       <div className="food-ingredients-actions">
                         <button type="button" className="admin-btn-secondary" onClick={handleAddIngredientRow}>
@@ -846,7 +832,7 @@ export const FoodManagementPage: React.FC = () => {
                               <option key={option.ingredientID} value={option.ingredientID}>
                                 {option.ingredientName}
                                 {option.caloriesPer100g == null
-                                  ? ' (chưa có kcal USDA)'
+                                  ? ' (chưa có kcal)'
                                   : ` (${option.caloriesPer100g} kcal/100 g)`}
                               </option>
                             ))}
@@ -893,19 +879,6 @@ export const FoodManagementPage: React.FC = () => {
                               <option key={unit} value={unit}>{unit}</option>
                             ))}
                           </select>
-                        </div>
-                        <div className="admin-form-group food-ingredient-source">
-                          <label className="admin-form-label">Dinh dưỡng đã lưu</label>
-                          <span>
-                            {ingredientCatalog.find((item) => item.ingredientID === ingredient.ingredientID)
-                              ?.caloriesPer100g == null
-                              ? 'Chưa có kcal/100 g'
-                              : `${ingredientCatalog.find((item) => item.ingredientID === ingredient.ingredientID)?.caloriesPer100g} kcal/100 g`}
-                          </span>
-                          <span>
-                            Nguồn: {ingredientCatalog.find((item) => item.ingredientID === ingredient.ingredientID)
-                              ?.nutritionSource || 'Chưa ghi nguồn'}
-                          </span>
                         </div>
                         <button
                           type="button"
@@ -1082,9 +1055,8 @@ export const FoodManagementPage: React.FC = () => {
                           </span>
                           <span>
                             {ingredient.caloriesPer100g == null
-                              ? 'Chưa có kcal/100 g từ USDA'
+                              ? 'Chưa có kcal/100 g'
                               : `${ingredient.caloriesPer100g} kcal/100 g`}
-                            {ingredient.nutritionSource && ` · ${ingredient.nutritionSource}`}
                           </span>
                         </li>
                       ))}
