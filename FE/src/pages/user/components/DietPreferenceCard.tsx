@@ -76,9 +76,9 @@ export default function DietPreferenceCard({
             </AutoDismissMessage>
           )}
           {selectedOptions.length > 0 ? (
-            <div className={styles.chipGroup} aria-label={`Danh sách ${label.toLowerCase()} đã chọn`}>
+            <div className={styles.selectedBox} aria-label={`Danh sách ${label.toLowerCase()} đã chọn`}>
               {selectedOptions.map((option) => (
-                <span key={option.id} className={`${styles.chip} ${styles.chipActive}`}>
+                <span key={option.id} className={styles.selectedItem}>
                   {option.name}
                   <button
                     className={styles.chipRemove}
@@ -92,7 +92,9 @@ export default function DietPreferenceCard({
               ))}
             </div>
           ) : (
-            <span className={styles.hintText}>{emptyLabel}</span>
+            <div className={`${styles.selectedBox} ${styles.selectedBoxEmpty}`}>
+              <span className={styles.hintText}>{emptyLabel}</span>
+            </div>
           )}
         </div>
       </div>

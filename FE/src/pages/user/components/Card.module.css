@@ -231,6 +231,59 @@
   gap: 8px;
 }
 
+.selectedBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 292px;
+  margin-top: 6px;
+  padding: 8px;
+  overflow-y: auto;
+  border: 1px solid #dce5dd;
+  border-radius: 10px;
+  background: #fafcfa;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #5aa874 #e3eee6;
+}
+
+.selectedBox::-webkit-scrollbar {
+  width: 10px;
+}
+
+.selectedBox::-webkit-scrollbar-track {
+  border-radius: 8px;
+  background: #e3eee6;
+}
+
+.selectedBox::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: #5aa874;
+}
+
+.selectedBox::-webkit-scrollbar-thumb:hover {
+  background: #2e7d4f;
+}
+
+.selectedBoxEmpty {
+  align-items: center;
+  justify-content: center;
+}
+
+.selectedItem {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  border: 1px solid #b7e4c7;
+  border-radius: 8px;
+  background: #eaf6ec;
+  color: #176b3a;
+  font-size: 14px;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
