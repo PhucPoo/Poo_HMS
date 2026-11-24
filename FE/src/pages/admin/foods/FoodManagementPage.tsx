@@ -431,8 +431,29 @@ export const FoodManagementPage: React.FC = () => {
       }, 0) * 100) / 100
     : null;
 
-  // Toggle Active Status
+  const handleActivateFood = async (food: AdminFoodDto) => {
+    try {
+      setActionLoading(true);
+      const response = await adminApi.toggleFoodStatus(food.foodID, true);
+      if (!response.data.success) {
+        throw new Error(response.data.message);
+      }
 
+      setFeedbackMessage({
+        type: 'success',
+        text: `Món ăn "${food.foodName}" đã được chuyển sang trạng thái hiển thị.`,
+      });
+      await fetchFoods();
+    } catch (err) {
+      console.error('Failed to activate food:', err);
+      setFeedbackMessage({
+        type: 'error',
+        text: getApiErrorMessage(err, 'Không thể chuyển món ăn sang trạng thái hiển thị. Vui lòng thử lại.'),
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   // Delete Food
   const handleConfirmDelete = async () => {
@@ -653,13 +674,24 @@ export const FoodManagementPage: React.FC = () => {
                             Sửa
                           </button>
 
-                          <button
-                            onClick={() => setDeleteConfirmFood(food)}
-                            className="admin-action-btn admin-action-btn-danger"
-                            title="Ngừng sử dụng món ăn"
-                          >
-                            Xóa
-                          </button>
+                          {food.isActive ? (
+                            <button
+                              onClick={() => setDeleteConfirmFood(food)}
+                              className="admin-action-btn admin-action-btn-danger"
+                              title="Ngừng sử dụng món ăn"
+                            >
+                              Xóa
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => void handleActivateFood(food)}
+                              className="admin-action-btn admin-action-btn-success"
+                              title="Hiển thị lại món ăn"
+                              disabled={actionLoading}
+                            >
+                              {actionLoading ? 'Đang xử lý...' : 'Sử dụng'}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
