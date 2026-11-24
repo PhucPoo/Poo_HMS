@@ -46,7 +46,7 @@ public sealed class OllamaClient : IOllamaClient
             Options = new ChatOptions
             {
                 Temperature = jsonFormat ? 0 : 0.2,
-                NumCtx = 2048,
+                NumCtx = 10000,
                 NumPredict = jsonFormat ? 64 : 128,
                 RepeatPenalty = 1.1
             }
