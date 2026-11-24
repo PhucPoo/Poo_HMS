@@ -12,7 +12,6 @@ public class HealthRecordRepository : Repository<HealthRecord>, IHealthRecordRep
     {
     }
 
-    // function GetByUserIdAsync - Get all health records of a user
     public async Task<IReadOnlyList<HealthRecord>> GetByUserIdAsync(
         int userId,
         CancellationToken cancellationToken = default)
@@ -23,7 +22,6 @@ public class HealthRecordRepository : Repository<HealthRecord>, IHealthRecordRep
             .ToListAsync(cancellationToken);
     }
 
-    // function GetByUserIdBetweenAsync - Get health records of a user within a date range
     public async Task<IReadOnlyList<HealthRecord>> GetByUserIdBetweenAsync(
         int userId,
         DateTime from,

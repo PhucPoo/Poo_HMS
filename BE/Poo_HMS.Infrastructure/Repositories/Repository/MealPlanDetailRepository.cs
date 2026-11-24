@@ -12,7 +12,6 @@ public class MealPlanDetailRepository : Repository<MealPlanDetail>, IMealPlanDet
     {
     }
 
-    // function GetByMealPlanIdAsync - Load all items of a meal plan with food details
     public async Task<IReadOnlyList<MealPlanDetail>> GetByMealPlanIdAsync(int mealPlanId, CancellationToken cancellationToken = default)
     {
         return await _dbSet
@@ -22,7 +21,6 @@ public class MealPlanDetailRepository : Repository<MealPlanDetail>, IMealPlanDet
             .ToListAsync(cancellationToken);
     }
 
-    // function GetByMealPlanAndMealTypeAsync - Load meal plan items by meal type (breakfast, lunch, ...)
     public async Task<IReadOnlyList<MealPlanDetail>> GetByMealPlanAndMealTypeAsync(
         int mealPlanId,
         string mealType,

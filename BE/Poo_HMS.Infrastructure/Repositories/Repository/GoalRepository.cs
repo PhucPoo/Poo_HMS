@@ -12,13 +12,11 @@ public class GoalRepository : Repository<Goal>, IGoalRepository
     {
     }
 
-    // function GetByNameAsync - Find a goal catalog item by name
     public async Task<Goal?> GetByNameAsync(string goalName, CancellationToken cancellationToken = default)
     {
         return await _dbSet.FirstOrDefaultAsync(g => g.GoalName == goalName, cancellationToken);
     }
 
-    // function GetUserGoalsByUserIdAsync - Load all assigned goals of a user with goal details
     public async Task<IReadOnlyList<UserGoal>> GetUserGoalsByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
         return await _context.UserGoals
@@ -28,7 +26,6 @@ public class GoalRepository : Repository<Goal>, IGoalRepository
             .ToListAsync(cancellationToken);
     }
 
-    // function GetActiveUserGoalByUserIdAsync - Load the current active goal of a user
     public async Task<UserGoal?> GetActiveUserGoalByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
         return await _context.UserGoals
