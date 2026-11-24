@@ -12,7 +12,6 @@ public class WorkoutDetailRepository : Repository<WorkoutDetail>, IWorkoutDetail
     {
     }
 
-    // function GetByWorkoutIdAsync - Load all items of a workout with exercise details
     public async Task<IReadOnlyList<WorkoutDetail>> GetByWorkoutIdAsync(int workoutId, CancellationToken cancellationToken = default)
     {
         return await _dbSet
@@ -22,7 +21,6 @@ public class WorkoutDetailRepository : Repository<WorkoutDetail>, IWorkoutDetail
             .ToListAsync(cancellationToken);
     }
 
-    // function GetByExerciseIdAsync - Load workout items that use a specific exercise
     public async Task<IReadOnlyList<WorkoutDetail>> GetByExerciseIdAsync(int exerciseId, CancellationToken cancellationToken = default)
     {
         return await _dbSet

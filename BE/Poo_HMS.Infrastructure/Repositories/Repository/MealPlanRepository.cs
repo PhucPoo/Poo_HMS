@@ -12,7 +12,6 @@ public class MealPlanRepository : Repository<MealPlan>, IMealPlanRepository
     {
     }
 
-    // function GetByUserIdAsync - Load all meal plans of a user ordered by date
     public async Task<IReadOnlyList<MealPlan>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
         return await _dbSet
@@ -24,7 +23,6 @@ public class MealPlanRepository : Repository<MealPlan>, IMealPlanRepository
             .ToListAsync(cancellationToken);
     }
 
-    // function GetByUserAndDateAsync - Find a meal plan of a user on a specific date
     public async Task<MealPlan?> GetByUserAndDateAsync(int userId, DateOnly planDate, CancellationToken cancellationToken = default)
     {
         return await _dbSet
@@ -35,7 +33,6 @@ public class MealPlanRepository : Repository<MealPlan>, IMealPlanRepository
                 cancellationToken);
     }
 
-    // function GetWithDetailsAsync - Load a meal plan with its food items
     public async Task<MealPlan?> GetWithDetailsAsync(int mealPlanId, CancellationToken cancellationToken = default)
     {
         return await _dbSet
@@ -44,7 +41,6 @@ public class MealPlanRepository : Repository<MealPlan>, IMealPlanRepository
             .FirstOrDefaultAsync(mp => mp.MealPlanID == mealPlanId, cancellationToken);
     }
 
-    // function GetByUserAndDateRangeAsync - Load meal plans of a user within a date range
     public async Task<IReadOnlyList<MealPlan>> GetByUserAndDateRangeAsync(
         int userId,
         DateOnly fromDate,

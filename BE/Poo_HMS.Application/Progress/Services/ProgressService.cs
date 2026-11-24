@@ -38,7 +38,6 @@ public class ProgressService : IProgressService
         var latest = await _progressRepository.GetLatestByUserIdAsync(userId, cancellationToken);
         var hp = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
 
-        // No explicit target stored; return difference if target available in profile (not present by default)
         var stats = new
         {
             CurrentWeight = latest?.Weight ?? hp?.Weight,
@@ -129,8 +128,7 @@ public class ProgressService : IProgressService
         var existing = await _progressRepository.GetByUserAndDateAsync(userId, recDate, cancellationToken);
         if (existing != null)
         {
-            existing.BodyFat = existing.BodyFat; // not changing
-            // store water in Notes if no dedicated field; ProgressTracking has no Water field
+            existing.BodyFat = existing.BodyFat;
             existing.Notes = (existing.Notes ?? "") + $" Water:{liters}L";
             _progressRepository.Update(existing);
             await _progressRepository.SaveChangesAsync(cancellationToken);
