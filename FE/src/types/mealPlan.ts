@@ -107,7 +107,7 @@ export interface FoodResultDto {
 
 export interface MealPlanItemPayload {
   foodID: number;
-  mealType: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack' | 'Soup' | 'Dessert';
+  mealType: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack' | 'Dessert';
   quantity: number;
 }
 

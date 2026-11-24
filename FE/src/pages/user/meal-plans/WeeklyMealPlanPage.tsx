@@ -23,13 +23,17 @@ const MEALS: { value: MealPlanItemPayload['mealType']; label: string }[] = [
   { value: 'Breakfast', label: 'Bữa sáng' },
   { value: 'Snack', label: 'Bữa phụ' },
   { value: 'Lunch', label: 'Bữa trưa' },
-  { value: 'Soup', label: 'Món canh' },
   { value: 'Dinner', label: 'Bữa tối' },
   { value: 'Dessert', label: 'Tráng miệng' },
 ];
 
 const WEEKDAY_LABELS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
 const FOODS_PER_PAGE = 12;
+const FRUIT_KEYWORDS = [
+  'chuoi', 'tao', 'cam', 'xoai', 'buoi', 'le', 'nho', 'dua hau', 'thanh long',
+  'dau tay', 'oi', 'du du', 'kiwi', 'dua', 'thom', 'mit', 'mang cut', 'sau rieng',
+  'bo', 'man', 'vai', 'nhan', 'chom chom',
+];
 const shortDateFormatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' });
 const longDateFormatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' });
 const weeklyPlansCache = new Map<string, MealPlanDto[]>();
@@ -84,7 +88,7 @@ function normalizeMealType(value: string) {
   if (mealType === 'lunch' || mealType === 'bữa trưa') return 'Lunch';
   if (mealType === 'dinner' || mealType === 'bữa tối') return 'Dinner';
   if (mealType === 'snack' || mealType === 'bữa phụ') return 'Snack';
-  if (mealType === 'soup' || mealType === 'món canh' || mealType === 'canh') return 'Soup';
+  if (mealType === 'soup' || mealType === 'món canh' || mealType === 'canh') return 'Lunch';
   if (mealType === 'dessert' || mealType === 'tráng miệng') return 'Dessert';
   return null;
 }
@@ -98,7 +102,11 @@ function normalizeCategory(value: string) {
     .toLowerCase();
 }
 
-function getMealTypeRestriction(categoryName: string, mealType: MealPlanItemPayload['mealType']) {
+function getMealTypeRestriction(
+  categoryName: string,
+  mealType: MealPlanItemPayload['mealType'],
+  foodName = '',
+) {
   const category = normalizeCategory(categoryName);
   const isSnack = category.includes('bua phu') || category.includes('snack') || category.includes('an vat');
   const isNutritionDrink =
@@ -107,22 +115,62 @@ function getMealTypeRestriction(categoryName: string, mealType: MealPlanItemPayl
   const isLunchOrDinner =
     category.includes('bua trua') || category.includes('lunch')
     || category.includes('bua toi') || category.includes('dinner');
-  const isSoup = category.includes('canh') || category.includes('soup');
+  const normalizedFoodName = normalizeCategory(foodName);
+  const isSoup =
+    category.includes('canh') || category.includes('soup')
+    || normalizedFoodName.includes('canh') || normalizedFoodName.includes('soup');
   const isDessert = category.includes('trang mieng') || category.includes('dessert');
 
-  if ((isSnack || isNutritionDrink) && ['Breakfast', 'Lunch', 'Dinner', 'Soup'].includes(mealType)) {
-    return 'Không thể thêm món bữa phụ hoặc đồ uống dinh dưỡng vào bữa sáng, bữa trưa, bữa tối hoặc món canh.';
+  if (isSoup && !['Lunch', 'Dinner'].includes(mealType)) {
+    return 'Món canh chỉ được thêm vào bữa trưa hoặc bữa tối.';
+  }
+  if ((isSnack || isNutritionDrink) && ['Breakfast', 'Lunch', 'Dinner'].includes(mealType)) {
+    return 'Không thể thêm món bữa phụ hoặc đồ uống dinh dưỡng vào bữa sáng, bữa trưa hoặc bữa tối.';
   }
   if (isLunchOrDinner && mealType === 'Breakfast') {
     return 'Món thuộc danh mục bữa trưa hoặc bữa tối không thể thêm vào bữa sáng.';
-  }
-  if (mealType === 'Soup' && !isSoup) {
-    return 'Chỉ món thuộc danh mục món canh mới có thể thêm vào món canh.';
   }
   if (mealType === 'Dessert' && !isDessert) {
     return 'Chỉ món thuộc danh mục món tráng miệng mới có thể thêm vào món tráng miệng.';
   }
   return null;
+}
+
+function isFruitOrNutritionDrink(food: FoodRecommendationDto) {
+  const category = normalizeCategory(food.categoryName);
+  const isFruit =
+    category.includes('hoa qua')
+    || category.includes('trai cay')
+    || category.includes('fruit')
+    || FRUIT_KEYWORDS.some((keyword) => normalizeCategory(food.foodName).includes(keyword));
+  const isNutritionDrink =
+    (category.includes('do uong')
+      || category.includes('thuc uong')
+      || category.includes('nuoc uong')
+      || category.includes('drink')
+      || category.includes('beverage'))
+    && (category.includes('dinh duong') || category.includes('nutrition'));
+  return isFruit || isNutritionDrink;
+}
+
+function isSoup(food: FoodRecommendationDto) {
+  const category = normalizeCategory(food.categoryName);
+  const name = normalizeCategory(food.foodName);
+  return category.includes('canh') || category.includes('soup')
+    || name.includes('canh') || name.includes('soup');
+}
+
+function isVegetable(food: FoodRecommendationDto) {
+  const category = normalizeCategory(food.categoryName);
+  const name = normalizeCategory(food.foodName);
+  return !isSoup(food) && (
+    category.includes('rau') || category.includes('vegetable')
+    || name.includes('rau') || name.includes('vegetable')
+  );
+}
+
+function isRainbowVegetable(food: FoodRecommendationDto) {
+  return normalizeCategory(food.foodName).includes('rau cu ngu sac');
 }
 
 export default function WeeklyMealPlanPage() {
@@ -364,6 +412,31 @@ export default function WeeklyMealPlanPage() {
     const items = selectedDraftDetails ?? [];
     if (items.length === 0 || selectedPlanLocked) return;
 
+    const mealCalories = new Map<string, number>();
+    for (const item of items) {
+      const normalizedMealType = normalizeMealType(item.mealType);
+      if (normalizedMealType) {
+        mealCalories.set(
+          normalizedMealType,
+          (mealCalories.get(normalizedMealType) ?? 0) + (item.calories ?? 0) * item.quantity,
+        );
+      }
+    }
+    const mainMealCalories = ['Breakfast', 'Lunch', 'Dinner'].map(
+      (mainMealType) => mealCalories.get(mainMealType) ?? 0,
+    );
+    const supplementCalories = ['Snack', 'Dessert'].map(
+      (supplementType) => mealCalories.get(supplementType) ?? 0,
+    );
+    if (
+      supplementCalories.some((calories, index) =>
+        items.some((item) => normalizeMealType(item.mealType) === ['Snack', 'Dessert'][index])
+        && mainMealCalories.some((mainCalories) => mainCalories <= calories))
+    ) {
+      toast.error('Bữa phụ và tráng miệng phải ít kcal hơn từng bữa sáng, bữa trưa và bữa tối.');
+      return;
+    }
+
     setActionLoading(true);
     setActionError(null);
     try {
@@ -371,7 +444,7 @@ export default function WeeklyMealPlanPage() {
         planDate: selectedDate,
         items: items.map((item) => ({
           foodID: item.foodID,
-          mealType: item.mealType as MealPlanItemPayload['mealType'],
+          mealType: normalizeMealType(item.mealType) ?? item.mealType as MealPlanItemPayload['mealType'],
           quantity: item.quantity,
         })),
       };
@@ -443,7 +516,8 @@ export default function WeeklyMealPlanPage() {
     setRecommendationError(null);
     try {
       const items = (recommendation.details ?? []).map((detail) => {
-        const meal = MEALS.find((option) => option.value === detail.mealType);
+        const normalizedMealType = normalizeMealType(detail.mealType);
+        const meal = MEALS.find((option) => option.value === normalizedMealType);
         if (!meal) {
           throw new Error(`Loại bữa "${detail.mealType}" trong gợi ý không hợp lệ.`);
         }
@@ -485,7 +559,7 @@ export default function WeeklyMealPlanPage() {
     }
     const targetMealType = mealType;
     const mealLabel = MEALS.find((meal) => meal.value === targetMealType)?.label ?? targetMealType;
-    const restriction = getMealTypeRestriction(food.categoryName, targetMealType);
+    const restriction = getMealTypeRestriction(food.categoryName, targetMealType, food.foodName);
     if (restriction) {
       toast.error(`Món "${food.foodName}" không được thêm vào ${mealLabel}.`);
       return;
@@ -510,6 +584,55 @@ export default function WeeklyMealPlanPage() {
       }
 
       const currentDetails = draftPlans[selectedDate] ?? selectedPlan?.details ?? [];
+      const existingSameFood = currentDetails.find(
+        (detail) =>
+          detail.foodID === food.foodID
+          && normalizeMealType(detail.mealType) === targetMealType,
+      );
+      if (
+        targetMealType === 'Dinner'
+        && isRainbowVegetable(food)
+        && (existingSameFood?.quantity ?? 0) >= 2
+      ) {
+        toast.error('Món rau củ ngũ sắc ở bữa tối chỉ được có số lượng tối đa là 2.');
+        return;
+      }
+      const existingFoods = currentDetails
+        .map((detail) => foods.find((item) => item.foodID === detail.foodID))
+        .filter((item): item is FoodRecommendationDto => item !== undefined);
+
+      if (isSoup(food) && targetMealType !== 'Lunch' && targetMealType !== 'Dinner') {
+        toast.error('Món canh chỉ được thêm vào bữa trưa hoặc bữa tối.');
+        return;
+      }
+      if (
+        isSoup(food)
+        && currentDetails.some((detail) =>
+          normalizeMealType(detail.mealType) === targetMealType
+          && existingFoods.some((item) => item.foodID === detail.foodID && isSoup(item)),
+        )
+      ) {
+        toast.error('Mỗi bữa trưa hoặc tối chỉ được có một món canh với số lượng tối đa là 1.');
+        return;
+      }
+      if (isVegetable(food) && existingFoods.some((item) => isVegetable(item) && item.foodID !== food.foodID)) {
+        toast.error('Mỗi thực đơn chỉ được có một món rau.');
+        return;
+      }
+      if (targetMealType === 'Snack') {
+        if (!isFruitOrNutritionDrink(food)) {
+          toast.error('Bữa phụ chỉ được thêm trái cây hoặc đồ uống dinh dưỡng.');
+          return;
+        }
+        const snackQuantity = currentDetails
+          .filter((detail) => normalizeMealType(detail.mealType) === 'Snack')
+          .reduce((total, detail) => total + detail.quantity, 0);
+        if (snackQuantity + 1 > 2) {
+          toast.error('Bữa phụ chỉ được có tổng số lượng tối đa là 2 món.');
+          return;
+        }
+      }
+
       const nextItemId = Math.min(0, ...currentDetails.map((detail) => detail.mealPlanDetailID)) - 1;
       const newDetail = {
         mealPlanDetailID: nextItemId,
@@ -526,15 +649,24 @@ export default function WeeklyMealPlanPage() {
       };
       setDraftPlans((current) => ({
         ...current,
-        [selectedDate]: [...(current[selectedDate] ?? selectedPlan?.details ?? []), newDetail],
+        [selectedDate]: existingSameFood
+          ? (current[selectedDate] ?? selectedPlan?.details ?? []).map((detail) =>
+              detail.mealPlanDetailID === existingSameFood.mealPlanDetailID
+                ? { ...detail, quantity: detail.quantity + 1 }
+                : detail,
+            )
+          : [...(current[selectedDate] ?? selectedPlan?.details ?? []), newDetail],
       }));
-      toast.success(`Đã thêm "${food.foodName}" vào bản nháp. Nhấn “Lưu thực đơn” để gửi Admin duyệt.`);
+      toast.success(existingSameFood
+        ? `Đã tăng số lượng "${food.foodName}" lên ${existingSameFood.quantity + 1}.`
+        : `Đã thêm "${food.foodName}" vào bản nháp. Nhấn “Lưu thực đơn” để gửi Admin duyệt.`);
       setActionWarning(warnings);
     } catch (error) {
       const message = getErrorMessage(error, 'Không thể thêm món vào kế hoạch.');
       if (
         message.startsWith('Không thể thêm món bữa phụ hoặc đồ uống dinh dưỡng')
         || message.startsWith('Món thuộc danh mục bữa trưa hoặc bữa tối')
+        || message.startsWith('Món canh chỉ được thêm vào bữa trưa hoặc bữa tối')
         || message.startsWith('Chỉ món thuộc danh mục món canh')
         || message.startsWith('Chỉ món thuộc danh mục món tráng miệng')
       ) {
@@ -725,10 +857,12 @@ export default function WeeklyMealPlanPage() {
                     const details = draftPlans[dateKey] ?? plan?.details ?? [];
                     const isSelected = dateKey === selectedDate;
                     const isToday = dateKey === toDateKey(new Date());
-                    const visibleCalories = draftPlans[dateKey]
-                      ? details.reduce((total, detail) =>
-                          total + (detail.calories ?? 0) * detail.quantity, 0)
-                      : plan?.status === 'Active' ? plan.totalCalories : null;
+                    const visibleCalories = details.length > 0
+                      ? draftPlans[dateKey]
+                        ? details.reduce((total, detail) =>
+                            total + (detail.calories ?? 0) * detail.quantity, 0)
+                        : plan?.totalCalories ?? null
+                      : null;
 
                     return (
                       <article
@@ -780,6 +914,9 @@ export default function WeeklyMealPlanPage() {
                                       ) : (
                                         <span className="weekly-meal-item-image-empty" aria-hidden="true">🍽️</span>
                                       )}
+                                      {detail.quantity > 1 && (
+                                        <span className="weekly-meal-quantity">×{detail.quantity}</span>
+                                      )}
                                       <button
                                         type="button"
                                         onClick={() => void removeFood(detail.mealPlanDetailID)}
@@ -810,6 +947,9 @@ export default function WeeklyMealPlanPage() {
                                   ) : (
                                     <span className="weekly-meal-item-image-empty" aria-hidden="true">🍽️</span>
                                   )}
+                                  {detail.quantity > 1 && (
+                                    <span className="weekly-meal-quantity">×{detail.quantity}</span>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => void removeFood(detail.mealPlanDetailID)}
@@ -823,7 +963,9 @@ export default function WeeklyMealPlanPage() {
                           </section>
                         )}
                         {visibleCalories !== null && (
-                          <p className="weekly-day-total">{formatNumber(visibleCalories)} kcal</p>
+                          <p className="weekly-day-total">
+                            Tổng năng lượng <strong>{formatNumber(visibleCalories)} kcal</strong>
+                          </p>
                         )}
                       </article>
                     );
@@ -1074,7 +1216,9 @@ export default function WeeklyMealPlanPage() {
                   ) : (detailPlan.details ?? []).map((item) => (
                     <article className="weekly-plan-detail-item" key={item.mealPlanDetailID}>
                       <div>
-                        <span>{MEALS.find((meal) => meal.value === item.mealType)?.label ?? item.mealType}</span>
+                        <span>
+                          {MEALS.find((meal) => meal.value === normalizeMealType(item.mealType))?.label ?? item.mealType}
+                        </span>
                         <strong>{item.foodName || `Món ăn #${item.foodID}`}</strong>
                         <small>Số lượng: {item.quantity}</small>
                       </div>
@@ -1086,6 +1230,10 @@ export default function WeeklyMealPlanPage() {
                       </p>
                     </article>
                   ))}
+                  <div className="weekly-plan-detail-total">
+                    <span>Tổng năng lượng thực đơn</span>
+                    <strong>{formatNumber(detailPlan.totalCalories)} kcal</strong>
+                  </div>
                 </div>
               )}
             </section>

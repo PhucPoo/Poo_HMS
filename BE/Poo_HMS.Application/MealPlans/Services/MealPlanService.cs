@@ -340,6 +340,11 @@ public class MealPlanService : IMealPlanService
             }
         }
 
+        validatedItems = MergeDuplicateItems(validatedItems);
+        var compositionError = ValidateMealPlanComposition(validatedItems);
+        if (compositionError is not null)
+            return Fail(compositionError);
+
         var mp = new MealPlan
         {
             UserID = userId,
@@ -405,6 +410,10 @@ public class MealPlanService : IMealPlanService
             if (restriction is not null) return Fail(restriction);
             validatedItems.Add((item, food));
         }
+        validatedItems = MergeDuplicateItems(validatedItems);
+        var compositionError = ValidateMealPlanComposition(validatedItems);
+        if (compositionError is not null)
+            return Fail(compositionError);
 
         _detailRepository.RemoveRange(mealPlan.MealPlanDetails);
         foreach (var (item, _) in validatedItems)
@@ -591,23 +600,12 @@ public class MealPlanService : IMealPlanService
             GetMacroRatios(activeGoal, goalType),
             diseaseNames);
         const int mainMealCandidateLimit = 6;
-        const decimal maxCaloriesPerMeal = 800m;
-        const decimal maxCaloriesPerDessert = 200m;
-        const decimal maxCaloriesPerSnack = 200m;
         var targetCaloriesPerMeal = targetCalories / 3m;
-
-        decimal GetSupplementMealLimit(string mealType) => mealType switch
-        {
-            "Dessert" => maxCaloriesPerDessert,
-            "Snack" => maxCaloriesPerSnack,
-            _ => maxCaloriesPerMeal
-        };
 
         List<Food> GetCandidates(string mealType, int limit, decimal mealTargetCalories)
         {
             return healthyFoods
                 .Where(food => IsSuitableRecommendationFood(food, mealType))
-                .Where(food => food.Calories <= maxCaloriesPerMeal)
                 .OrderBy(food => ScoreFood(
                     food,
                     mealTargetCalories,
@@ -631,10 +629,27 @@ public class MealPlanService : IMealPlanService
             "Dinner",
             mainMealCandidateLimit,
             targetCaloriesPerMeal);
+        var supplementCandidateLimit = healthyFoods.Count;
+        var snackCandidates = GetCandidates(
+            "Snack",
+            supplementCandidateLimit,
+            targetCaloriesPerMeal / 5m);
+        var dessertCandidates = GetCandidates(
+            "Dessert",
+            supplementCandidateLimit,
+            targetCaloriesPerMeal / 5m);
+        var soupCandidates = GetCandidates(
+            "Soup",
+            supplementCandidateLimit,
+            targetCaloriesPerMeal / 5m);
         if (breakfastCandidates.Count == 0)
             return Fail("Không có món ăn an toàn, phù hợp để gợi ý cho bữa sáng.");
         if (lunchCandidates.Count == 0 || dinnerCandidates.Count == 0)
             return Fail("Không có món ăn an toàn phù hợp cho bữa trưa hoặc bữa tối.");
+        if (snackCandidates.Count == 0 || dessertCandidates.Count == 0)
+            return Fail("Cần có món bữa phụ và món tráng miệng an toàn để tạo thực đơn theo cấu trúc đã chọn.");
+        if (soupCandidates.Count == 0)
+            return Fail("Không tìm thấy món canh an toàn để thêm vào bữa trưa và bữa tối.");
 
         var calorieFillCandidates = healthyFoods
             .Select(food => (Food: food, MealType: GetSupplementMealType(food)))
@@ -658,63 +673,87 @@ public class MealPlanService : IMealPlanService
             };
             if (coreFoods.Select(item => item.Food.FoodID).Distinct().Count() != coreFoods.Count)
                 continue;
+            if (coreFoods.Count(item => IsVegetableFood(item.Food)) > 1)
+                continue;
 
-            var coreCalories = coreFoods.Sum(item => item.Food.Calories * item.Quantity);
+            var coreFoodIds = coreFoods.Select(item => item.Food.FoodID).ToHashSet();
+            var lunchSoup = soupCandidates.FirstOrDefault(food => !coreFoodIds.Contains(food.FoodID));
+            if (lunchSoup is null)
+                continue;
+            var dinnerSoup = soupCandidates.FirstOrDefault(food =>
+                !coreFoodIds.Contains(food.FoodID) &&
+                food.FoodID != lunchSoup.FoodID) ?? lunchSoup;
+
+            var baselineFoods = new List<(Food Food, string MealType, decimal Quantity)>(coreFoods)
+            {
+                (lunchSoup, "Lunch", 1m),
+                (dinnerSoup, "Dinner", 1m)
+            };
+            var mainMealCalories = new[] { "Breakfast", "Lunch", "Dinner" }
+                .Select(mealType => baselineFoods
+                    .Where(item => item.MealType == mealType)
+                    .Sum(item => item.Food.Calories * item.Quantity))
+                .ToList();
+            var lowestMainMealCalories = mainMealCalories.Min();
+            var baselineFoodIds = baselineFoods.Select(item => item.Food.FoodID).ToHashSet();
+            var snack = snackCandidates.FirstOrDefault(food =>
+                !baselineFoodIds.Contains(food.FoodID) &&
+                food.Calories < lowestMainMealCalories);
+            if (snack is null)
+                continue;
+            baselineFoods.Add((snack, "Snack", 1m));
+            baselineFoodIds.Add(snack.FoodID);
+
+            var dessert = dessertCandidates.FirstOrDefault(food =>
+                !baselineFoodIds.Contains(food.FoodID) &&
+                food.Calories < lowestMainMealCalories);
+            if (dessert is null)
+                continue;
+            baselineFoods.Add((dessert, "Dessert", 1m));
+            baselineFoodIds.Add(dessert.FoodID);
+
+            var baselineCalories = baselineFoods.Sum(item => item.Food.Calories * item.Quantity);
             for (var variant = 0; variant < expansionVariantsPerCoreMenu; variant++)
             {
-                var menuItems = new List<(Food Food, string MealType, decimal Quantity)>(coreFoods);
+                var menuItems = new List<(Food Food, string MealType, decimal Quantity)>(baselineFoods);
                 var menuCalories = menuItems.Sum(item => item.Food.Calories * item.Quantity);
-                var usedFoodIds = menuItems.Select(item => item.Food.FoodID).ToHashSet();
                 var availableFoods = calorieFillCandidates
-                    .Where(item =>
-                        !usedFoodIds.Contains(item.Food.FoodID) &&
-                        item.Food.Calories <= GetSupplementMealLimit(item.MealType))
+                    .Where(item => !baselineFoodIds.Contains(item.Food.FoodID))
                     .ToList();
 
                 while (menuCalories < targetCalories && availableFoods.Count > 0)
                 {
-                    availableFoods.RemoveAll(item =>
-                    {
-                        var mealCalories = menuItems
-                            .Where(menuItem => menuItem.MealType == item.MealType)
-                            .Sum(menuItem => menuItem.Food.Calories * menuItem.Quantity);
-                        return mealCalories >= GetSupplementMealLimit(item.MealType);
-                    });
-                    if (availableFoods.Count == 0)
-                        break;
-
                     var remainingCalories = targetCalories - menuCalories;
-                    var mealCapacity = availableFoods
-                        .Select(item => GetSupplementMealLimit(item.MealType) -
-                            menuItems
+                    var eligibleFoods = availableFoods
+                        .Where(item => item.MealType is "Snack" or "Dessert")
+                        .Where(item => CanAddRecommendationFood(menuItems, item.Food, item.MealType))
+                        .Where(item =>
+                        {
+                            var mealCalories = menuItems
                                 .Where(menuItem => menuItem.MealType == item.MealType)
-                                .Sum(menuItem => menuItem.Food.Calories * menuItem.Quantity))
-                        .DefaultIfEmpty(0m)
-                        .Max();
-                    if (mealCapacity <= 0m)
-                        break;
-
-                    var dessertOptions = availableFoods
-                        .Where(item => item.MealType == "Dessert")
-                        .OrderBy(item => item.Food.Calories)
-                        .Take(3)
+                                .Sum(menuItem => menuItem.Food.Calories * menuItem.Quantity);
+                            return mealCalories + 0.01m < lowestMainMealCalories;
+                        })
                         .ToList();
-                    var candidatesWithinTarget = dessertOptions.Count > 0
-                        ? dessertOptions
-                        : availableFoods
-                            .OrderBy(item => item.Food.Calories)
-                            .Take(3)
-                            .ToList();
-                    if (candidatesWithinTarget.Count == 0)
+                    if (eligibleFoods.Count == 0)
                         break;
 
-                    var selected = candidatesWithinTarget[Random.Shared.Next(candidatesWithinTarget.Count)];
+                    var selected = eligibleFoods[Random.Shared.Next(eligibleFoods.Count)];
                     var selectedMealCalories = menuItems
                         .Where(item => item.MealType == selected.MealType)
                         .Sum(item => item.Food.Calories * item.Quantity);
-                    var mealLimit = GetSupplementMealLimit(selected.MealType);
-                    var availableForMeal = mealLimit - selectedMealCalories;
-                    var servingCalories = Math.Min(remainingCalories, availableForMeal);
+                    var snackQuantityRemaining = selected.MealType == "Snack"
+                        ? 2m - menuItems
+                            .Where(item => item.MealType == "Snack")
+                            .Sum(item => item.Quantity)
+                        : 0m;
+                    var availableCaloriesBeforeMain = lowestMainMealCalories - selectedMealCalories - 0.01m;
+                    var caloriesAllowedBySnackLimit = selected.MealType == "Snack"
+                        ? selected.Food.Calories * snackQuantityRemaining
+                        : remainingCalories;
+                    var servingCalories = Math.Min(
+                        remainingCalories,
+                        Math.Min(availableCaloriesBeforeMain, caloriesAllowedBySnackLimit));
                     if (servingCalories <= 0m)
                     {
                         availableFoods.RemoveAll(item => item.Food.FoodID == selected.Food.FoodID);
@@ -724,7 +763,6 @@ public class MealPlanService : IMealPlanService
                     var quantity = servingCalories / selected.Food.Calories;
                     menuItems.Add((selected.Food, selected.MealType, quantity));
                     menuCalories += selected.Food.Calories * quantity;
-                    usedFoodIds.Add(selected.Food.FoodID);
                     availableFoods.RemoveAll(item => item.Food.FoodID == selected.Food.FoodID);
                 }
 
@@ -760,9 +798,9 @@ public class MealPlanService : IMealPlanService
                         SafeDishCount = menuItems.Count,
                         TotalDishCount = menuItems.Count
                     });
-                var containsAddedDish = menuItems.Count > coreFoods.Count;
+                var containsAddedDish = menuItems.Count > baselineFoods.Count;
                 if (containsAddedDish &&
-                    Math.Abs(menuCalories - targetCalories) < Math.Abs(coreCalories - targetCalories) &&
+                    Math.Abs(menuCalories - targetCalories) < Math.Abs(baselineCalories - targetCalories) &&
                     (bestCalorieImprovingExpansion is null ||
                      Math.Abs(menuCalories - targetCalories) <
                      Math.Abs(bestCalorieImprovingExpansion.Score.MenuCalories - targetCalories) ||
@@ -821,7 +859,7 @@ public class MealPlanService : IMealPlanService
         return new MealPlanResultDto
         {
             Success = true,
-            Message = $"Đã xếp hạng {topRecommendations.Count} thực đơn; khi thiếu kcal có thể bổ sung món trưa/tối hoặc hoa quả ở bữa phụ.",
+            Message = $"Đã xếp hạng {topRecommendations.Count} thực đơn với một món cho bữa sáng, bữa phụ, bữa trưa, bữa tối và tráng miệng, kèm canh cho bữa trưa và bữa tối. Nếu còn thiếu kcal, hệ thống bổ sung ngẫu nhiên vào bữa phụ hoặc tráng miệng.",
             Items = topRecommendations,
             Warnings = allergyNames.Count > 0
                 ? ["Đã loại món chứa từ khóa dị ứng trong tên món, mô tả hoặc danh sách nguyên liệu. Thông tin thành phần trong hệ thống có thể chưa đầy đủ; vui lòng kiểm tra nhãn thực phẩm."]
@@ -856,13 +894,38 @@ public class MealPlanService : IMealPlanService
 
     public async Task<MealPlanResultDto> AddFoodToPlanAsync(int mealPlanId, AddMealPlanItemRequestDto request, CancellationToken cancellationToken = default)
     {
-        var mp = await _mealPlanRepository.GetByIdAsync(mealPlanId, cancellationToken);
+        var mp = await _mealPlanRepository.GetWithDetailsAsync(mealPlanId, cancellationToken);
         if (mp == null) return Fail("Meal plan not found.");
         if (!CanUserEdit(mp)) return Fail("Thực đơn đang chờ duyệt hoặc đã bị từ chối nên không thể chỉnh sửa.");
         var food = await _foodRepository.GetWithCategoryAsync(request.FoodID, cancellationToken);
         if (food == null || !food.IsActive) return Fail("Food not found or no longer available.");
         var restriction = GetMealTypeRestriction(food, request.MealType);
         if (restriction != null) return Fail(restriction);
+        var compositionItems = new List<(CreateMealPlanItemDto Item, Food Food)>();
+        foreach (var existingDetail in mp.MealPlanDetails.Where(IsDetailActive))
+        {
+            var existingFood = await _foodRepository.GetWithCategoryAsync(
+                existingDetail.FoodID,
+                cancellationToken);
+            if (existingFood is null)
+                return Fail($"Không tìm thấy món ăn #{existingDetail.FoodID} trong thực đơn.");
+            compositionItems.Add((new CreateMealPlanItemDto
+            {
+                FoodID = existingDetail.FoodID,
+                MealType = existingDetail.MealType,
+                Quantity = existingDetail.Quantity
+            }, existingFood));
+        }
+        compositionItems.Add((new CreateMealPlanItemDto
+        {
+            FoodID = request.FoodID,
+            MealType = request.MealType,
+            Quantity = request.Quantity
+        }, food));
+        var compositionError = ValidateMealPlanComposition(MergeDuplicateItems(compositionItems));
+        if (compositionError is not null)
+            return Fail(compositionError);
+
         var warnings = await BuildFoodWarningsAsync(
             mp.UserID,
             food.FoodID,
@@ -870,15 +933,26 @@ public class MealPlanService : IMealPlanService
             food.Fat * request.Quantity,
             cancellationToken);
 
-        var detail = new MealPlanDetail
+        var duplicate = mp.MealPlanDetails.FirstOrDefault(detail =>
+            detail.FoodID == request.FoodID &&
+            NormalizeForMatching(detail.MealType) == NormalizeForMatching(request.MealType));
+        if (duplicate is not null)
         {
-            MealPlanID = mealPlanId,
-            FoodID = request.FoodID,
-            MealType = request.MealType,
-            Quantity = request.Quantity
-        };
+            duplicate.Quantity += request.Quantity;
+            _detailRepository.Update(duplicate);
+        }
+        else
+        {
+            var detail = new MealPlanDetail
+            {
+                MealPlanID = mealPlanId,
+                FoodID = request.FoodID,
+                MealType = request.MealType,
+                Quantity = request.Quantity
+            };
+            await _detailRepository.AddAsync(detail, cancellationToken);
+        }
 
-        await _detailRepository.AddAsync(detail, cancellationToken);
         ResubmitForApproval(mp);
         await _mealPlanRepository.SaveChangesAsync(cancellationToken);
         await RecalculateTotalsAsync(mp, cancellationToken);
@@ -1212,8 +1286,13 @@ public class MealPlanService : IMealPlanService
             category.Contains("lunch") ||
             category.Contains("bua toi") ||
             category.Contains("dinner");
-        var isSoup = category.Contains("canh") || category.Contains("soup");
+        var isSoup = IsSoupFood(food);
         var isDessert = category.Contains("trang mieng") || category.Contains("dessert");
+
+        if (isSoup && target is not ("lunch" or "dinner"))
+        {
+            return "Món canh chỉ có thể thêm vào bữa trưa hoặc bữa tối.";
+        }
 
         if ((isSnack || isNutritionDrink) &&
             (target.Contains("breakfast") || target.Contains("bua sang") ||
@@ -1221,7 +1300,7 @@ public class MealPlanService : IMealPlanService
              target.Contains("dinner") || target.Contains("bua toi") ||
              target.Contains("soup") || target.Contains("canh")))
         {
-            return "Không thể thêm món bữa phụ hoặc đồ uống dinh dưỡng vào bữa sáng, bữa trưa, bữa tối hoặc món canh.";
+            return "Không thể thêm món bữa phụ hoặc đồ uống dinh dưỡng vào bữa sáng, bữa trưa hoặc bữa tối.";
         }
 
         if (isLunchOrDinner && (target.Contains("breakfast") || target.Contains("bua sang")))
@@ -1229,9 +1308,9 @@ public class MealPlanService : IMealPlanService
             return "Món thuộc danh mục bữa trưa hoặc bữa tối không thể thêm vào bữa sáng.";
         }
 
-        if ((target.Contains("soup") || target.Contains("canh")) && !isSoup)
+        if (target is "soup" or "canh")
         {
-            return "Chỉ món thuộc danh mục món canh mới có thể thêm vào món canh.";
+            return "Món canh phải được thêm vào bữa trưa hoặc bữa tối.";
         }
 
         if ((target.Contains("dessert") || target.Contains("trang mieng")) && !isDessert)
@@ -1261,7 +1340,7 @@ public class MealPlanService : IMealPlanService
              category.Contains("drink") ||
              category.Contains("beverage")) &&
             (category.Contains("dinh duong") || category.Contains("nutrition"));
-        var isSoup = category.Contains("canh") || category.Contains("soup");
+        var isSoup = IsSoupFood(food);
         var isDessert = category.Contains("trang mieng") || category.Contains("dessert");
 
         return mealType switch
@@ -1285,11 +1364,41 @@ public class MealPlanService : IMealPlanService
                 ContainsFoodTerm(NormalizeForMatching(food.FoodName), keyword));
     }
 
+    private static bool IsSoupFood(Food food)
+    {
+        var category = NormalizeForMatching(food.FoodCategory?.CategoryName ?? string.Empty);
+        var name = NormalizeForMatching(food.FoodName);
+        return category.Contains("canh") || category.Contains("soup") ||
+            name.Contains("canh") || name.Contains("soup");
+    }
+
+    private static bool IsVegetableFood(Food food)
+    {
+        var category = NormalizeForMatching(food.FoodCategory?.CategoryName ?? string.Empty);
+        var name = NormalizeForMatching(food.FoodName);
+        return category.Contains("rau") || category.Contains("vegetable") ||
+            name.Contains("rau") || name.Contains("vegetable");
+    }
+
+    private static bool IsRainbowVegetable(Food food) =>
+        NormalizeForMatching(food.FoodName).Contains("rau cu ngu sac");
+
+    private static bool IsNutritionDrinkFood(Food food)
+    {
+        var category = NormalizeForMatching(food.FoodCategory?.CategoryName ?? string.Empty);
+        return (category.Contains("do uong") ||
+                category.Contains("thuc uong") ||
+                category.Contains("nuoc uong") ||
+                category.Contains("drink") ||
+                category.Contains("beverage")) &&
+            (category.Contains("dinh duong") || category.Contains("nutrition"));
+    }
+
     private static string? GetSupplementMealType(Food food)
     {
         var category = NormalizeForMatching(food.FoodCategory?.CategoryName ?? string.Empty);
-        if (IsSuitableRecommendationFood(food, "Soup"))
-            return Random.Shared.Next(2) == 0 ? "Lunch" : "Dinner";
+        if (IsSoupFood(food))
+            return "Lunch";
         if (category.Contains("bua toi") || category.Contains("dinner"))
             return "Dinner";
         if (category.Contains("bua trua") || category.Contains("lunch"))
@@ -1302,6 +1411,119 @@ public class MealPlanService : IMealPlanService
             IsSuitableRecommendationFood(food, "Dinner"))
         {
             return Random.Shared.Next(2) == 0 ? "Lunch" : "Dinner";
+        }
+
+        return null;
+    }
+
+    private static bool CanAddRecommendationFood(
+        IReadOnlyCollection<(Food Food, string MealType, decimal Quantity)> menuItems,
+        Food food,
+        string mealType)
+    {
+        if (menuItems.Any(item => item.Food.FoodID == food.FoodID))
+            return false;
+        if (IsSoupFood(food))
+        {
+            if (mealType is not ("Lunch" or "Dinner") ||
+                menuItems.Any(item =>
+                    item.MealType == mealType &&
+                    IsSoupFood(item.Food) &&
+                    item.Quantity >= 1m))
+                return false;
+        }
+        if (IsVegetableFood(food) && menuItems.Any(item => IsVegetableFood(item.Food)))
+            return false;
+        if (mealType == "Snack")
+        {
+            if (menuItems
+                    .Where(item => item.MealType == "Snack")
+                    .Sum(item => item.Quantity) >= 2m)
+                return false;
+            return IsFruitFood(food) || IsNutritionDrinkFood(food);
+        }
+
+        return true;
+    }
+
+    private static List<(CreateMealPlanItemDto Item, Food Food)> MergeDuplicateItems(
+        IEnumerable<(CreateMealPlanItemDto Item, Food Food)> items)
+    {
+        var merged = new List<(CreateMealPlanItemDto Item, Food Food)>();
+        foreach (var group in items.GroupBy(item => (
+                     item.Item.FoodID,
+                     MealType: NormalizeForMatching(item.Item.MealType))))
+        {
+            var first = group.First();
+            first.Item.Quantity = group.Sum(item => item.Item.Quantity);
+            merged.Add(first);
+        }
+
+        return merged;
+    }
+
+    private static string? ValidateMealPlanComposition(
+        IReadOnlyCollection<(CreateMealPlanItemDto Item, Food Food)> items)
+    {
+        if (items.Any(item => item.Item.Quantity <= 0))
+            return "Số lượng món ăn phải lớn hơn 0.";
+
+        if (items.Any(item =>
+                IsSoupFood(item.Food) &&
+                (NormalizeForMatching(item.Item.MealType) is not ("lunch" or "dinner") ||
+                 item.Item.Quantity > 1m)))
+            return "Món canh chỉ được thêm vào bữa trưa hoặc bữa tối với số lượng tối đa là 1.";
+
+        if (items.Where(item => IsSoupFood(item.Food))
+                .GroupBy(item => NormalizeForMatching(item.Item.MealType))
+                .Any(group => group.Count() > 1))
+            return "Mỗi bữa trưa hoặc tối chỉ được có tối đa một món canh.";
+
+        if (items.Count(item => !IsSoupFood(item.Food) && IsVegetableFood(item.Food)) > 1)
+            return "Mỗi thực đơn chỉ được có tối đa một món rau.";
+
+        if (items.Any(item =>
+                NormalizeForMatching(item.Item.MealType) is "dinner" or "bua toi" &&
+                IsRainbowVegetable(item.Food) &&
+                item.Item.Quantity > 2m))
+            return "Món rau củ ngũ sắc ở bữa tối chỉ được có số lượng tối đa là 2.";
+
+        var snackItems = items
+            .Where(item => NormalizeForMatching(item.Item.MealType) is "snack" or "bua phu")
+            .ToList();
+        if (snackItems.Sum(item => item.Item.Quantity) > 2m)
+            return "Bữa phụ chỉ được có tổng số lượng tối đa là 2 món.";
+        if (snackItems.Any(item => !IsFruitFood(item.Food) && !IsNutritionDrinkFood(item.Food)))
+            return "Bữa phụ chỉ được thêm trái cây hoặc đồ uống dinh dưỡng.";
+
+        var supplementMealTypes = new[]
+        {
+            new[] { "snack", "bua phu" },
+            new[] { "dessert", "trang mieng" }
+        };
+        foreach (var supplementTypes in supplementMealTypes)
+        {
+            var supplementItems = items
+                .Where(item => supplementTypes.Contains(NormalizeForMatching(item.Item.MealType)))
+                .ToList();
+            if (supplementItems.Count == 0)
+                continue;
+            var supplementCalories = supplementItems.Sum(item => item.Food.Calories * item.Item.Quantity);
+
+            var mainMealTypes = new[]
+            {
+                new[] { "breakfast", "bua sang" },
+                new[] { "lunch", "bua trua" },
+                new[] { "dinner", "bua toi" }
+            };
+            foreach (var mainMealAliases in mainMealTypes)
+            {
+                var mainMealCalories = items
+                    .Where(item => mainMealAliases.Contains(NormalizeForMatching(item.Item.MealType)))
+                    .Sum(item => item.Food.Calories * item.Item.Quantity);
+                if (mainMealCalories <= supplementCalories)
+                    return "Tổng kcal của bữa phụ và tráng miệng phải thấp hơn từng bữa sáng, bữa trưa và bữa tối.";
+            }
         }
 
         return null;

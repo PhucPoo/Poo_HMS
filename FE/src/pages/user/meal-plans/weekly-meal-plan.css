@@ -601,6 +601,22 @@
   color: #c2413b;
 }
 
+.weekly-meal-quantity {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  display: grid;
+  min-width: 22px;
+  height: 19px;
+  padding: 0 4px;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(20, 83, 45, 0.92);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
 .weekly-empty-meal {
   color: #b1bcb4;
   font-size: 0.58rem;
@@ -613,6 +629,13 @@
   font-size: 0.68rem;
   font-weight: 800;
   text-align: center;
+}
+
+.weekly-day-total strong {
+  display: block;
+  margin-top: 0.15rem;
+  color: #206b3f;
+  font-size: 0.76rem;
 }
 
 .weekly-plan-hint {
@@ -1295,6 +1318,24 @@
   color: #267346;
   font-size: 0.75rem;
   text-align: right;
+}
+
+.weekly-plan-detail-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid #d8e8dc;
+  padding: 0.85rem 0.2rem 0;
+  color: #486052;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.weekly-plan-detail-total strong {
+  color: #1f7744;
+  font-size: 1rem;
 }
 
 @media print {
