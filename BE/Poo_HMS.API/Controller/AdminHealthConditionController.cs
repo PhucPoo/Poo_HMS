@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Poo_HMS.Application.HealthProfiles.DTOs;
 using Poo_HMS.Application.HealthProfiles.Interfaces;
@@ -5,6 +6,7 @@ using Poo_HMS.Application.HealthProfiles.Interfaces;
 namespace Poo_HMS.API.Controller;
 
 [ApiController]
+[Authorize(Roles = "Admin")]
 [Route("api/admin/health-conditions")]
 public class AdminHealthConditionController : ControllerBase
 {

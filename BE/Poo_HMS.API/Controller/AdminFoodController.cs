@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Poo_HMS.Application.Foods.DTOs;
 using Poo_HMS.Application.Foods.Interfaces;
@@ -5,6 +6,7 @@ using Poo_HMS.Application.Foods.Interfaces;
 namespace Poo_HMS.API.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin")]
 [Route("api/admin/foods")]
 public class AdminFoodController : ControllerBase
 {

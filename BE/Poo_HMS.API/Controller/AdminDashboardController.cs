@@ -6,6 +6,7 @@ using Poo_HMS.Application.Admin.Interfaces;
 namespace Poo_HMS.API.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin")]
 [Route("api/admin/dashboard")]
 public class AdminDashboardController : ControllerBase
 {
