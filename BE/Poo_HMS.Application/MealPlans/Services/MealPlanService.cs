@@ -527,9 +527,6 @@ public class MealPlanService : IMealPlanService
         DateOnly planDate,
         CancellationToken cancellationToken)
     {
-        if (await _mealPlanRepository.GetByUserAndDateAsync(userId, planDate, cancellationToken) is not null)
-            return Fail("Ngày đã chọn đã có thực đơn. Hãy chọn ngày khác để nhận gợi ý.");
-
         var healthProfile = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
         if (healthProfile is null)
             return Fail("Bạn cần hoàn thành hồ sơ sức khỏe trước khi nhận gợi ý thực đơn.");

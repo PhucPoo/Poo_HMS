@@ -305,6 +305,13 @@
   gap: 0.85rem;
 }
 
+.nutrition-recommendation-warning {
+  margin-bottom: 0.75rem;
+  color: #78887e;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
 .nutrition-food-card {
   min-width: 0;
   min-height: 9.3rem;

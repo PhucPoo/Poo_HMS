@@ -3,10 +3,9 @@ import { isAxiosError } from 'axios';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import UserLayout from '@/layouts/UserLayout';
-import { foodApi } from '@/services/api/foodApi';
 import { mealPlanApi } from '@/services/api/mealPlanApi';
 import { nutritionApi, type NutritionNeedsDto } from '@/services/api/nutritionApi';
-import type { FoodRecommendationDto, MealPlanDto } from '@/types/mealPlan';
+import type { MealPlanDetailDto, MealPlanDto } from '@/types/mealPlan';
 import { ROUTES } from '@/constants/routes';
 import AutoDismissMessage from '@/components/common/AutoDismissMessage';
 import './nutrition.css';
@@ -51,6 +50,8 @@ function mealLabel(mealType: string) {
     breakfast: 'Bữa sáng',
     lunch: 'Bữa trưa',
     dinner: 'Bữa tối',
+    snack: 'Bữa phụ',
+    dessert: 'Tráng miệng',
   };
   return labels[mealType.toLowerCase()] ?? mealType;
 }
@@ -61,11 +62,12 @@ export default function NutritionPage() {
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
   const [plan, setPlan] = useState<MealPlanDto | null>(null);
   const [needs, setNeeds] = useState<NutritionNeedsDto | null>(null);
-  const [foods, setFoods] = useState<FoodRecommendationDto[]>([]);
+  const [recommendedMeals, setRecommendedMeals] = useState<MealPlanDetailDto[]>([]);
+  const [recommendationWarnings, setRecommendationWarnings] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingFoods, setLoadingFoods] = useState(true);
+  const [loadingRecommendations, setLoadingRecommendations] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
-  const [foodError, setFoodError] = useState<string | null>(null);
+  const [recommendationError, setRecommendationError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -110,30 +112,45 @@ export default function NutritionPage() {
       }
     }
 
-    async function loadRecommendations() {
-      setLoadingFoods(true);
-      setFoodError(null);
+    async function loadPersonalizedRecommendations() {
+      setLoadingRecommendations(true);
+      setRecommendationError(null);
+      setRecommendedMeals([]);
+      setRecommendationWarnings([]);
       if (!Number.isInteger(userId) || userId <= 0) {
-        setFoodError('Không xác định được tài khoản hiện tại.');
-        setLoadingFoods(false);
+        setRecommendationError('Không xác định được tài khoản hiện tại.');
+        setLoadingRecommendations(false);
         return;
       }
 
       try {
-        const response = await foodApi.getRecommended(userId);
+        const response = await mealPlanApi.getPersonalizedRecommendations(userId, selectedDate);
         if (!response.data.success) {
-          throw new Error(response.data.message || 'Máy chủ không thể tải món ăn gợi ý.');
+          throw new Error(response.data.message || 'Máy chủ không thể tải thực đơn gợi ý.');
         }
-        if (active) setFoods(response.data.foods ?? []);
+        if (active) {
+          const topRecommendation = response.data.items?.[0];
+          const meals = topRecommendation?.details ?? [];
+          const lunchAndDinner = ['Lunch', 'Dinner'].flatMap((mealType) => {
+            const meal = meals.find(
+              (item) => item.mealType.toLowerCase() === mealType.toLowerCase(),
+            );
+            return meal ? [meal] : [];
+          });
+          setRecommendedMeals(lunchAndDinner);
+          setRecommendationWarnings(response.data.warnings ?? []);
+        }
       } catch (error) {
-        if (active) setFoodError(getErrorMessage(error, 'Không thể tải món ăn gợi ý từ máy chủ.'));
+        if (active) {
+          setRecommendationError(getErrorMessage(error, 'Không thể tải thực đơn gợi ý từ máy chủ.'));
+        }
       } finally {
-        if (active) setLoadingFoods(false);
+        if (active) setLoadingRecommendations(false);
       }
     }
 
     void loadNutrition();
-    void loadRecommendations();
+    void loadPersonalizedRecommendations();
     return () => {
       active = false;
     };
@@ -293,45 +310,57 @@ export default function NutritionPage() {
         <section className="nutrition-recommendations" aria-labelledby="nutrition-recommendations-title">
           <div className="nutrition-section-heading">
             <div>
-              <h2 id="nutrition-recommendations-title">Gợi ý bữa ăn lành mạnh cá nhân hóa</h2>
-              <p>Gợi ý được tải từ thực đơn phù hợp với hồ sơ của bạn.</p>
+              <h2 id="nutrition-recommendations-title">Gợi ý món ăn lành mạnh cá nhân hóa</h2>
+              <p>Một món cho bữa trưa và một món cho bữa tối, phù hợp với hồ sơ sức khỏe.</p>
             </div>
             <Link to={ROUTES.mealPlans}>Khám phá thực đơn <span aria-hidden="true">→</span></Link>
           </div>
 
-          {loadingFoods ? (
-            <p className="nutrition-state">Đang tải món ăn gợi ý…</p>
-          ) : foodError ? (
-            <AutoDismissMessage resetKey={foodError}>
-              <p className="nutrition-inline-error" role="alert">{foodError}</p>
+          {loadingRecommendations ? (
+            <p className="nutrition-state">Đang tìm món phù hợp cho bữa trưa và bữa tối…</p>
+          ) : recommendationError ? (
+            <AutoDismissMessage resetKey={recommendationError}>
+              <p className="nutrition-inline-error" role="alert">{recommendationError}</p>
             </AutoDismissMessage>
-          ) : foods.length ? (
-            <div className="nutrition-food-grid">
-              {foods.slice(0, 2).map((food) => (
-                <article className="nutrition-food-card" key={food.foodID}>
-                  {food.image ? (
-                    <img src={food.image} alt="" className="nutrition-food-image" />
-                  ) : (
-                    <div className="nutrition-food-image nutrition-food-image-empty" aria-hidden="true">
-                      Ăn Khỏe
-                    </div>
-                  )}
-                  <div className="nutrition-food-content">
-                    <span className="nutrition-food-category">{food.categoryName}</span>
-                    <h3>{food.foodName}</h3>
-                    <p>{food.description || 'Món ăn được gợi ý dựa trên hồ sơ dinh dưỡng của bạn.'}</p>
-                    <div className="nutrition-food-meta">
-                      <strong>{formatNumber(food.calories)} kcal</strong>
-                      <span>Protein {formatNumber(food.protein)}g</span>
-                      {food.cookingTime != null && <span>{food.cookingTime} phút</span>}
-                    </div>
-                    <Link to={`${ROUTES.mealPlans}?date=${selectedDate}`}>Thêm vào thực đơn <span aria-hidden="true">→</span></Link>
-                  </div>
-                </article>
-              ))}
-            </div>
+          ) : recommendedMeals.length ? (
+            <>
+              {recommendationWarnings.length > 0 && (
+                <p className="nutrition-recommendation-warning" role="note">
+                  {recommendationWarnings.join(' ')}
+                </p>
+              )}
+              <div className="nutrition-food-grid">
+                {recommendedMeals.map((meal) => {
+                  return (
+                    <article
+                      className="nutrition-food-card"
+                      key={`${meal.foodID}-${meal.mealType}`}
+                    >
+                      {meal.foodImage ? (
+                        <img src={meal.foodImage} alt="" className="nutrition-food-image" />
+                      ) : (
+                        <div className="nutrition-food-image nutrition-food-image-empty" aria-hidden="true">
+                          Ăn Khỏe
+                        </div>
+                      )}
+                      <div className="nutrition-food-content">
+                        <span className="nutrition-food-category">{mealLabel(meal.mealType)}</span>
+                        <h3>{meal.foodName || 'Món ăn'}</h3>
+                        <div className="nutrition-food-meta">
+                          <strong>{formatNumber(meal.calories)} kcal</strong>
+                          <span>Protein {formatNumber(meal.protein)}g</span>
+                        </div>
+                        <Link to={`${ROUTES.mealPlans}?date=${selectedDate}`}>
+                          Thêm món vào thực đơn <span aria-hidden="true">→</span>
+                        </Link>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
           ) : (
-            <p className="nutrition-state">Hiện chưa có món ăn gợi ý từ máy chủ.</p>
+            <p className="nutrition-state">Chưa tìm được món phù hợp cho bữa trưa và bữa tối trong hồ sơ sức khỏe của bạn.</p>
           )}
         </section>
 
