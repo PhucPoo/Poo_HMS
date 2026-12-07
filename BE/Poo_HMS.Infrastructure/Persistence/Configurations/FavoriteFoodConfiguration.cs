@@ -8,12 +8,22 @@ public class FavoriteFoodConfiguration : IEntityTypeConfiguration<FavoriteFood>
 {
     public void Configure(EntityTypeBuilder<FavoriteFood> builder)
     {
-        builder.ToTable("FavoriteFoods");
+        builder.ToTable("FavoriteFoods", table => table.HasCheckConstraint(
+            "CK_FavoriteFoods_Kind",
+            "([FoodID] IS NOT NULL AND [PreferenceName] IS NULL AND [NormalizedPreferenceName] IS NULL) OR ([FoodID] IS NULL AND [PreferenceName] IS NOT NULL AND [NormalizedPreferenceName] IS NOT NULL)"));
 
         builder.HasKey(ff => ff.FavoriteFoodID);
 
         builder.HasIndex(ff => new { ff.UserID, ff.FoodID })
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("[FoodID] IS NOT NULL");
+
+        builder.Property(ff => ff.PreferenceName).HasMaxLength(100);
+        builder.Property(ff => ff.NormalizedPreferenceName).HasMaxLength(100)
+            .UseCollation("Latin1_General_100_BIN2");
+        builder.HasIndex(ff => new { ff.UserID, ff.NormalizedPreferenceName })
+            .IsUnique()
+            .HasFilter("[NormalizedPreferenceName] IS NOT NULL");
 
         builder.Property(ff => ff.CreatedAt)
             .HasDefaultValueSql("GETDATE()");

@@ -1,5 +1,6 @@
 using Poo_HMS.Application.MealPlans.DTOs;
 using Poo_HMS.Application.MealPlans.Interfaces;
+using Poo_HMS.Application.Foods.Services;
 using Poo_HMS.Domain.Entities;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
 using System.Globalization;
@@ -51,6 +52,7 @@ public class MealPlanService : IMealPlanService
     private readonly IRepository<Role> _roleRepository;
     private readonly IUserRepository _userRepository;
     private readonly IRepository<Notification> _notificationRepository;
+    private readonly IRepository<FavoriteFood> _favoriteFoodRepository;
 
     public MealPlanService(
         IMealPlanRepository mealPlanRepository,
@@ -61,7 +63,8 @@ public class MealPlanService : IMealPlanService
         IRepository<Goal> goalRepository,
         IRepository<Role> roleRepository,
         IUserRepository userRepository,
-        IRepository<Notification> notificationRepository)
+        IRepository<Notification> notificationRepository,
+        IRepository<FavoriteFood> favoriteFoodRepository)
     {
         _mealPlanRepository = mealPlanRepository;
         _detailRepository = detailRepository;
@@ -72,6 +75,7 @@ public class MealPlanService : IMealPlanService
         _roleRepository = roleRepository;
         _userRepository = userRepository;
         _notificationRepository = notificationRepository;
+        _favoriteFoodRepository = favoriteFoodRepository;
     }
 
     public async Task<MealPlanResultDto> GetRecommendedPlansAsync(int userId, CancellationToken cancellationToken = default)
@@ -593,6 +597,15 @@ public class MealPlanService : IMealPlanService
                     : "Không tìm thấy món đáp ứng các quy tắc dinh dưỡng bệnh lý đã khai báo.");
         }
 
+        var preferences = (await _favoriteFoodRepository.FindAsync(
+            item => item.UserID == userId && item.NormalizedPreferenceName != null, cancellationToken))
+            .Select(item => item.NormalizedPreferenceName!)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var matchesByFood = healthyFoods.ToDictionary(
+            food => food.FoodID,
+            food => MatchFavoritePreferences(food, preferences));
+
         var macroRatios = GetKnowledgeMacroRatios(
             GetMacroRatios(activeGoal, goalType),
             diseaseNames);
@@ -608,7 +621,8 @@ public class MealPlanService : IMealPlanService
                     mealTargetCalories,
                     mealTargetCalories * macroRatios.Protein / 4m,
                     mealTargetCalories * macroRatios.Carb / 4m,
-                    mealTargetCalories * macroRatios.Fat / 9m))
+                    mealTargetCalories * macroRatios.Fat / 9m)
+                    - (matchesByFood[food.FoodID].Count > 0 ? 0.1m : 0m))
                 .ThenBy(food => food.FoodID)
                 .Take(limit)
                 .ToList();
@@ -777,7 +791,13 @@ public class MealPlanService : IMealPlanService
                     diseaseNames);
                 var (balanceScore, proteinPercentage, carbPercentage, fatPercentage) =
                     CalculateMacroBalanceScore(proteinGrams, carbGrams, fatGrams);
-                var totalScore = CalculateTotalMealPlanScore(goalScore, diseaseScore, balanceScore);
+                var favoriteScore = preferences.Count == 0
+                    ? (decimal?)null
+                    : menuItems.Any(item => matchesByFood[item.Food.FoodID].Count > 0) ? 100m : 0m;
+                var baseScore = CalculateTotalMealPlanScore(goalScore, diseaseScore, balanceScore);
+                var totalScore = favoriteScore.HasValue
+                    ? 0.9m * baseScore + 0.1m * favoriteScore.Value
+                    : baseScore;
 
                 var candidate = new RankedMealPlanCandidate(
                     menuItems,
@@ -787,6 +807,7 @@ public class MealPlanService : IMealPlanService
                         GoalScore = goalScore,
                         DiseaseScore = diseaseScore,
                         BalanceScore = balanceScore,
+                        FavoriteScore = favoriteScore,
                         MenuCalories = menuCalories,
                         TargetCalories = targetCalories,
                         ProteinPercentage = proteinPercentage,
@@ -826,6 +847,9 @@ public class MealPlanService : IMealPlanService
             rankedMenus
                 .Where(candidate => !selectedRecommendations.Contains(candidate))
                 .Take(5 - selectedRecommendations.Count));
+
+        if (preferences.Count > 0)
+            selectedRecommendations.Sort(CompareMealPlanCandidates);
 
         var topRecommendations = selectedRecommendations
             .Select(candidate => new MealPlanDto
@@ -1278,11 +1302,6 @@ public class MealPlanService : IMealPlanService
              category.Contains("beverage")) &&
             (category.Contains("dinh duong") ||
              category.Contains("nutrition"));
-        var isLunchOrDinner =
-            category.Contains("bua trua") ||
-            category.Contains("lunch") ||
-            category.Contains("bua toi") ||
-            category.Contains("dinner");
         var isSoup = IsSoupFood(food);
         var isDessert = category.Contains("trang mieng") || category.Contains("dessert");
 
@@ -1298,11 +1317,6 @@ public class MealPlanService : IMealPlanService
              target.Contains("soup") || target.Contains("canh")))
         {
             return "Không thể thêm món bữa phụ hoặc đồ uống dinh dưỡng vào bữa sáng, bữa trưa hoặc bữa tối.";
-        }
-
-        if (isLunchOrDinner && (target.Contains("breakfast") || target.Contains("bua sang")))
-        {
-            return "Món thuộc danh mục bữa trưa hoặc bữa tối không thể thêm vào bữa sáng.";
         }
 
         if (target is "soup" or "canh")
@@ -1322,10 +1336,6 @@ public class MealPlanService : IMealPlanService
     {
         var category = NormalizeForMatching(food.FoodCategory?.CategoryName ?? string.Empty);
         var isBreakfast = category.Contains("bua sang") || category.Contains("breakfast");
-        var isLunchOrDinner = category.Contains("bua trua") ||
-            category.Contains("lunch") ||
-            category.Contains("bua toi") ||
-            category.Contains("dinner");
         var isSnack = category.Contains("bua phu") ||
             category.Contains("snack") ||
             category.Contains("an vat");
@@ -1342,7 +1352,7 @@ public class MealPlanService : IMealPlanService
 
         return mealType switch
         {
-            "Breakfast" => !isLunchOrDinner && !isSnack && !isNutritionDrink && !isSoup && !isDessert,
+            "Breakfast" => !isSnack && !isNutritionDrink && !isSoup && !isDessert,
             "Lunch" or "Dinner" => !isBreakfast && !isSnack && !isNutritionDrink && !isSoup && !isDessert,
             "Soup" => isSoup,
             "Dessert" => isDessert,
@@ -1476,9 +1486,6 @@ public class MealPlanService : IMealPlanService
                 .Any(group => group.Count() > 1))
             return "Mỗi bữa trưa hoặc tối chỉ được có tối đa một món canh.";
 
-        if (items.Count(item => !IsSoupFood(item.Food) && IsVegetableFood(item.Food)) > 1)
-            return "Mỗi thực đơn chỉ được có tối đa một món rau.";
-
         if (items.Any(item =>
                 NormalizeForMatching(item.Item.MealType) is "dinner" or "bua toi" &&
                 IsRainbowVegetable(item.Food) &&
@@ -1562,6 +1569,20 @@ public class MealPlanService : IMealPlanService
             + RelativeDifference(food.Protein, targetProtein) * 0.2m
             + RelativeDifference(food.Carb, targetCarb) * 0.15m
             + RelativeDifference(food.Fat, targetFat) * 0.1m;
+    }
+
+    private static HashSet<string> MatchFavoritePreferences(Food food, HashSet<string> preferences)
+    {
+        var foodName = FavoritePreferenceService.Normalize(food.FoodName);
+        var ingredientNames = food.FoodIngredients
+            .Select(item => item.Ingredient.IngredientName)
+            .Select(FavoritePreferenceService.Normalize)
+            .ToList();
+
+        return preferences
+            .Where(preference => foodName == preference ||
+                ingredientNames.Any(name => name.Contains(preference, StringComparison.Ordinal)))
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     private static bool IsSafeForDiseases(Food food, IReadOnlyCollection<string> diseaseNames)
