@@ -41,6 +41,7 @@ export interface MealPlanScoreDto {
   goalScore: number;
   diseaseScore: number;
   balanceScore: number;
+  favoriteScore: number | null;
   menuCalories: number;
   targetCalories: number;
   proteinPercentage: number;

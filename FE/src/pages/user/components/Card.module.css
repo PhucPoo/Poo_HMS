@@ -47,6 +47,80 @@
   padding: 20px 22px;
 }
 
+.dietHeader {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.dietHeading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dietTabs {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid #e1e9e2;
+  border-radius: 10px;
+  background: #f5f9f5;
+}
+
+.dietTab {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64776a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dietTabActive {
+  background: #fff;
+  color: #176b3a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.dietTab:focus-visible {
+  outline: 2px solid #2e7d4f;
+  outline-offset: 2px;
+}
+
+.dietPanel[hidden] {
+  display: none;
+}
+
+.dietPanel:not([hidden]) {
+  animation: dietCurtain 350ms ease-out;
+}
+
+.favoriteGroup {
+  width: 100%;
+  max-width: 520px;
+}
+
+@keyframes dietCurtain {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dietPanel:not([hidden]) {
+    animation: none;
+  }
+}
+
 .formRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -231,6 +305,21 @@
   gap: 8px;
 }
 
+.favoriteSave {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #2e7d4f;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.favoriteSave:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .selectedBox {
   display: flex;
   flex-direction: column;
@@ -334,6 +423,11 @@ button.chip:hover {
   line-height: 1;
   cursor: pointer;
   transition: background 0.2s;
+}
+
+.addBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .addBtn:hover,

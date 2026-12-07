@@ -112,9 +112,6 @@ function getMealTypeRestriction(
   const isNutritionDrink =
     (category.includes('do uong') || category.includes('thuc uong') || category.includes('nuoc uong') || category.includes('drink') || category.includes('beverage'))
     && (category.includes('dinh duong') || category.includes('nutrition'));
-  const isLunchOrDinner =
-    category.includes('bua trua') || category.includes('lunch')
-    || category.includes('bua toi') || category.includes('dinner');
   const normalizedFoodName = normalizeCategory(foodName);
   const isSoup =
     category.includes('canh') || category.includes('soup')
@@ -126,9 +123,6 @@ function getMealTypeRestriction(
   }
   if ((isSnack || isNutritionDrink) && ['Breakfast', 'Lunch', 'Dinner'].includes(mealType)) {
     return 'Không thể thêm món bữa phụ hoặc đồ uống dinh dưỡng vào bữa sáng, bữa trưa hoặc bữa tối.';
-  }
-  if (isLunchOrDinner && mealType === 'Breakfast') {
-    return 'Món thuộc danh mục bữa trưa hoặc bữa tối không thể thêm vào bữa sáng.';
   }
   if (mealType === 'Dessert' && !isDessert) {
     return 'Chỉ món thuộc danh mục món tráng miệng mới có thể thêm vào món tráng miệng.';
@@ -158,15 +152,6 @@ function isSoup(food: FoodRecommendationDto) {
   const name = normalizeCategory(food.foodName);
   return category.includes('canh') || category.includes('soup')
     || name.includes('canh') || name.includes('soup');
-}
-
-function isVegetable(food: FoodRecommendationDto) {
-  const category = normalizeCategory(food.categoryName);
-  const name = normalizeCategory(food.foodName);
-  return !isSoup(food) && (
-    category.includes('rau') || category.includes('vegetable')
-    || name.includes('rau') || name.includes('vegetable')
-  );
 }
 
 function isRainbowVegetable(food: FoodRecommendationDto) {
@@ -613,10 +598,6 @@ export default function WeeklyMealPlanPage() {
         )
       ) {
         toast.error('Mỗi bữa trưa hoặc tối chỉ được có một món canh với số lượng tối đa là 1.');
-        return;
-      }
-      if (isVegetable(food) && existingFoods.some((item) => isVegetable(item) && item.foodID !== food.foodID)) {
-        toast.error('Mỗi thực đơn chỉ được có một món rau.');
         return;
       }
       if (targetMealType === 'Snack') {
@@ -1393,6 +1374,14 @@ export default function WeeklyMealPlanPage() {
                         {' · '}C {formatNumber(recommendation.totalCarb)}g
                         {' · '}F {formatNumber(recommendation.totalFat)}g
                       </p>
+                      {recommendation.recommendationScore &&
+                        Math.abs(recommendation.recommendationScore.menuCalories - recommendation.recommendationScore.targetCalories) >= 500 && (
+                        <p className="weekly-recommendation-calorie-warning" role="note">
+                          Cảnh báo: Thực đơn {recommendation.recommendationScore.menuCalories < recommendation.recommendationScore.targetCalories ? 'thiếu' : 'thừa'}{' '}
+                          {formatNumber(Math.abs(recommendation.recommendationScore.menuCalories - recommendation.recommendationScore.targetCalories))} kcal
+                          so với mục tiêu hàng ngày. Ăn như vậy có thể khiến bạn không đạt mục tiêu mong muốn.
+                        </p>
+                      )}
                       <ul>
                         {(recommendation.details ?? []).map((detail) => (
                           <li key={`${index}-${detail.foodID}`}>
@@ -1406,6 +1395,7 @@ export default function WeeklyMealPlanPage() {
                         <span>Mục tiêu kcal: {recommendation.recommendationScore?.goalScore.toFixed(1) ?? '—'}</span>
                         <span>Bệnh lý: {recommendation.recommendationScore?.diseaseScore.toFixed(1) ?? '—'}</span>
                         <span>Cân bằng: {recommendation.recommendationScore?.balanceScore.toFixed(1) ?? '—'}</span>
+                        <span>Sở thích: {recommendation.recommendationScore?.favoriteScore?.toFixed(1) ?? 'Chưa thiết lập'}</span>
                       </div>
                       <button
                         type="button"
