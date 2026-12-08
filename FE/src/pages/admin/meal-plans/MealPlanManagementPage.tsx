@@ -34,10 +34,60 @@ interface MealPlanManagementPageProps {
   reviewOnly?: boolean;
 }
 
+interface WeeklyMealPlanGroup {
+  key: string;
+  userID: number;
+  userName?: string;
+  weekStart: string;
+  weekEnd: string;
+  plans: AdminMealPlanDto[];
+}
+
+const WEEKDAY_LABELS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+
+function getPlanDateKey(value: string) {
+  return value.slice(0, 10);
+}
+
+function toLocalDateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function getWeekStartKey(value: string) {
+  const [year, month, day] = getPlanDateKey(value).split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  return toLocalDateKey(date);
+}
+
+function addDaysToDateKey(value: string, days: number) {
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() + days);
+  return toLocalDateKey(date);
+}
+
+function formatPlanDate(value: string, includeYear = true) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(
+    'vi-VN',
+    includeYear
+      ? { day: '2-digit', month: '2-digit', year: 'numeric' }
+      : { day: '2-digit', month: '2-digit' },
+  );
+}
+
 export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ reviewOnly = false }) => {
   const [mealPlans, setMealPlans] = useState<AdminMealPlanDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reviewMode, setReviewMode] = useState<'day' | 'week'>('day');
+  const [selectedWeek, setSelectedWeek] = useState<WeeklyMealPlanGroup | null>(null);
+  const [viewedWeekKeys, setViewedWeekKeys] = useState<Set<string>>(() => new Set());
+  const [viewedWeekDayKeys, setViewedWeekDayKeys] = useState<Set<string>>(() => new Set());
 
   // Filters
   const [keyword, setKeyword] = useState('');
@@ -48,6 +98,7 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 6;
+  const isWeeklyReview = reviewOnly && reviewMode === 'week';
 
   // Modals
   const [selectedPlan, setSelectedPlan] = useState<AdminMealPlanDto | null>(null);
@@ -99,16 +150,58 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
       const matchesKeyword = !searchTerm || [plan.userName, plan.userEmail, plan.notes]
         .some((value) => value?.toLocaleLowerCase().includes(searchTerm));
       const matchesCreatedDate =
-        !reviewOnly || !appliedCreatedDate || getLocalDateValue(plan.createdAt) === appliedCreatedDate;
+        !reviewOnly || reviewMode === 'week' || !appliedCreatedDate ||
+        getLocalDateValue(plan.createdAt) === appliedCreatedDate;
       return matchesKeyword && matchesCreatedDate;
     });
-  }, [mealPlans, appliedKeyword, appliedCreatedDate, reviewOnly]);
+  }, [mealPlans, appliedKeyword, appliedCreatedDate, reviewOnly, reviewMode]);
 
-  const totalPages = Math.ceil(filteredMealPlans.length / pageSize) || 1;
+  const weeklyGroups = useMemo(() => {
+    const groups = new Map<string, WeeklyMealPlanGroup>();
+    filteredMealPlans.forEach((plan) => {
+      const weekStart = getWeekStartKey(plan.planDate);
+      const key = `${plan.userID}:${weekStart}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.plans.push(plan);
+        return;
+      }
+      groups.set(key, {
+        key,
+        userID: plan.userID,
+        userName: plan.userName,
+        weekStart,
+        weekEnd: addDaysToDateKey(weekStart, 6),
+        plans: [plan],
+      });
+    });
+    return Array.from(groups.values()).sort((first, second) =>
+      first.weekStart.localeCompare(second.weekStart) ||
+      (first.userName || '').localeCompare(second.userName || '', 'vi'),
+    );
+  }, [filteredMealPlans]);
+
+  const displayedRowCount = isWeeklyReview ? weeklyGroups.length : filteredMealPlans.length;
+  const totalPages = Math.ceil(displayedRowCount / pageSize) || 1;
   const paginatedMealPlans = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return filteredMealPlans.slice(start, start + pageSize);
   }, [filteredMealPlans, currentPage, pageSize]);
+  const paginatedWeeklyGroups = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return weeklyGroups.slice(start, start + pageSize);
+  }, [weeklyGroups, currentPage, pageSize]);
+
+  const handleOpenWeek = (week: WeeklyMealPlanGroup) => {
+    setSelectedWeek(week);
+  };
+
+  const handleViewWeekDay = (week: WeeklyMealPlanGroup, plan: AdminMealPlanDto) => {
+    const dayKey = `${week.key}:${getPlanDateKey(plan.planDate)}`;
+    setViewedWeekKeys((keys) => new Set(keys).add(week.key));
+    setViewedWeekDayKeys((keys) => new Set(keys).add(dayKey));
+    void handleViewDetail(plan);
+  };
 
   // View Detail
   const handleViewDetail = async (plan: AdminMealPlanDto) => {
@@ -209,14 +302,42 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
     <AdminLayout>
       <div className="admin-page-content">
         {/* Title and Action Bar */}
-        <AdminTitleBar
-          title={reviewOnly ? 'Duyệt thực đơn chờ duyệt' : 'Quản lý Thực đơn'}
-          subtitle={
-            reviewOnly
-              ? 'Kiểm tra thành phần và thông tin dinh dưỡng trước khi xác nhận hoặc từ chối thực đơn.'
-              : 'Theo dõi và quản lý kế hoạch bữa ăn, khẩu phần dinh dưỡng của người dùng'
-          }
-        />
+        <div className={reviewOnly ? 'meal-review-heading' : undefined}>
+          <AdminTitleBar
+            title={reviewOnly ? 'Duyệt thực đơn chờ duyệt' : 'Quản lý Thực đơn'}
+            subtitle={
+              reviewOnly
+                ? 'Kiểm tra thành phần và thông tin dinh dưỡng trước khi xác nhận hoặc từ chối thực đơn.'
+                : 'Theo dõi và quản lý kế hoạch bữa ăn, khẩu phần dinh dưỡng của người dùng'
+            }
+          />
+          {reviewOnly && (
+            <div className="meal-review-mode-switch" role="group" aria-label="Chế độ duyệt thực đơn">
+              <button
+                type="button"
+                className={`meal-review-mode-button${reviewMode === 'day' ? ' is-active' : ''}`}
+                aria-pressed={reviewMode === 'day'}
+                onClick={() => {
+                  setReviewMode('day');
+                  setCurrentPage(1);
+                }}
+              >
+                Duyệt theo ngày
+              </button>
+              <button
+                type="button"
+                className={`meal-review-mode-button${reviewMode === 'week' ? ' is-active' : ''}`}
+                aria-pressed={reviewMode === 'week'}
+                onClick={() => {
+                  setReviewMode('week');
+                  setCurrentPage(1);
+                }}
+              >
+                Duyệt theo tuần
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Feedback Alert */}
         {feedbackMessage && <FeedbackToast message={feedbackMessage.text} type={feedbackMessage.type} trigger={feedbackMessage} />}
@@ -242,7 +363,7 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
               <button type="submit" className="admin-btn-primary">
                 Tìm kiếm
               </button>
-              {reviewOnly && (
+              {reviewOnly && !isWeeklyReview && (
                 <div className="meal-review-date-row">
                   <label className="meal-review-date-filter">
                     <span>Ngày tạo</span>
@@ -276,7 +397,7 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
                   </button>
                 </div>
               </AutoDismissMessage>
-            ) : paginatedMealPlans.length === 0 ? (
+            ) : (isWeeklyReview ? paginatedWeeklyGroups.length : paginatedMealPlans.length) === 0 ? (
               <div className="admin-widget-empty">
                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
                   <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -290,20 +411,74 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>STT</th>
-                    <th>Người dùng</th>
-                    <th>Ngày áp dụng</th>
-                    <th>Tổng Calories</th>
-                    <th>Macros (P / C / F)</th>
-                    {/* <th>Số món ăn</th> */}
-                    <th>Tổng điểm</th>
-                    <th>Ngày tạo</th>
-                    <th>Trạng thái</th>
-                    <th className={reviewOnly ? 'meal-review-actions-header' : undefined}>Thao tác</th>
+                    {isWeeklyReview ? (
+                      <>
+                        <th>STT</th>
+                        <th>Người dùng</th>
+                        <th>Ngày bắt đầu</th>
+                        <th>Ngày kết thúc</th>
+                        <th>Trạng thái</th>
+                        <th className="meal-review-actions-header">Thao tác</th>
+                      </>
+                    ) : (
+                      <>
+                        <th>STT</th>
+                        <th>Người dùng</th>
+                        <th>Ngày áp dụng</th>
+                        <th>Tổng Calories</th>
+                        <th>Macros (P / C / F)</th>
+                        {/* <th>Số món ăn</th> */}
+                        <th>Tổng điểm</th>
+                        <th>Ngày tạo</th>
+                        <th>Trạng thái</th>
+                        <th className={reviewOnly ? 'meal-review-actions-header' : undefined}>Thao tác</th>
+                      </>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedMealPlans.map((mp, index) => (
+                  {isWeeklyReview ? paginatedWeeklyGroups.map((week, index) => (
+                    <tr key={week.key}>
+                      <td style={{ fontWeight: 700, color: '#64748b' }}>
+                        {(currentPage - 1) * pageSize + index + 1}
+                      </td>
+                      <td>
+                        <div className="admin-table-user-cell">
+                          <div className="admin-table-avatar">
+                            <img
+                              src={week.plans[0].userAvatar || defaultAvatar}
+                              alt={week.userName || `Người dùng #${week.userID}`}
+                              onError={(event) => {
+                                event.currentTarget.src = defaultAvatar;
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <div className="admin-table-user-name">{week.userName || `Người dùng #${week.userID}`}</div>
+                            {week.plans[0].userEmail && (
+                              <div className="admin-table-user-sub">{week.plans[0].userEmail}</div>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td>{formatPlanDate(week.weekStart)}</td>
+                      <td>{formatPlanDate(week.weekEnd)}</td>
+                      <td>
+                        <span className={`meal-week-status${viewedWeekKeys.has(week.key) ? ' is-viewed' : ''}`}>
+                          {viewedWeekKeys.has(week.key) ? 'Đã xem' : 'Chưa xem'}
+                        </span>
+                      </td>
+                      <td className="meal-review-actions-cell">
+                        <button
+                          type="button"
+                          className="admin-btn-primary meal-week-view-button"
+                          onClick={() => handleOpenWeek(week)}
+                        >
+                          Xem
+                        </button>
+                      </td>
+                    </tr>
+                  )) : paginatedMealPlans.map((mp, index) => (
                     <tr key={mp.mealPlanID}>
                       <td style={{ fontWeight: 700, color: '#64748b' }}>
                         {(currentPage - 1) * pageSize + index + 1}
@@ -409,10 +584,94 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
           </div>
 
           {/* Pagination Footer */}
-          {!loading && filteredMealPlans.length > 0 && (
+          {!loading && displayedRowCount > 0 && (
             <AdminPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
           )}
         </div>
+
+        {selectedWeek && !selectedPlan && (
+          <div
+            className="admin-modal-overlay"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setSelectedWeek(null);
+            }}
+          >
+            <section
+              className="admin-modal meal-week-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="meal-week-modal-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="admin-modal-header">
+                <h3 className="admin-modal-title" id="meal-week-modal-title">Chi tiết thực đơn tuần</h3>
+                <button
+                  type="button"
+                  className="admin-modal-close-btn"
+                  aria-label="Đóng"
+                  onClick={() => setSelectedWeek(null)}
+                >
+                  ×
+                </button>
+              </div>
+              <div className="admin-modal-body meal-week-modal-body">
+                <div className="meal-week-modal-summary">
+                  <strong>{selectedWeek.userName || `Người dùng #${selectedWeek.userID}`}</strong>
+                  <span>
+                    {formatPlanDate(selectedWeek.weekStart, false)} – {formatPlanDate(selectedWeek.weekEnd, false)}
+                  </span>
+                </div>
+                <div className="meal-week-days">
+                  {WEEKDAY_LABELS.map((weekday, index) => {
+                    const dateKey = addDaysToDateKey(selectedWeek.weekStart, index);
+                    const plan = selectedWeek.plans.find(
+                      (item) => getPlanDateKey(item.planDate) === dateKey,
+                    );
+                    const viewedKey = `${selectedWeek.key}:${dateKey}`;
+                    const isViewed = viewedWeekDayKeys.has(viewedKey);
+
+                    return (
+                      <div className="meal-week-day-row" key={dateKey}>
+                        <div className="meal-week-day-info">
+                          <strong>{weekday}</strong>
+                          <span>{formatPlanDate(dateKey, false)}</span>
+                        </div>
+                        <div className="meal-week-day-actions">
+                          {plan ? (
+                            <>
+                              <button
+                                type="button"
+                                className="admin-btn-primary meal-week-view-button"
+                                onClick={() => handleViewWeekDay(selectedWeek, plan)}
+                              >
+                                Xem
+                              </button>
+                              <span className={`meal-week-day-status${isViewed ? ' is-viewed' : ''}`}>
+                                {isViewed && <span aria-hidden="true">✓</span>}
+                                {isViewed ? 'Đã xem' : 'Chưa xem'}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="meal-week-day-empty">Không có thực đơn chờ duyệt</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="admin-modal-footer">
+                <button
+                  type="button"
+                  className="admin-btn-secondary"
+                  onClick={() => setSelectedWeek(null)}
+                >
+                  Đóng
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
 
         {/* Modal: View Meal Plan Detail */}
         {selectedPlan && (
