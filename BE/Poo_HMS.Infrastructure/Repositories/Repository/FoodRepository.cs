@@ -150,7 +150,7 @@ public class FoodRepository : Repository<Food>, IFoodRepository
         return await _context.FavoriteFoods
             .AsNoTracking()
             .Include(ff => ff.Food)
-            .Where(ff => ff.UserID == userId)
+            .Where(ff => ff.UserID == userId && ff.FoodID != null)
             .ToListAsync(cancellationToken);
     }
 }

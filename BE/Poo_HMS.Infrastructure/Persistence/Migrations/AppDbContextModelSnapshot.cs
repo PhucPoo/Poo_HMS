@@ -312,8 +312,17 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETDATE()");
 
-                    b.Property<int>("FoodID")
+                    b.Property<int?>("FoodID")
                         .HasColumnType("int");
+
+                    b.Property<string>("NormalizedPreferenceName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("PreferenceName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("UserID")
                         .HasColumnType("int");
@@ -323,9 +332,17 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("FoodID");
 
                     b.HasIndex("UserID", "FoodID")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[FoodID] IS NOT NULL");
 
-                    b.ToTable("FavoriteFoods", (string)null);
+                    b.HasIndex("UserID", "NormalizedPreferenceName")
+                        .IsUnique()
+                        .HasFilter("[NormalizedPreferenceName] IS NOT NULL");
+
+                    b.ToTable("FavoriteFoods", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FavoriteFoods_Kind", "([FoodID] IS NOT NULL AND [PreferenceName] IS NULL AND [NormalizedPreferenceName] IS NULL) OR ([FoodID] IS NULL AND [PreferenceName] IS NOT NULL AND [NormalizedPreferenceName] IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Poo_HMS.Domain.Entities.Food", b =>
@@ -722,16 +739,20 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETDATE()");
 
+                    b.Property<decimal?>("MealPlanScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<DateOnly>("PlanDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("RejectionReason")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
-
-                    b.Property<DateOnly>("PlanDate")
-                        .HasColumnType("date");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -739,10 +760,6 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
                         .HasDefaultValue("Pending");
-
-                    b.Property<decimal?>("MealPlanScore")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
 
                     b.Property<decimal>("TotalCalories")
                         .HasPrecision(7, 2)
@@ -830,12 +847,12 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<DateTime?>("ReadAt")
-                        .HasColumnType("datetime2");
-
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -1531,8 +1548,7 @@ namespace Poo_HMS.Infrastructure.Persistence.Migrations
                     b.HasOne("Poo_HMS.Domain.Entities.Food", "Food")
                         .WithMany("FavoriteFoods")
                         .HasForeignKey("FoodID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("Poo_HMS.Domain.Entities.User", "User")
                         .WithMany("FavoriteFoods")

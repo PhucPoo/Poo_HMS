@@ -9,6 +9,7 @@ import {
   type HealthConditionOption,
 } from '@/services/api/healthProfileApi'
 import { userProfileApi } from '@/services/api/userApi'
+import { favoritePreferencesApi } from '@/services/api/favoritePreferencesApi'
 import { useAutoDismiss } from '@/hooks/useAutoDismiss'
 import AutoDismissMessage from '@/components/common/AutoDismissMessage'
 import { type UserProfile } from '../profile/ProfilePage'
@@ -82,6 +83,10 @@ export default function DietPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [conditionsLoadFailed, setConditionsLoadFailed] = useState(false)
+  const [favoriteNames, setFavoriteNames] = useState<string[]>([])
+  const [favoritesLoadFailed, setFavoritesLoadFailed] = useState(false)
+  const [favoritesSaving, setFavoritesSaving] = useState(false)
+  const [activeTab, setActiveTab] = useState<'conditions' | 'favorites'>('conditions')
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
   useAutoDismiss(Boolean(successMessage), () => setSuccessMessage(''), successMessage)
@@ -148,6 +153,19 @@ export default function DietPage() {
         if (!active) return
         console.error('Failed to load profile details for diet page:', error)
         setErrorMessage(`Không thể tải một số thông tin hồ sơ. ${getErrorMessage(error)}`)
+      }
+
+      try {
+        const response = await favoritePreferencesApi.get()
+        if (!response.data.success || !Array.isArray(response.data.data)) throw new Error('Dữ liệu sở thích không hợp lệ.')
+        if (active) {
+          setFavoriteNames(response.data.data.map((item) => item.name))
+          setFavoritesLoadFailed(false)
+        }
+      } catch (error) {
+        if (!active) return
+        console.error('Failed to load favorites:', error)
+        setFavoritesLoadFailed(true)
       }
 
       try {
@@ -244,6 +262,7 @@ export default function DietPage() {
       if (!response.data.success) {
         throw new Error(response.data.message || 'Không thể lưu dị ứng và bệnh lý.')
       }
+
       const savedConditions = response.data.data
       if (savedConditions) {
         setSettings({
@@ -259,6 +278,21 @@ export default function DietPage() {
       toast.error(`Không thể cập nhật dị ứng và bệnh lý. ${getErrorMessage(error)}`)
     } finally {
       setSaving(false)
+    }
+  }
+
+  const handleFavoritesSave = async () => {
+    setFavoritesSaving(true)
+    try {
+      const response = await favoritePreferencesApi.replace(favoriteNames)
+      if (!response.data.success || !Array.isArray(response.data.data)) throw new Error('Dữ liệu sở thích không hợp lệ.')
+      setFavoriteNames(response.data.data.map((item) => item.name))
+      setSuccessMessage('Cập nhật món ăn yêu thích thành công.')
+    } catch (error) {
+      console.error('Failed to save favorites:', error)
+      toast.error(`Không thể lưu món ăn yêu thích. ${getErrorMessage(error)}`)
+    } finally {
+      setFavoritesSaving(false)
     }
   }
 
@@ -301,7 +335,7 @@ export default function DietPage() {
         <div className={styles.topBar}>
           <div>
             <h1 className={styles.pageTitle}>Chế độ ăn</h1>
-            <p className={styles.pageSubtitle}>Quản lý dị ứng thực phẩm và bệnh lý.</p>
+            <p className={styles.pageSubtitle}>Quản lý dị ứng, bệnh lý và món ăn yêu thích.</p>
           </div>
           <Link className={styles.btnCancel} to={ROUTES.profile}>← Về hồ sơ</Link>
         </div>
@@ -324,6 +358,8 @@ export default function DietPage() {
             />
             <div className={styles.main}>
               <DietPreferenceCard
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
                 allergies={allergies}
                 diseases={diseases}
                 selectedAllergies={selectedAllergies}
@@ -334,8 +370,13 @@ export default function DietPage() {
                 onLoadOptions={(catalog) => void handleLoadOptions(catalog)}
                 loadingCatalog={loadingCatalog}
                 catalogErrors={catalogErrors}
+                favoriteNames={favoriteNames}
+                onFavoritesChange={setFavoriteNames}
+                onFavoritesSave={() => void handleFavoritesSave()}
+                favoritesSaving={favoritesSaving}
+                favoritesLoadFailed={favoritesLoadFailed}
               />
-              <div className={styles.topActions}>
+              {activeTab === 'conditions' && <div className={styles.topActions}>
                 <button
                   type="button"
                   className={styles.btnSave}
@@ -344,7 +385,7 @@ export default function DietPage() {
                 >
                   {saving ? 'Đang lưu...' : 'Lưu dị ứng và bệnh lý'}
                 </button>
-              </div>
+              </div>}
             </div>
           </div>
         ) : null}

@@ -6,6 +6,7 @@ public class MealPlanScoreDto
     public decimal GoalScore { get; set; }
     public decimal DiseaseScore { get; set; }
     public decimal BalanceScore { get; set; }
+    public decimal? FavoriteScore { get; set; }
     public decimal MenuCalories { get; set; }
     public decimal TargetCalories { get; set; }
     public decimal ProteinPercentage { get; set; }

@@ -82,7 +82,7 @@ public class NutritionRecommendationService : INutritionRecommendationService
             .Concat(ReadProfileValues(healthProfile.DietType))
             .Concat(favorites
                 .Where(favorite => favorite.Food is not null)
-                .Select(favorite => favorite.Food.FoodName))
+                .Select(favorite => favorite.Food!.FoodName))
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -151,7 +151,7 @@ public class NutritionRecommendationService : INutritionRecommendationService
         var favoriteSimilarity = hasFavorites
             ? favorites
                 .Where(favorite => favorite.Food is not null)
-                .Select(favorite => GetContentSimilarity(food, favorite.Food))
+                .Select(favorite => GetContentSimilarity(food, favorite.Food!))
                 .DefaultIfEmpty(0m)
                 .Max()
             : 0m;

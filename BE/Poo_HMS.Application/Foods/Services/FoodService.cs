@@ -662,8 +662,8 @@ public class FoodService : IFoodService
     // function GetFavoriteFoodsAsync - Get user favorite food list
     public async Task<FoodResultDto> GetFavoriteFoodsAsync(int userId, CancellationToken cancellationToken = default)
     {
-        var favorites = await _favoriteFoodRepository.FindAsync(f => f.UserID == userId, cancellationToken);
-        var foodIds = favorites.Select(f => f.FoodID).ToList();
+        var favorites = await _favoriteFoodRepository.FindAsync(f => f.UserID == userId && f.FoodID != null, cancellationToken);
+        var foodIds = favorites.Select(f => f.FoodID!.Value).ToList();
 
         var foods = await _foodRepository.FindAsync(f => foodIds.Contains(f.FoodID) && f.IsActive, cancellationToken);
         var categories = await _categoryRepository.GetAllAsync(cancellationToken);

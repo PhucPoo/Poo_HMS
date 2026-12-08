@@ -1,4 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 using Poo_HMS.Application.MealPlans.DTOs;
 using Poo_HMS.Application.MealPlans.Interfaces;
 
@@ -87,17 +89,37 @@ public class MealPlanController : ControllerBase
         => HandleResult(await _mealPlanService.SubmitMealPlanAsync(userId, mealPlanId, request, cancellationToken));
 
     [HttpPost("user/{userId:int}/generate")]
+    [Authorize]
     public async Task<IActionResult> GeneratePersonalizedMealPlan(
         int userId,
         [FromQuery] DateOnly planDate,
         CancellationToken cancellationToken)
-        => HandleResult(await _mealPlanService.GeneratePersonalizedMealPlanAsync(userId, planDate, cancellationToken));
+        => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) && currentUserId == userId
+            ? HandleResult(await _mealPlanService.GeneratePersonalizedMealPlanAsync(userId, planDate, cancellationToken))
+            : Forbid();
 
     [HttpGet("user/{userId:int}/recommendations")]
+    [Authorize]
     public async Task<IActionResult> GetPersonalizedMealPlanRecommendations(
         int userId,
         [FromQuery] DateOnly planDate,
         CancellationToken cancellationToken)
-        => HandleResult(await _mealPlanService.GetPersonalizedMealPlanRecommendationsAsync(userId, planDate, cancellationToken));
+        => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) && currentUserId == userId
+            ? HandleResult(await _mealPlanService.GetPersonalizedMealPlanRecommendationsAsync(userId, planDate, cancellationToken))
+            : Forbid();
+
+    [HttpGet("user/{userId:int}/weekly-recommendations")]
+    [Authorize]
+    public async Task<IActionResult> GetWeeklyRecommendations(int userId, [FromQuery] DateOnly weekStart, CancellationToken cancellationToken)
+        => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) && currentUserId == userId
+            ? HandleResult(await _mealPlanService.GetWeeklyRecommendationsAsync(userId, weekStart, cancellationToken))
+            : Forbid();
+
+    [HttpPost("user/{userId:int}/weekly-recommendations")]
+    [Authorize]
+    public async Task<IActionResult> SaveWeeklyRecommendations(int userId, [FromBody] SaveWeeklyMealPlansRequestDto request, CancellationToken cancellationToken)
+        => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) && currentUserId == userId
+            ? HandleResult(await _mealPlanService.SaveWeeklyRecommendationsAsync(userId, request, cancellationToken))
+            : Forbid();
 
 }
