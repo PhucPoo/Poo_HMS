@@ -93,6 +93,12 @@ function normalizeMealType(value: string): MealPlanItemPayload['mealType'] | nul
   return null;
 }
 
+function isRecommendedMealPlan(plan: MealPlanDto | undefined) {
+  const notes = plan?.notes?.trim().toLowerCase();
+  return notes?.startsWith('thực đơn knowledge-based recommendation') === true
+    || notes === 'thực đơn gợi ý theo tuần.';
+}
+
 function normalizeCategory(value: string) {
   return value
     .normalize('NFD')
@@ -231,6 +237,7 @@ export default function WeeklyMealPlanPage() {
   const selectedPlan = plansByDate.get(selectedDate);
   const selectedDraftDetails = draftPlans[selectedDate];
   const selectedPlanLocked = selectedPlan?.status === 'Pending' || selectedPlan?.status === 'Rejected';
+  const selectedPlanIsRecommended = isRecommendedMealPlan(selectedPlan);
 
   useEffect(() => {
     setMenuScore(null);
@@ -649,6 +656,10 @@ export default function WeeklyMealPlanPage() {
           detail.foodID === food.foodID
           && normalizeMealType(detail.mealType) === targetMealType,
       );
+      if (existingSameFood && existingSameFood.quantity + 1 > 2) {
+        toast.error('Mỗi món chỉ được có số lượng tối đa là 2. Hãy chọn món khác cho bữa ăn này.');
+        return;
+      }
       if (
         targetMealType === 'Dinner'
         && isRainbowVegetable(food)
@@ -736,7 +747,7 @@ export default function WeeklyMealPlanPage() {
   };
 
   const removeFood = async (mealPlanDetailId: number) => {
-    if (selectedPlanLocked) return;
+    if (selectedPlanLocked || selectedPlanIsRecommended) return;
     const currentDetails = draftPlans[selectedDate] ?? selectedPlan?.details ?? [];
     setDraftPlans((current) => ({
       ...current,
@@ -985,7 +996,7 @@ export default function WeeklyMealPlanPage() {
                                       <button
                                         type="button"
                                         onClick={() => void removeFood(detail.mealPlanDetailID)}
-                                        disabled={actionLoading || !isSelected || selectedPlanLocked}
+                                        disabled={actionLoading || !isSelected || selectedPlanLocked || selectedPlanIsRecommended}
                                         aria-label={`Xóa ${detail.foodName || `món #${detail.foodID}`}`}
                                         title="Xóa món"
                                       >×</button>
@@ -1018,7 +1029,7 @@ export default function WeeklyMealPlanPage() {
                                   <button
                                     type="button"
                                     onClick={() => void removeFood(detail.mealPlanDetailID)}
-                                    disabled={actionLoading || !isSelected || selectedPlanLocked}
+                                    disabled={actionLoading || !isSelected || selectedPlanLocked || selectedPlanIsRecommended}
                                     aria-label={`Xóa ${detail.foodName || `món #${detail.foodID}`}`}
                                     title="Xóa món"
                                   >×</button>
