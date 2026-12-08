@@ -17,6 +17,15 @@ export const mealPlanApi = {
     apiClient.get<MealPlanResultDto>(`/meal-plans/user/${userId}/recommendations`, {
       params: { planDate },
     }),
+  getWeeklyRecommendations: (userId: number, weekStart: string) =>
+    apiClient.get<MealPlanResultDto>(`/meal-plans/user/${userId}/weekly-recommendations`, {
+      params: { weekStart },
+    }),
+  saveWeeklyRecommendations: (userId: number, weekStart: string, plans: CreateMealPlanPayload[]) =>
+    apiClient.post<MealPlanResultDto>(`/meal-plans/user/${userId}/weekly-recommendations`, {
+      weekStart,
+      plans,
+    }),
   getFoodWarnings: (userId: number, foodId: number) =>
     apiClient.get<MealPlanResultDto>(`/meal-plans/user/${userId}/foods/${foodId}/warnings`),
   createForUser: (userId: number, payload: CreateMealPlanPayload) =>

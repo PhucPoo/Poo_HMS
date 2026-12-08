@@ -1,9 +1,11 @@
 using Poo_HMS.Domain.Entities;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Poo_HMS.Infrastructure.Repositories.Interfaces;
 
 public interface IMealPlanRepository : IRepository<MealPlan>
 {
+    Task<IDbContextTransaction> BeginWeekTransactionAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<MealPlan>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);
 
     Task<MealPlan?> GetByUserAndDateAsync(int userId, DateOnly planDate, CancellationToken cancellationToken = default);

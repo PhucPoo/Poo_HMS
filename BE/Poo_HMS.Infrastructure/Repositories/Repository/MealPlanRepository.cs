@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using System.Data;
 using Poo_HMS.Domain.Entities;
 using Poo_HMS.Infrastructure.Persistence;
 using Poo_HMS.Infrastructure.Repositories.Interfaces;
@@ -11,6 +13,9 @@ public class MealPlanRepository : Repository<MealPlan>, IMealPlanRepository
         : base(context)
     {
     }
+
+    public Task<IDbContextTransaction> BeginWeekTransactionAsync(CancellationToken cancellationToken = default) =>
+        _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
 
     public async Task<IReadOnlyList<MealPlan>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {

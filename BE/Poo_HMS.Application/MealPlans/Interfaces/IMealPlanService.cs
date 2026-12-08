@@ -22,6 +22,10 @@ public interface IMealPlanService
 
     Task<MealPlanResultDto> GetPersonalizedMealPlanRecommendationsAsync(int userId, DateOnly planDate, CancellationToken cancellationToken = default);
 
+    Task<MealPlanResultDto> GetWeeklyRecommendationsAsync(int userId, DateOnly weekStart, CancellationToken cancellationToken = default);
+
+    Task<MealPlanResultDto> SaveWeeklyRecommendationsAsync(int userId, SaveWeeklyMealPlansRequestDto request, CancellationToken cancellationToken = default);
+
     Task<MealPlanResultDto> UpdateMealPlanAsync(int mealPlanId, UpdateMealPlanRequestDto request, CancellationToken cancellationToken = default);
 
     Task<MealPlanResultDto> DeleteMealPlanAsync(int mealPlanId, CancellationToken cancellationToken = default);

@@ -108,4 +108,18 @@ public class MealPlanController : ControllerBase
             ? HandleResult(await _mealPlanService.GetPersonalizedMealPlanRecommendationsAsync(userId, planDate, cancellationToken))
             : Forbid();
 
+    [HttpGet("user/{userId:int}/weekly-recommendations")]
+    [Authorize]
+    public async Task<IActionResult> GetWeeklyRecommendations(int userId, [FromQuery] DateOnly weekStart, CancellationToken cancellationToken)
+        => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) && currentUserId == userId
+            ? HandleResult(await _mealPlanService.GetWeeklyRecommendationsAsync(userId, weekStart, cancellationToken))
+            : Forbid();
+
+    [HttpPost("user/{userId:int}/weekly-recommendations")]
+    [Authorize]
+    public async Task<IActionResult> SaveWeeklyRecommendations(int userId, [FromBody] SaveWeeklyMealPlansRequestDto request, CancellationToken cancellationToken)
+        => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) && currentUserId == userId
+            ? HandleResult(await _mealPlanService.SaveWeeklyRecommendationsAsync(userId, request, cancellationToken))
+            : Forbid();
+
 }

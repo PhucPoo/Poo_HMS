@@ -82,7 +82,7 @@ function formatShortDate(date: Date) {
   return shortDateFormatter.format(date);
 }
 
-function normalizeMealType(value: string) {
+function normalizeMealType(value: string): MealPlanItemPayload['mealType'] | null {
   const mealType = value.trim().toLowerCase();
   if (mealType === 'breakfast' || mealType === 'bữa sáng') return 'Breakfast';
   if (mealType === 'lunch' || mealType === 'bữa trưa') return 'Lunch';
@@ -197,6 +197,10 @@ export default function WeeklyMealPlanPage() {
   const [recommendationWarnings, setRecommendationWarnings] = useState<string[]>([]);
   const [recommendationError, setRecommendationError] = useState<string | null>(null);
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [showWeeklyDialog, setShowWeeklyDialog] = useState(false);
+  const [weeklySuggestions, setWeeklySuggestions] = useState<MealPlanDto[]>([]);
+  const [weeklyWarnings, setWeeklyWarnings] = useState<string[]>([]);
+  const [weeklyError, setWeeklyError] = useState<string | null>(null);
   const [generationDate, setGenerationDate] = useState(() => toDateKey(initialSelectedDate));
   const weekKey = toDateKey(weekStart);
   const activeRequestKey = `${userId}:${weekKey}`;
@@ -466,6 +470,77 @@ export default function WeeklyMealPlanPage() {
     setRecommendationWarnings([]);
     setRecommendationError(null);
     setShowGenerateDialog(true);
+  };
+
+  const openWeeklyDialog = () => {
+    setWeeklySuggestions([]);
+    setWeeklyWarnings([]);
+    if (weekKey < toDateKey(getMonday(new Date()))) {
+      setWeeklyError('Vui lòng chọn tuần hiện tại hoặc tuần trong tương lai.');
+    } else if (weekDates.some((date) => plansByDate.has(toDateKey(date)) || draftPlans[toDateKey(date)]?.length)) {
+      setWeeklyError('Tuần bạn chọn đã có ngày có thực đơn hoặc bản nháp. Vui lòng chọn tuần khác.');
+    } else {
+      setWeeklyError(null);
+    }
+    setShowWeeklyDialog(true);
+  };
+
+  const generateWeeklyPlan = async () => {
+    if (!Number.isInteger(userId) || userId <= 0) return;
+    if (weekKey < toDateKey(getMonday(new Date()))) {
+      setWeeklyError('Vui lòng chọn tuần hiện tại hoặc tuần trong tương lai.');
+      return;
+    }
+    if (weekDates.some((date) => plansByDate.has(toDateKey(date)) || draftPlans[toDateKey(date)]?.length)) {
+      setWeeklyError('Tuần bạn chọn đã có ngày có thực đơn hoặc bản nháp. Vui lòng chọn tuần khác.');
+      return;
+    }
+    setActionLoading(true);
+    setGeneratingPlan(true);
+    setWeeklyError(null);
+    setWeeklySuggestions([]);
+    setWeeklyWarnings([]);
+    try {
+      const response = await mealPlanApi.getWeeklyRecommendations(userId, weekKey);
+      if (!response.data.success || response.data.items?.length !== 7) {
+        throw new Error(response.data.message || 'Không thể tạo đủ thực đơn cho 7 ngày.');
+      }
+      setWeeklySuggestions(response.data.items);
+      setWeeklyWarnings(response.data.warnings ?? []);
+    } catch (error) {
+      setWeeklyError(getErrorMessage(error, 'Không thể gợi ý thực đơn tuần.'));
+    } finally {
+      setGeneratingPlan(false);
+      setActionLoading(false);
+    }
+  };
+
+  const saveWeeklyPlan = async () => {
+    if (!Number.isInteger(userId) || userId <= 0 || weeklySuggestions.length !== 7) return;
+    setActionLoading(true);
+    setWeeklyError(null);
+    try {
+      const plans = weeklySuggestions.map((plan) => {
+        const items = (plan.details ?? []).map((detail) => {
+          const mealType = normalizeMealType(detail.mealType);
+          if (!mealType) throw new Error(`Loại bữa "${detail.mealType}" không hợp lệ.`);
+          return { foodID: detail.foodID, mealType, quantity: detail.quantity };
+        });
+        if (items.length === 0) throw new Error('Thực đơn gợi ý không có món ăn.');
+        return { planDate: plan.planDate, items, notes: 'Thực đơn gợi ý theo tuần.' };
+      });
+      const response = await mealPlanApi.saveWeeklyRecommendations(userId, weekKey, plans);
+      if (!response.data.success) throw new Error(response.data.message || 'Không thể lưu thực đơn tuần.');
+      setShowWeeklyDialog(false);
+      setWeeklySuggestions([]);
+      setActionWarning(response.data.warnings ?? []);
+      toast.success('Đã lưu 7 thực đơn và gửi Admin chờ duyệt.');
+      await loadPlans();
+    } catch (error) {
+      setWeeklyError(getErrorMessage(error, 'Không thể lưu thực đơn tuần.'));
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const generatePersonalizedPlan = async () => {
@@ -763,7 +838,16 @@ export default function WeeklyMealPlanPage() {
               disabled={actionLoading}
               title="Nhận các thực đơn được lọc và xếp hạng theo mục tiêu, bệnh lý và dị ứng"
             >
-              {generatingPlan ? 'Đang xếp hạng…' : '✨ Gợi ý thực đơn'}
+              {generatingPlan && showGenerateDialog ? 'Đang xếp hạng…' : '✨ Gợi ý thực đơn theo ngày'}
+            </button>
+            <button
+              type="button"
+              className="weekly-plan-ai-button"
+              onClick={openWeeklyDialog}
+              disabled={actionLoading || loadingPlans}
+              title="Gợi ý thực đơn cho cả tuần đang xem"
+            >
+              ✨ Gợi ý thực đơn theo tuần
             </button>
           </div>
         </div>
@@ -1320,7 +1404,7 @@ export default function WeeklyMealPlanPage() {
               aria-modal="true"
               aria-labelledby="weekly-generate-dialog-title"
             >
-              <h2 id="weekly-generate-dialog-title">Gợi ý thực đơn theo cơ sở tri thức</h2>
+              <h2 id="weekly-generate-dialog-title">Gợi ý thực đơn theo ngày</h2>
               <p>Hệ thống lọc dị ứng và bệnh lý, sau đó xếp hạng theo mục tiêu năng lượng và dinh dưỡng. Bạn chọn phương án muốn lưu.</p>
               <label htmlFor="weekly-generate-date">Chọn ngày trong tuần đang xem</label>
               <select
@@ -1421,6 +1505,79 @@ export default function WeeklyMealPlanPage() {
                 >
                   {generatingPlan ? 'Đang lọc và xếp hạng…' : recommendations.length ? 'Tạo lại danh sách' : 'Xem thực đơn được gợi ý'}
                 </button>
+              </div>
+            </section>
+          </div>
+        )}
+        {showWeeklyDialog && (
+          <div className="weekly-dialog-backdrop" onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !actionLoading) setShowWeeklyDialog(false);
+          }}>
+            <section className="weekly-generate-dialog" role="dialog" aria-modal="true"
+              aria-labelledby="weekly-suggestions-title" aria-busy={generatingPlan}>
+              <h2 id="weekly-suggestions-title">Gợi ý thực đơn theo tuần</h2>
+              <p>Tuần {weekRange}. Mỗi ngày có thực đơn khác nhau và không trùng ngày tương ứng đã duyệt của tuần trước.</p>
+              {weeklyError && <p className="weekly-generate-dialog-note is-error" role="alert">{weeklyError}</p>}
+              {generatingPlan && (
+                <div className="weekly-recommendation-loading" role="status" aria-live="polite">
+                  <span className="weekly-recommendation-spinner" aria-hidden="true" />
+                  <span>Đang tìm kiếm dữ liệu để gợi ý, xin chờ trong giây lát.</span>
+                </div>
+              )}
+              {weeklyWarnings.map((warning) => (
+                <p className="weekly-generate-dialog-note" role="note" key={warning}>{warning}</p>
+              ))}
+              {weeklySuggestions.length > 0 && (
+                <div className="weekly-recommendation-candidates" aria-live="polite">
+                  {weeklySuggestions.map((plan, index) => (
+                    <article className="weekly-recommendation-candidate" key={plan.planDate}>
+                      <div className="weekly-recommendation-candidate-heading">
+                        <h4>{WEEKDAY_LABELS[index]} · {formatShortDate(dateFromKey(plan.planDate.slice(0, 10)))}</h4>
+                        <strong>{plan.recommendationScore?.totalScore.toFixed(1) ?? '—'}/100</strong>
+                      </div>
+                      <p className="weekly-recommendation-candidate-meta">
+                        {formatNumber(plan.totalCalories)} / {formatNumber(plan.recommendationScore?.targetCalories)} kcal mục tiêu
+                        {' · '}P {formatNumber(plan.totalProtein)}g · C {formatNumber(plan.totalCarb)}g · F {formatNumber(plan.totalFat)}g
+                      </p>
+                      {plan.recommendationScore && Math.abs(plan.recommendationScore.menuCalories - plan.recommendationScore.targetCalories) >= 500 && (
+                        <p className="weekly-recommendation-calorie-warning" role="note">
+                          Cảnh báo: Thực đơn {plan.recommendationScore.menuCalories < plan.recommendationScore.targetCalories ? 'thiếu' : 'thừa'}{' '}
+                          {formatNumber(Math.abs(plan.recommendationScore.menuCalories - plan.recommendationScore.targetCalories))} kcal
+                          so với mục tiêu hàng ngày. Ăn như vậy có thể khiến bạn không đạt mục tiêu mong muốn.
+                        </p>
+                      )}
+                      <ul>
+                        {(plan.details ?? []).map((detail, detailIndex) => (
+                          <li key={`${detail.mealType}-${detail.foodID}-${detailIndex}`}>
+                            <span>{MEALS.find((meal) => meal.value === detail.mealType)?.label ?? detail.mealType}</span>
+                            <strong>{detail.foodName ?? `Món #${detail.foodID}`}</strong>
+                            <small>{formatNumber(detail.calories)} kcal</small>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="weekly-recommendation-candidate-score">
+                        <span>Mục tiêu kcal: {plan.recommendationScore?.goalScore.toFixed(1) ?? '—'}</span>
+                        <span>Bệnh lý: {plan.recommendationScore?.diseaseScore.toFixed(1) ?? '—'}</span>
+                        <span>Cân bằng: {plan.recommendationScore?.balanceScore.toFixed(1) ?? '—'}</span>
+                        <span>Sở thích: {plan.recommendationScore?.favoriteScore?.toFixed(1) ?? 'Chưa thiết lập'}</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+              <div className="weekly-generate-dialog-actions">
+                <button type="button" className="weekly-plan-secondary-button"
+                  disabled={actionLoading} onClick={() => setShowWeeklyDialog(false)}>Hủy</button>
+                <button type="button" className="weekly-plan-ai-button"
+                  disabled={actionLoading || loadingPlans} onClick={() => void generateWeeklyPlan()}>
+                  {generatingPlan ? 'Đang tạo gợi ý…' : weeklySuggestions.length ? 'Tạo lại gợi ý' : 'Xem gợi ý 7 ngày'}
+                </button>
+                {weeklySuggestions.length === 7 && (
+                  <button type="button" className="weekly-plan-primary-button"
+                    disabled={actionLoading} onClick={() => void saveWeeklyPlan()}>
+                    {actionLoading ? 'Đang lưu…' : 'Lưu cả tuần'}
+                  </button>
+                )}
               </div>
             </section>
           </div>

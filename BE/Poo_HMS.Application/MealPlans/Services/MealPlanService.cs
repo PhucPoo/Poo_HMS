@@ -526,10 +526,204 @@ public class MealPlanService : IMealPlanService
         return BuildPersonalizedMealPlanRecommendationsAsync(userId, planDate, cancellationToken);
     }
 
+    public async Task<MealPlanResultDto> GetWeeklyRecommendationsAsync(
+        int userId, DateOnly weekStart, CancellationToken cancellationToken = default)
+    {
+        var dateError = ValidateWeekStart(weekStart);
+        if (dateError is not null) return Fail(dateError);
+        var existing = await _mealPlanRepository.GetByUserAndDateRangeAsync(
+            userId, weekStart, weekStart.AddDays(6), cancellationToken);
+        if (existing.Count > 0) return Fail("Tuần bạn chọn đã có ngày có thực đơn. Vui lòng chọn tuần khác.");
+
+        var previous = await GetApprovedPreviousWeekAsync(userId, weekStart, cancellationToken);
+        var options = new List<List<(string Signature, MealPlanDto Plan)>>();
+        var warnings = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < 7; i++)
+        {
+            var date = weekStart.AddDays(i);
+            var result = await BuildPersonalizedMealPlanRecommendationsAsync(userId, date, cancellationToken, forWeek: true);
+            if (!result.Success || result.Items is null || result.Items.Count == 0)
+                return Fail($"Không thể gợi ý ngày {date:dd/MM/yyyy}: {result.Message}");
+            foreach (var warning in result.Warnings ?? []) warnings.Add(warning);
+            previous.TryGetValue(date.AddDays(-7), out var previousSignatures);
+            var candidates = result.Items
+                .Where(plan => plan.Details is not null)
+                .Select(plan => (Signature: MainMealSignature(plan.Details!.Select(item => (item.MealType, item.FoodID))), Plan: plan))
+                .Where(item => item.Signature is not null && (previousSignatures is null || !previousSignatures.Contains(item.Signature)))
+                .Select(item => (item.Signature!, item.Plan))
+                .OrderBy(_ => Random.Shared.Next())
+                .ToList();
+            if (candidates.Count == 0)
+                return Fail($"Không tìm thấy thực đơn khác tuần trước cho ngày {date:dd/MM/yyyy}.");
+            options.Add(candidates);
+        }
+
+        var owners = new Dictionary<string, int>(StringComparer.Ordinal);
+        var selected = new MealPlanDto?[7];
+        bool Assign(int day, HashSet<string> visited)
+        {
+            foreach (var candidate in options[day])
+            {
+                if (!visited.Add(candidate.Signature)) continue;
+                if (!owners.TryGetValue(candidate.Signature, out var owner) || Assign(owner, visited))
+                {
+                    owners[candidate.Signature] = day;
+                    selected[day] = candidate.Plan;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        foreach (var day in Enumerable.Range(0, 7).OrderBy(index => options[index].Count))
+            if (!Assign(day, new HashSet<string>(StringComparer.Ordinal)))
+                return Fail("Không đủ thực đơn khác nhau cho 7 ngày. Vui lòng thử lại hoặc bổ sung món ăn phù hợp.");
+
+        return new MealPlanResultDto
+        {
+            Success = true,
+            Message = "Đã tạo gợi ý cho 7 ngày.",
+            Items = selected.Select(plan => plan!).ToList(),
+            Warnings = warnings.ToList()
+        };
+    }
+
+    public async Task<MealPlanResultDto> SaveWeeklyRecommendationsAsync(
+        int userId, SaveWeeklyMealPlansRequestDto request, CancellationToken cancellationToken = default)
+    {
+        var dateError = ValidateWeekStart(request.WeekStart);
+        if (dateError is not null) return Fail(dateError);
+        if (request.Plans is null || request.Plans.Count != 7 ||
+            request.Plans.Any(plan => plan is null || plan.PlanDate is null || plan.Items is null || plan.Items.Count == 0) ||
+            request.Plans.Select(plan => plan.PlanDate).Distinct().Count() != 7 ||
+            request.Plans.Any(plan => plan.PlanDate < request.WeekStart || plan.PlanDate > request.WeekStart.AddDays(6)))
+            return Fail("Vui lòng cung cấp thực đơn đầy đủ cho 7 ngày trong tuần.");
+
+        var plans = request.Plans.OrderBy(plan => plan.PlanDate).ToList();
+        if (plans.Any(plan => plan.Items!.Any(item => item is null || item.FoodID <= 0 ||
+                item.Quantity <= 0 || item.MealType is not ("Breakfast" or "Lunch" or "Dinner" or "Snack" or "Dessert"))))
+            return Fail("Thực đơn có món ăn, bữa ăn hoặc số lượng không hợp lệ.");
+        var signatures = plans.Select(plan =>
+            MainMealSignature(plan.Items!.Select(item => (item.MealType, item.FoodID)))).ToList();
+        if (signatures.Any(signature => signature is null) || signatures.Distinct(StringComparer.Ordinal).Count() != 7)
+            return Fail("Bảy ngày phải có đủ bữa chính và không được trùng thực đơn.");
+
+        await using var transaction = await _mealPlanRepository.BeginWeekTransactionAsync(cancellationToken);
+        var existing = await _mealPlanRepository.GetByUserAndDateRangeAsync(
+            userId, request.WeekStart, request.WeekStart.AddDays(6), cancellationToken);
+        if (existing.Count > 0) return Fail("Tuần bạn chọn đã có ngày có thực đơn. Vui lòng chọn tuần khác.");
+
+        var previous = await GetApprovedPreviousWeekAsync(userId, request.WeekStart, cancellationToken);
+        for (var i = 0; i < 7; i++)
+            if (previous.TryGetValue(request.WeekStart.AddDays(i - 7), out var previousSignatures) &&
+                previousSignatures.Contains(signatures[i]!))
+                return Fail($"Thực đơn ngày {request.WeekStart.AddDays(i):dd/MM/yyyy} trùng với ngày đã duyệt của tuần trước.");
+
+        var profile = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (profile is null) return Fail("Bạn cần hoàn thành hồ sơ sức khỏe trước khi lưu thực đơn.");
+        foreach (var plan in plans)
+        {
+            var date = plan.PlanDate!.Value;
+            var activeGoals = await _userGoalRepository.FindAsync(
+                goal => goal.UserID == userId &&
+                    goal.Status == "Active" &&
+                    goal.StartDate <= date &&
+                    (!goal.EndDate.HasValue || goal.EndDate.Value >= date),
+                cancellationToken);
+            var activeGoal = activeGoals.OrderByDescending(goal => goal.StartDate).FirstOrDefault();
+            if (activeGoal is null)
+                return Fail($"Bạn cần có mục tiêu sức khỏe đang hoạt động trong ngày {date:dd/MM/yyyy}.");
+            var goal = await _goalRepository.GetByIdAsync(activeGoal.GoalID, cancellationToken);
+            if (CalculateTargetCalories(profile, activeGoal, GetGoalType(goal?.GoalName ?? string.Empty)) <= 0)
+                return Fail("Không thể xác định nhu cầu năng lượng từ hồ sơ sức khỏe của bạn.");
+        }
+        var diseases = await _healthProfileRepository.GetUserDiseasesAsync(userId, cancellationToken);
+        var diseaseNames = diseases.Count > 0
+            ? diseases.Select(item => item.Disease.DiseaseName).ToList()
+            : SplitProfileValues(profile.DietaryConditions).Where(name => !IsNoDiseaseCondition(name)).ToList();
+        if (diseaseNames.Any(name => !IsDiabetesCondition(name) && !IsCardiovascularCondition(name) && !IsGastricCondition(name)))
+            return Fail("Chưa có quy tắc dinh dưỡng cho một hoặc nhiều bệnh lý đã khai báo.");
+        var allergies = await _healthProfileRepository.GetUserAllergiesAsync(userId, cancellationToken);
+        var allergyNames = allergies.Select(item => item.Allergy.Name)
+            .Concat(SplitProfileValues(profile.AvoidedIngredients))
+            .Where(name => !string.IsNullOrWhiteSpace(name) && !IsNoAllergyCondition(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var foods = (await _foodRepository.GetActiveForRecommendationAsync(cancellationToken))
+            .ToDictionary(food => food.FoodID);
+        foreach (var plan in plans)
+        foreach (var item in plan.Items!)
+        {
+            if (!foods.TryGetValue(item.FoodID, out var food) || food.Calories <= 0 ||
+                !IsSafeForDiseases(food, diseaseNames) || ContainsUserAllergen(food, allergyNames) ||
+                (allergyNames.Count > 0 && food.FoodIngredients.Count == 0 && string.IsNullOrWhiteSpace(food.Description)))
+                return Fail("Một món không còn phù hợp với bệnh lý hoặc dị ứng. Vui lòng tạo lại gợi ý.");
+        }
+
+        var saved = new List<MealPlanDto>();
+        var warnings = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var plan in plans)
+        {
+            var result = await CreateMealPlanAsync(userId, plan, cancellationToken);
+            if (!result.Success || result.Data is null)
+                return Fail($"Không thể lưu ngày {plan.PlanDate:dd/MM/yyyy}: {result.Message}");
+            saved.Add(result.Data);
+            foreach (var warning in result.Warnings ?? []) warnings.Add(warning);
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return new MealPlanResultDto
+        {
+            Success = true,
+            Message = "Đã lưu 7 thực đơn và gửi chờ duyệt.",
+            Items = saved,
+            Warnings = warnings.ToList()
+        };
+    }
+
+    private static string? ValidateWeekStart(DateOnly weekStart)
+    {
+        if (weekStart <= DateOnly.MinValue.AddDays(7) || weekStart > DateOnly.MaxValue.AddDays(-6) ||
+            weekStart.DayOfWeek != DayOfWeek.Monday)
+            return "Ngày bắt đầu tuần phải là thứ Hai hợp lệ.";
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var currentMonday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        return weekStart < currentMonday ? "Vui lòng chọn tuần hiện tại hoặc tuần trong tương lai." : null;
+    }
+
+    private async Task<Dictionary<DateOnly, HashSet<string>>> GetApprovedPreviousWeekAsync(
+        int userId, DateOnly weekStart, CancellationToken cancellationToken)
+    {
+        var previous = await _mealPlanRepository.GetByUserAndDateRangeAsync(
+            userId, weekStart.AddDays(-7), weekStart.AddDays(-1), cancellationToken);
+        return previous
+            .Where(plan => string.Equals(plan.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            .Select(plan => (plan.PlanDate, Signature: MainMealSignature(
+                plan.MealPlanDetails.Where(IsDetailActive).Select(detail => (detail.MealType, detail.FoodID)))))
+            .Where(item => item.Signature is not null)
+            .GroupBy(item => item.PlanDate)
+            .ToDictionary(group => group.Key, group => group.Select(item => item.Signature!).ToHashSet(StringComparer.Ordinal));
+    }
+
+    private static string? MainMealSignature(IEnumerable<(string MealType, int FoodID)> items)
+    {
+        var groups = items.Select(item => (Meal: NormalizeForMatching(item.MealType), item.FoodID))
+            .Select(item => (Meal: item.Meal switch
+            {
+                "breakfast" or "bua sang" => "breakfast",
+                "lunch" or "bua trua" => "lunch",
+                "dinner" or "bua toi" => "dinner",
+                _ => ""
+            }, item.FoodID))
+            .Where(item => item.Meal.Length > 0)
+            .GroupBy(item => item.Meal)
+            .ToDictionary(group => group.Key, group => string.Join(",", group.Select(item => item.FoodID).Distinct().OrderBy(id => id)));
+        return groups.Count != 3 ? null : $"{groups["breakfast"]}|{groups["lunch"]}|{groups["dinner"]}";
+    }
+
     private async Task<MealPlanResultDto> BuildPersonalizedMealPlanRecommendationsAsync(
         int userId,
         DateOnly planDate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool forWeek = false)
     {
         var healthProfile = await _healthProfileRepository.GetByUserIdAsync(userId, cancellationToken);
         if (healthProfile is null)
@@ -669,7 +863,7 @@ public class MealPlanService : IMealPlanService
             .ToList();
         var rankedMenus = new List<RankedMealPlanCandidate>();
         RankedMealPlanCandidate? bestCalorieImprovingExpansion = null;
-        const int retainedCandidates = 20;
+        var retainedCandidates = forWeek ? 40 : 20;
         const int expansionVariantsPerCoreMenu = 3;
 
         foreach (var breakfast in breakfastCandidates)
@@ -829,6 +1023,18 @@ public class MealPlanService : IMealPlanService
                     bestCalorieImprovingExpansion = candidate;
                 }
 
+                if (forWeek)
+                {
+                    var signature = MainMealSignature(candidate.Items.Select(item => (item.MealType, item.Food.FoodID)));
+                    var sameMenu = rankedMenus.FindIndex(item =>
+                        MainMealSignature(item.Items.Select(entry => (entry.MealType, entry.Food.FoodID))) == signature);
+                    if (sameMenu >= 0)
+                    {
+                        if (CompareMealPlanCandidates(candidate, rankedMenus[sameMenu]) >= 0)
+                            continue;
+                        rankedMenus.RemoveAt(sameMenu);
+                    }
+                }
                 rankedMenus.Add(candidate);
                 rankedMenus.Sort(CompareMealPlanCandidates);
                 if (rankedMenus.Count > retainedCandidates)
@@ -851,7 +1057,7 @@ public class MealPlanService : IMealPlanService
         if (preferences.Count > 0)
             selectedRecommendations.Sort(CompareMealPlanCandidates);
 
-        var topRecommendations = selectedRecommendations
+        var topRecommendations = (forWeek ? rankedMenus : selectedRecommendations)
             .Select(candidate => new MealPlanDto
             {
                 UserID = userId,
