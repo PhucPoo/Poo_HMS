@@ -29,11 +29,6 @@ const MEALS: { value: MealPlanItemPayload['mealType']; label: string }[] = [
 
 const WEEKDAY_LABELS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
 const FOODS_PER_PAGE = 12;
-const FRUIT_KEYWORDS = [
-  'chuoi', 'tao', 'cam', 'xoai', 'buoi', 'le', 'nho', 'dua hau', 'thanh long',
-  'dau tay', 'oi', 'du du', 'kiwi', 'dua', 'thom', 'mit', 'mang cut', 'sau rieng',
-  'bo', 'man', 'vai', 'nhan', 'chom chom',
-];
 const shortDateFormatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' });
 const longDateFormatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' });
 const weeklyPlansCache = new Map<string, MealPlanDto[]>();
@@ -134,23 +129,6 @@ function getMealTypeRestriction(
     return 'Chỉ món thuộc danh mục món tráng miệng mới có thể thêm vào món tráng miệng.';
   }
   return null;
-}
-
-function isFruitOrNutritionDrink(food: FoodRecommendationDto) {
-  const category = normalizeCategory(food.categoryName);
-  const isFruit =
-    category.includes('hoa qua')
-    || category.includes('trai cay')
-    || category.includes('fruit')
-    || FRUIT_KEYWORDS.some((keyword) => normalizeCategory(food.foodName).includes(keyword));
-  const isNutritionDrink =
-    (category.includes('do uong')
-      || category.includes('thuc uong')
-      || category.includes('nuoc uong')
-      || category.includes('drink')
-      || category.includes('beverage'))
-    && (category.includes('dinh duong') || category.includes('nutrition'));
-  return isFruit || isNutritionDrink;
 }
 
 function isSoup(food: FoodRecommendationDto) {
@@ -687,10 +665,6 @@ export default function WeeklyMealPlanPage() {
         return;
       }
       if (targetMealType === 'Snack') {
-        if (!isFruitOrNutritionDrink(food)) {
-          toast.error('Bữa phụ chỉ được thêm trái cây hoặc đồ uống dinh dưỡng.');
-          return;
-        }
         const snackQuantity = currentDetails
           .filter((detail) => normalizeMealType(detail.mealType) === 'Snack')
           .reduce((total, detail) => total + detail.quantity, 0);
