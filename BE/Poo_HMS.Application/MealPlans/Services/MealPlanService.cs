@@ -1792,8 +1792,6 @@ public class MealPlanService : IMealPlanService
             .ToList();
         if (snackItems.Sum(item => item.Item.Quantity) > 2m)
             return "Bữa phụ chỉ được có tổng số lượng tối đa là 2 món.";
-        if (snackItems.Any(item => !IsFruitFood(item.Food) && !IsNutritionDrinkFood(item.Food)))
-            return "Bữa phụ chỉ được thêm trái cây hoặc đồ uống dinh dưỡng.";
 
         var supplementMealTypes = new[]
         {

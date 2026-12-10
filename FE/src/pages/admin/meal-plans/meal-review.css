@@ -1,3 +1,148 @@
+.meal-review-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.meal-review-heading > .admin-title-bar {
+  flex: 1;
+  min-width: 0;
+}
+
+.meal-review-mode-switch {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+
+.meal-review-mode-button {
+  min-height: 40px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.meal-review-mode-button:hover {
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.meal-review-mode-button.is-active {
+  border-color: #16a34a;
+  background: #16a34a;
+  color: #fff;
+}
+
+.meal-week-status,
+.meal-week-day-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.meal-week-status.is-viewed,
+.meal-week-day-status.is-viewed {
+  background: #ecfdf5;
+  color: #15803d;
+}
+
+.meal-week-view-button {
+  min-height: 36px;
+  padding: 0.4rem 1rem;
+  font-size: 0.82rem;
+}
+
+.meal-week-modal {
+  max-width: 640px;
+}
+
+.meal-week-modal-body {
+  gap: 1rem;
+}
+
+.meal-week-modal-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #dcfce7;
+  border-radius: 10px;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.meal-week-modal-summary span {
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.meal-week-days {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.meal-week-day-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 62px;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.meal-week-day-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #1e293b;
+}
+
+.meal-week-day-info strong {
+  min-width: 62px;
+}
+
+.meal-week-day-info span {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.meal-week-day-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.meal-week-day-empty {
+  color: #94a3b8;
+  font-size: 0.78rem;
+}
+
 .meal-review-date-row {
   display: flex;
   flex-basis: 100%;
@@ -89,4 +234,39 @@
 
 .meal-reject-submit:hover {
   background: #b91c1c;
+}
+
+@media (max-width: 768px) {
+  .meal-review-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .meal-review-mode-switch {
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 520px) {
+  .meal-review-mode-switch {
+    width: 100%;
+  }
+
+  .meal-review-mode-button {
+    flex: 1;
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
+    font-size: 0.76rem;
+  }
+
+  .meal-week-modal-summary,
+  .meal-week-day-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .meal-week-day-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
