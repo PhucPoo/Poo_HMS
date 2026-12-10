@@ -28,6 +28,7 @@ const MEALS: { value: MealPlanItemPayload['mealType']; label: string }[] = [
 ];
 
 const WEEKDAY_LABELS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
+const WEEKDAY_SHORT_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const FOODS_PER_PAGE = 12;
 const shortDateFormatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' });
 const longDateFormatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' });
@@ -888,6 +889,25 @@ export default function WeeklyMealPlanPage() {
               </div>
               <button type="button" className="weekly-today-button" onClick={selectToday}>Hôm nay</button>
             </div>
+            <nav className="weekly-mobile-day-picker" aria-label="Chọn ngày trong tuần">
+              {weekDates.map((date, index) => {
+                const dateKey = toDateKey(date);
+                const isSelected = dateKey === selectedDate;
+                return (
+                  <button
+                    type="button"
+                    className={isSelected ? 'is-selected' : undefined}
+                    key={dateKey}
+                    aria-label={`${WEEKDAY_LABELS[index]} ${formatShortDate(date)}`}
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedDate(dateKey)}
+                  >
+                    <strong>{WEEKDAY_SHORT_LABELS[index]}</strong>
+                    <span>{date.getDate()}</span>
+                  </button>
+                );
+              })}
+            </nav>
 
             {pageError ? (
               <AutoDismissMessage resetKey={pageError}>

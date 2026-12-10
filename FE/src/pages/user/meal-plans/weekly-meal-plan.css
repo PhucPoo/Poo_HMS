@@ -485,6 +485,10 @@
   margin-bottom: 1rem;
 }
 
+.weekly-mobile-day-picker {
+  display: none;
+}
+
 .weekly-calendar-controls {
   justify-content: flex-start;
   gap: 0.7rem;
@@ -749,11 +753,19 @@
 
 .weekly-recommendations-heading {
   margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.weekly-recommendations-heading > div:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
 }
 
 .weekly-recommendation-filters {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 1rem;
 }
 
@@ -790,8 +802,16 @@
   font-weight: 600;
 }
 
+.weekly-food-search,
+.weekly-meal-selector,
+.weekly-category-selector {
+  min-width: 0;
+  white-space: nowrap;
+}
+
 .weekly-food-search input {
   width: 190px;
+  min-width: 0;
   border: 1px solid #dfe9e1;
   border-radius: 8px;
   padding: 0.5rem 0.65rem;
@@ -1179,6 +1199,8 @@
   .weekly-plan-heading-actions button {
     width: 100%;
     min-width: 0;
+    min-height: 44px;
+    line-height: 1.25;
   }
 
   .weekly-plan-heading-actions .weekly-plan-secondary-button {
@@ -1210,6 +1232,10 @@
     flex-direction: column;
   }
 
+  .weekly-recommendations-heading > div:first-child {
+    flex: none;
+  }
+
   .weekly-recommendation-filters {
     align-items: flex-start;
     flex-direction: column;
@@ -1221,8 +1247,96 @@
     width: 100%;
   }
 
+  .weekly-food-search input {
+    flex: 1;
+  }
+
   .weekly-calendar-toolbar {
     flex-direction: row;
+  }
+
+  .weekly-calendar-controls {
+    min-width: 0;
+    flex: 1;
+    gap: 0.3rem;
+  }
+
+  .weekly-calendar-controls h2 {
+    min-width: 0;
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  .weekly-mobile-day-picker {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.25rem;
+    margin: -0.35rem 0 0.8rem;
+  }
+
+  .weekly-mobile-day-picker button {
+    display: grid;
+    min-width: 0;
+    min-height: 44px;
+    place-content: center;
+    gap: 0.1rem;
+    border: 1px solid #e4ede6;
+    border-radius: 9px;
+    background: #fff;
+    color: #647568;
+    font: inherit;
+  }
+
+  .weekly-mobile-day-picker button.is-selected {
+    border-color: #267d4c;
+    background: #267d4c;
+    color: #fff;
+  }
+
+  .weekly-mobile-day-picker strong {
+    font-size: 0.63rem;
+  }
+
+  .weekly-mobile-day-picker span {
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .weekly-calendar-scroll {
+    overflow: visible;
+  }
+
+  .weekly-calendar-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .weekly-day-column:not(.is-selected) {
+    display: none;
+  }
+
+  .weekly-day-heading {
+    min-height: 54px;
+  }
+
+  .weekly-meal-slot {
+    min-height: 0;
+  }
+
+  .weekly-recommendation-filters {
+    width: 100%;
+  }
+
+  .weekly-meal-selector,
+  .weekly-category-selector {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .weekly-meal-selector select,
+  .weekly-category-selector select {
+    min-width: 0;
+    max-width: 65%;
   }
 
   .weekly-food-grid {
