@@ -31,6 +31,7 @@ const WEEKDAY_LABELS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Th�
 const WEEKDAY_SHORT_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const FOODS_PER_PAGE = 12;
 const shortDateFormatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' });
+const fullDateFormatter = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const longDateFormatter = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' });
 const weeklyPlansCache = new Map<string, MealPlanDto[]>();
 function toDateKey(date: Date) {
@@ -807,7 +808,7 @@ export default function WeeklyMealPlanPage() {
     }
   };
 
-  const weekRange = `${formatShortDate(weekDates[0])} – ${formatShortDate(weekDates[6])} – ${weekDates[6].getFullYear()}`;
+  const weekRange = `${fullDateFormatter.format(weekDates[0])} – ${fullDateFormatter.format(weekDates[6])}`;
   const activePlans = plans.filter((plan) => plan.status === 'Active');
   const weekProtein = activePlans.reduce((total, plan) => total + plan.totalProtein, 0);
   const weekCarbs = activePlans.reduce((total, plan) => total + plan.totalCarb, 0);
@@ -1567,7 +1568,7 @@ export default function WeeklyMealPlanPage() {
             <section className="weekly-generate-dialog" role="dialog" aria-modal="true"
               aria-labelledby="weekly-suggestions-title" aria-busy={generatingPlan}>
               <h2 id="weekly-suggestions-title">Gợi ý thực đơn theo tuần</h2>
-              <p>Tuần {weekRange}. Mỗi ngày có thực đơn khác nhau và không trùng ngày tương ứng đã duyệt của tuần trước.</p>
+              <p>Tuần {weekRange}</p>
               {weeklyError && <p className="weekly-generate-dialog-note is-error" role="alert">{weeklyError}</p>}
               {generatingPlan && (
                 <div className="weekly-recommendation-loading" role="status" aria-live="polite">
