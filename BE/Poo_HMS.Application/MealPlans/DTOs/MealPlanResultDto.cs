@@ -8,4 +8,5 @@ public class MealPlanResultDto
     public IReadOnlyList<MealPlanDto>? Items { get; set; }
     public IReadOnlyList<string> Warnings { get; set; } = [];
     public MealPlanScoreDto? Score { get; set; }
+    public decimal? TargetCalories { get; set; }
 }

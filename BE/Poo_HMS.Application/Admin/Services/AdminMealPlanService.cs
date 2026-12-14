@@ -27,6 +27,32 @@ public class AdminMealPlanService : IAdminMealPlanService
         _notificationRepository = notificationRepository;
     }
 
+    public async Task<AdminMealPlanResultDto> RemoveDuplicatePendingMealPlansAsync(CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _mealPlanRepository.BeginSerializableTransactionAsync(cancellationToken);
+        var pendingPlans = await _mealPlanRepository.GetPendingForCleanupAsync(cancellationToken);
+        var duplicates = pendingPlans
+            .GroupBy(mp => new { mp.UserID, mp.PlanDate })
+            .SelectMany(group => group
+                .OrderByDescending(mp => mp.UpdatedAt ?? mp.CreatedAt)
+                .ThenByDescending(mp => mp.MealPlanID)
+                .Skip(1))
+            .ToList();
+
+        if (duplicates.Count > 0)
+        {
+            _mealPlanRepository.RemoveRange(duplicates);
+            await _mealPlanRepository.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return new AdminMealPlanResultDto
+        {
+            Success = true,
+            Message = $"Đã xóa {duplicates.Count} thực đơn chờ duyệt trùng."
+        };
+    }
+
     public async Task<AdminMealPlanResultDto> GetAllMealPlansAsync(string? keyword = null, string? status = null, CancellationToken cancellationToken = default)
     {
         var mealPlans = await _mealPlanRepository.GetAllAsync(cancellationToken);

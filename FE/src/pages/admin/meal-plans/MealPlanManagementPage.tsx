@@ -1,7 +1,7 @@
 import AdminPagination from '@/components/admin/AdminPagination';
 import FeedbackToast from '@/components/common/FeedbackToast';
 import { confirmAction } from '@/utils/confirm';
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import { isAxiosError } from 'axios';
 import AdminLayout from '@/layouts/AdminLayout';
 import AdminTitleBar from '@/components/admin/AdminTitleBar';
@@ -84,6 +84,7 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
   const [mealPlans, setMealPlans] = useState<AdminMealPlanDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const requestId = useRef(0);
   const [reviewMode, setReviewMode] = useState<'day' | 'week'>('day');
   const [selectedWeek, setSelectedWeek] = useState<WeeklyMealPlanGroup | null>(null);
   const [viewedWeekKeys, setViewedWeekKeys] = useState<Set<string>>(() => new Set());
@@ -111,31 +112,55 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   useAutoDismiss(Boolean(feedbackMessage), () => setFeedbackMessage(null), feedbackMessage);
 
-  const fetchMealPlans = useCallback(async () => {
+  const fetchMealPlans = useCallback(async (background = false) => {
+    const currentRequest = ++requestId.current;
     try {
-      setLoading(true);
+      if (!background) setLoading(true);
       setError(null);
       const params: { keyword?: string; status?: string } = {};
-      if (reviewOnly) params.status = 'Pending';
+      if (reviewOnly) {
+        params.status = 'Pending';
+        const cleanup = await adminApi.cleanupPendingMealPlanDuplicates();
+        if (!cleanup.data.success) throw new Error(cleanup.data.message || 'Không thể dọn thực đơn trùng.');
+      }
       if (appliedKeyword) params.keyword = appliedKeyword;
 
       const response = await adminApi.getMealPlans(params);
-      if (response.data.success && response.data.items) {
-        setMealPlans(response.data.items);
-      } else {
-        setMealPlans([]);
+      if (!response.data.success || !response.data.items) {
+        throw new Error(response.data.message || 'Không thể tải danh sách thực đơn.');
       }
+      if (currentRequest !== requestId.current) return;
+      const plans = response.data.items;
+      setMealPlans(plans);
+      setSelectedWeek((week) => week ? {
+        ...week,
+        plans: plans.filter((plan) =>
+          plan.userID === week.userID && getWeekStartKey(plan.planDate) === week.weekStart),
+      } : null);
     } catch (err) {
-      console.error('Failed to load meal plans:', err);
-      setError('Không thể tải danh sách thực đơn từ máy chủ.');
+      if (currentRequest === requestId.current) {
+        console.error('Failed to load meal plans:', err);
+        setError(getErrorMessage(err, 'Không thể tải danh sách thực đơn từ máy chủ.'));
+      }
     } finally {
-      setLoading(false);
+      if (currentRequest === requestId.current) setLoading(false);
     }
   }, [appliedKeyword, reviewOnly]);
 
   useEffect(() => {
     void fetchMealPlans();
-  }, [fetchMealPlans]);
+    if (!reviewOnly) return () => { requestId.current += 1; };
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void fetchMealPlans(true);
+    };
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      requestId.current += 1;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [fetchMealPlans, reviewOnly]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,6 +208,9 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
 
   const displayedRowCount = isWeeklyReview ? weeklyGroups.length : filteredMealPlans.length;
   const totalPages = Math.ceil(displayedRowCount / pageSize) || 1;
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, totalPages));
+  }, [totalPages]);
   const paginatedMealPlans = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return filteredMealPlans.slice(start, start + pageSize);
@@ -389,7 +417,7 @@ export const MealPlanManagementPage: React.FC<MealPlanManagementPageProps> = ({ 
                 <div className="admin-widget-error" style={{ margin: '1rem' }}>
                   <span>{error}</span>
                   <button
-                    onClick={fetchMealPlans}
+                    onClick={() => void fetchMealPlans()}
                     className="admin-btn-secondary"
                     style={{ marginTop: '0.5rem' }}
                   >

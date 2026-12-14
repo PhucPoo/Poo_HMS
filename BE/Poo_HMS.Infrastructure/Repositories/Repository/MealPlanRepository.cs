@@ -14,8 +14,17 @@ public class MealPlanRepository : Repository<MealPlan>, IMealPlanRepository
     {
     }
 
-    public Task<IDbContextTransaction> BeginWeekTransactionAsync(CancellationToken cancellationToken = default) =>
+    public Task<IDbContextTransaction> BeginSerializableTransactionAsync(CancellationToken cancellationToken = default) =>
         _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+
+    public async Task<IReadOnlyList<MealPlan>> GetPendingForCleanupAsync(CancellationToken cancellationToken = default)
+    {
+        // Update locks prevent concurrent cleanup requests from selecting the same rows for deletion.
+        return await _dbSet
+            .FromSqlRaw("SELECT * FROM [MealPlans] WITH (UPDLOCK, HOLDLOCK) WHERE LOWER([Status]) = 'pending'")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
 
     public async Task<IReadOnlyList<MealPlan>> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {

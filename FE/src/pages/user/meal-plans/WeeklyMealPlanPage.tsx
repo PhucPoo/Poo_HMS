@@ -178,6 +178,9 @@ export default function WeeklyMealPlanPage() {
   const [scoreLoading, setScoreLoading] = useState(false);
   const [scoreError, setScoreError] = useState<string | null>(null);
   const [menuScore, setMenuScore] = useState<MealPlanScoreDto | null>(null);
+  const [calorieTarget, setCalorieTarget] = useState<{ date: string; value: number } | null>(null);
+  const [calorieTargetError, setCalorieTargetError] = useState<string | null>(null);
+  const [calorieTargetRetry, setCalorieTargetRetry] = useState(0);
   const [recommendations, setRecommendations] = useState<MealPlanDto[]>([]);
   const [recommendationWarnings, setRecommendationWarnings] = useState<string[]>([]);
   const [recommendationError, setRecommendationError] = useState<string | null>(null);
@@ -215,13 +218,40 @@ export default function WeeklyMealPlanPage() {
   );
   const selectedPlan = plansByDate.get(selectedDate);
   const selectedDraftDetails = draftPlans[selectedDate];
-  const selectedPlanLocked = selectedPlan?.status === 'Pending' || selectedPlan?.status === 'Rejected';
-  const selectedPlanIsRecommended = isRecommendedMealPlan(selectedPlan);
+  const selectedPlanLocked = selectedPlan?.status === 'Pending';
+  const selectedPlanItemsLocked = selectedPlan?.status !== 'Rejected' && isRecommendedMealPlan(selectedPlan);
+  const selectedDetails = selectedDraftDetails ?? selectedPlan?.details ?? [];
+  const hasSelectedItems = selectedDetails.length > 0;
+  const selectedCalories = hasSelectedItems && selectedDetails.every((item) => item.calories != null)
+    ? selectedDetails.reduce((total, item) => total + (item.calories ?? 0) * item.quantity, 0)
+    : null;
+  const calorieDifference = calorieTarget?.date === selectedDate && selectedCalories !== null
+    ? selectedCalories - calorieTarget.value
+    : null;
 
   useEffect(() => {
     setMenuScore(null);
     setScoreError(null);
   }, [selectedDate, selectedPlan]);
+
+  useEffect(() => {
+    if (!hasSelectedItems || !Number.isInteger(userId) || userId <= 0) return;
+    let active = true;
+    setCalorieTarget(null);
+    setCalorieTargetError(null);
+    void mealPlanApi.getTargetCalories(userId, selectedDate)
+      .then((response) => {
+        const target = response.data.targetCalories;
+        if (!response.data.success || typeof target !== 'number' || !Number.isFinite(target) || target <= 0) {
+          throw new Error(response.data.message || 'Không thể xác định mục tiêu kcal.');
+        }
+        if (active) setCalorieTarget({ date: selectedDate, value: target });
+      })
+      .catch((error: unknown) => {
+        if (active) setCalorieTargetError(getErrorMessage(error, 'Không thể xác định mục tiêu kcal.'));
+      });
+    return () => { active = false; };
+  }, [userId, selectedDate, hasSelectedItems, calorieTargetRetry]);
   const foodCategories = useMemo(() => {
     const categories = new Map<string, string>();
     foods.forEach((food) => {
@@ -598,9 +628,7 @@ export default function WeeklyMealPlanPage() {
   const addFoodToSelectedPlan = async (food: FoodRecommendationDto) => {
     if (!Number.isInteger(userId) || userId <= 0) return;
     if (selectedPlanLocked) {
-      toast.error(selectedPlan?.status === 'Pending'
-        ? 'Thực đơn đang chờ Admin duyệt nên không thể chỉnh sửa.'
-        : 'Thực đơn bị từ chối chỉ có thể xóa.');
+      toast.error('Thực đơn đang chờ Admin duyệt nên không thể chỉnh sửa.');
       return;
     }
     const targetMealType = mealType;
@@ -722,7 +750,7 @@ export default function WeeklyMealPlanPage() {
   };
 
   const removeFood = async (mealPlanDetailId: number) => {
-    if (selectedPlanLocked || selectedPlanIsRecommended) return;
+    if (selectedPlanLocked || selectedPlanItemsLocked) return;
     const currentDetails = draftPlans[selectedDate] ?? selectedPlan?.details ?? [];
     setDraftPlans((current) => ({
       ...current,
@@ -810,7 +838,7 @@ export default function WeeklyMealPlanPage() {
               onClick={() => void saveSelectedPlan()}
               disabled={actionLoading || selectedPlanLocked || !selectedDraftDetails?.length}
               title={selectedPlanLocked
-                ? 'Thực đơn chờ duyệt hoặc bị từ chối không thể chỉnh sửa'
+                ? 'Thực đơn đang chờ duyệt không thể chỉnh sửa'
                 : !selectedDraftDetails?.length
                   ? 'Thêm món ăn vào bản nháp trước khi lưu'
                   : 'Gửi thực đơn trong ngày đang chọn để Admin duyệt'}
@@ -990,7 +1018,7 @@ export default function WeeklyMealPlanPage() {
                                       <button
                                         type="button"
                                         onClick={() => void removeFood(detail.mealPlanDetailID)}
-                                        disabled={actionLoading || !isSelected || selectedPlanLocked || selectedPlanIsRecommended}
+                                        disabled={actionLoading || !isSelected || selectedPlanLocked || selectedPlanItemsLocked}
                                         aria-label={`Xóa ${detail.foodName || `món #${detail.foodID}`}`}
                                         title="Xóa món"
                                       >×</button>
@@ -1023,7 +1051,7 @@ export default function WeeklyMealPlanPage() {
                                   <button
                                     type="button"
                                     onClick={() => void removeFood(detail.mealPlanDetailID)}
-                                    disabled={actionLoading || !isSelected || selectedPlanLocked || selectedPlanIsRecommended}
+                                    disabled={actionLoading || !isSelected || selectedPlanLocked || selectedPlanItemsLocked}
                                     aria-label={`Xóa ${detail.foodName || `món #${detail.foodID}`}`}
                                     title="Xóa món"
                                   >×</button>
@@ -1048,11 +1076,28 @@ export default function WeeklyMealPlanPage() {
               {selectedPlan?.status === 'Pending'
                 ? 'Thực đơn đang chờ Admin duyệt, bạn chưa thể chỉnh sửa ngày này.'
                 : selectedPlan?.status === 'Rejected'
-                  ? `Thực đơn đã bị từ chối${selectedPlan.rejectionReason ? `: ${selectedPlan.rejectionReason}` : ''} Bạn chỉ có thể xóa thực đơn này.`
+                  ? `Thực đơn đã bị từ chối${selectedPlan.rejectionReason ? `: ${selectedPlan.rejectionReason}` : '.'} Hãy chỉnh sửa món ăn và nhấn “Lưu thực đơn” để gửi duyệt lại.`
                   : selectedDraftDetails?.length
                     ? 'Bản nháp chưa được lưu. Nhấn “Lưu thực đơn” để gửi Admin duyệt.'
                     : 'Thêm món ăn bên dưới để tạo hoặc cập nhật bản nháp thực đơn.'}
             </p>
+            {hasSelectedItems && selectedCalories === null ? (
+              <p className="weekly-score-error" role="alert">
+                Không thể tính kcal thực đơn vì có món chưa có thông tin năng lượng.
+              </p>
+            ) : hasSelectedItems && calorieTargetError ? (
+              <div className="weekly-score-error" role="alert">
+                <p>Không thể kiểm tra kcal thực đơn: {calorieTargetError}</p>
+                <button type="button" onClick={() => setCalorieTargetRetry((current) => current + 1)}>
+                  Thử lại
+                </button>
+              </div>
+            ) : calorieDifference !== null && Math.abs(calorieDifference) > 500 && (
+              <p className="weekly-recommendation-calorie-warning weekly-current-calorie-warning" role="status">
+                Cảnh báo: Thực đơn hiện tại {calorieDifference < 0 ? 'thiếu' : 'thừa'} hơn 500 kcal
+                so với mục tiêu {formatNumber(calorieTarget?.value)} kcal.
+              </p>
+            )}
             {scoreError && (
               <AutoDismissMessage resetKey={scoreError}>
                 <p className="weekly-score-error" role="alert">{scoreError}</p>
@@ -1065,9 +1110,10 @@ export default function WeeklyMealPlanPage() {
                   <strong>{menuScore.totalScore.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}/100</strong>
                 </div>
                 <div className="weekly-score-breakdown">
-                  <p><span>Mục tiêu kcal (50%)</span><strong>{menuScore.goalScore.toFixed(1)}</strong></p>
-                  <p><span>An toàn bệnh lý/dị ứng (40%)</span><strong>{menuScore.diseaseScore.toFixed(1)}</strong></p>
+                  <p><span>Mục tiêu kcal (45%)</span><strong>{menuScore.goalScore.toFixed(1)}</strong></p>
+                  <p><span>An toàn bệnh lý/dị ứng (35%)</span><strong>{menuScore.diseaseScore.toFixed(1)}</strong></p>
                   <p><span>Cân bằng P/C/F (10%)</span><strong>{menuScore.balanceScore.toFixed(1)}</strong></p>
+                  <p><span>Sở thích (10%)</span><strong>{menuScore.favoriteScore?.toFixed(1) ?? '—'}</strong></p>
                   <p><span>Năng lượng</span><strong>{formatNumber(menuScore.menuCalories)} / {formatNumber(menuScore.targetCalories)} kcal</strong></p>
                   <p><span>Món không có cảnh báo bệnh lý/dị ứng</span><strong>{menuScore.safeDishCount}/{menuScore.totalDishCount}</strong></p>
                   <p><span>Tỷ lệ P/C/F</span><strong>
@@ -1075,7 +1121,7 @@ export default function WeeklyMealPlanPage() {
                   </strong></p>
                 </div>
                 <p className="weekly-score-note">
-                  Chỉ cần một món có cảnh báo bệnh lý hoặc dị ứng, điểm an toàn giảm về 0 (giảm tối đa 40 điểm tổng). Tỷ lệ P/C/F mục tiêu là 20/50/30; cảnh báo sức khỏe chỉ mang tính tham khảo.
+                  Chỉ cần một món có cảnh báo bệnh lý hoặc dị ứng, điểm an toàn giảm về 0 (giảm tối đa 35 điểm tổng). Nếu chưa thiết lập sở thích, điểm sở thích là 100. Tỷ lệ P/C/F mục tiêu là 20/50/30; cảnh báo sức khỏe chỉ mang tính tham khảo.
                 </p>
               </section>
             )}
@@ -1202,7 +1248,7 @@ export default function WeeklyMealPlanPage() {
                           onClick={() => void addFoodToSelectedPlan(food)}
                           disabled={actionLoading || selectedPlanLocked}
                           title={selectedPlanLocked
-                            ? 'Thực đơn chờ duyệt hoặc bị từ chối không thể chỉnh sửa'
+                            ? 'Thực đơn đang chờ duyệt không thể chỉnh sửa'
                             : undefined}
                         >
                           {actionLoading ? 'Đang lưu…' : '+ Thêm vào thực đơn'}

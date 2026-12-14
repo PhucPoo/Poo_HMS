@@ -34,6 +34,7 @@ export interface MealPlanResultDto {
   items: MealPlanDto[] | null;
   warnings?: string[] | null;
   score?: MealPlanScoreDto | null;
+  targetCalories?: number | null;
 }
 
 export interface MealPlanScoreDto {

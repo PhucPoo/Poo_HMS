@@ -36,6 +36,10 @@ public class AdminMealPlanController : ControllerBase
         CancellationToken cancellationToken)
         => HandleResult(await _adminMealPlanService.GetAllMealPlansAsync(keyword, status, cancellationToken));
 
+    [HttpPost("cleanup-pending-duplicates")]
+    public async Task<IActionResult> RemoveDuplicatePendingMealPlans(CancellationToken cancellationToken)
+        => HandleResult(await _adminMealPlanService.RemoveDuplicatePendingMealPlansAsync(cancellationToken));
+
     [HttpGet("{mealPlanId:int}")]
     public async Task<IActionResult> GetMealPlanDetail(int mealPlanId, CancellationToken cancellationToken)
         => HandleResult(await _adminMealPlanService.GetMealPlanDetailAsync(mealPlanId, cancellationToken));
