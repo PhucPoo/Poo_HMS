@@ -301,6 +301,10 @@
   line-height: 1.5;
 }
 
+.weekly-current-calorie-warning {
+  margin-top: 0.75rem;
+}
+
 .weekly-recommendation-candidate ul {
   display: grid;
   gap: 0.35rem;
@@ -1502,6 +1506,7 @@
   .weekly-recommendations,
   .weekly-plan-alert,
   .weekly-plan-hint,
+  .weekly-current-calorie-warning,
   .weekly-day-item button,
   .weekly-plan-status button,
   .weekly-day-column[data-plan-status="Pending"],

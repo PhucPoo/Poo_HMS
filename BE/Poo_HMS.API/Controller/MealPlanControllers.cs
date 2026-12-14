@@ -68,6 +68,13 @@ public class MealPlanController : ControllerBase
     public async Task<IActionResult> GetMealPlanScore(int userId, DateOnly date, CancellationToken cancellationToken)
         => HandleResult(await _mealPlanService.GetMealPlanScoreAsync(userId, date, cancellationToken));
 
+    [HttpGet("user/{userId:int}/date/{date}/target-calories")]
+    [Authorize]
+    public async Task<IActionResult> GetTargetCalories(int userId, DateOnly date, CancellationToken cancellationToken)
+        => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId) && currentUserId == userId
+            ? HandleResult(await _mealPlanService.GetTargetCaloriesAsync(userId, date, cancellationToken))
+            : Forbid();
+
     [HttpGet("user/{userId:int}/foods/{foodId:int}/warnings")]
     public async Task<IActionResult> GetFoodWarnings(int userId, int foodId, CancellationToken cancellationToken)
         => HandleResult(await _mealPlanService.GetFoodWarningsAsync(userId, foodId, cancellationToken));

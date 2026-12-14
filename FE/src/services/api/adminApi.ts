@@ -111,6 +111,8 @@ export const adminApi = {
   // Meal Plans
   getMealPlans: (params?: { keyword?: string; status?: string }) =>
     apiClient.get<AdminMealPlanResultDto>('/admin/meal-plans', { params }),
+  cleanupPendingMealPlanDuplicates: () =>
+    apiClient.post<AdminMealPlanResultDto>('/admin/meal-plans/cleanup-pending-duplicates'),
   getMealPlanDetail: (mealPlanId: number) =>
     apiClient.get<AdminMealPlanResultDto>(`/admin/meal-plans/${mealPlanId}`),
   deleteMealPlan: (mealPlanId: number) =>
