@@ -145,6 +145,26 @@ public class MealPlanService : IMealPlanService
         return CalculateMealPlanScoreAsync(userId, date, allowPending: false, cancellationToken);
     }
 
+    public Task<MealPlanResultDto> PreviewMealPlanScoreAsync(
+        int userId,
+        CreateMealPlanRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.PlanDate is not DateOnly date)
+            return Task.FromResult(Fail("Cần chọn ngày thực đơn để chấm điểm."));
+        if (request.Items is not { Count: > 0 })
+            return Task.FromResult(Fail("Thực đơn chưa có món ăn để chấm điểm."));
+        if (request.Items.Any(item => item.FoodID <= 0 || item.Quantity <= 0))
+            return Task.FromResult(Fail("Món ăn và số lượng phải hợp lệ để chấm điểm."));
+
+        var details = request.Items.Select(item => new MealPlanDetail
+        {
+            FoodID = item.FoodID,
+            Quantity = item.Quantity
+        }).ToList();
+        return ScoreMealPlanItemsAsync(userId, date, details, cancellationToken);
+    }
+
     public async Task<MealPlanResultDto> GetTargetCaloriesAsync(
         int userId,
         DateOnly date,
@@ -204,6 +224,22 @@ public class MealPlanService : IMealPlanService
             return Fail("Chỉ thực đơn đang sử dụng mới được chấm điểm.");
 
         var details = mealPlan.MealPlanDetails?.Where(IsDetailActive).ToList() ?? [];
+        var result = await ScoreMealPlanItemsAsync(userId, date, details, cancellationToken);
+        if (result.Success && result.Score is not null)
+        {
+            mealPlan.MealPlanScore = result.Score.TotalScore;
+            _mealPlanRepository.Update(mealPlan);
+            await _mealPlanRepository.SaveChangesAsync(cancellationToken);
+        }
+        return result;
+    }
+
+    private async Task<MealPlanResultDto> ScoreMealPlanItemsAsync(
+        int userId,
+        DateOnly date,
+        IReadOnlyList<MealPlanDetail> details,
+        CancellationToken cancellationToken)
+    {
         if (details.Count == 0)
             return Fail("Thực đơn chưa có món ăn để chấm điểm.");
 
@@ -265,7 +301,7 @@ public class MealPlanService : IMealPlanService
                 food.Fat * detail.Quantity);
             var allergyWarnings = allergyNames
                 .Where(allergy => GetAllergenKeywords(allergy)
-                    .Any(keyword => foodSignals.Any(signal => ContainsFoodTerm(signal, keyword))))
+                    .Any(keyword => foodSignals.Any(signal => ContainsAllergenTerm(signal, keyword))))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
             if (diseaseWarnings.Count == 0 && allergyWarnings.Count == 0)
@@ -318,10 +354,6 @@ public class MealPlanService : IMealPlanService
             SafeDishCount = safeDishCount,
             TotalDishCount = details.Count
         };
-        mealPlan.MealPlanScore = score.TotalScore;
-        _mealPlanRepository.Update(mealPlan);
-        await _mealPlanRepository.SaveChangesAsync(cancellationToken);
-
         return new MealPlanResultDto
         {
             Success = true,
@@ -954,7 +986,7 @@ public class MealPlanService : IMealPlanService
                 (lunchSoup, "Lunch", 1m),
                 (dinnerSoup, "Dinner", 1m)
             };
-                    var mainMealCalories = new[] { "Breakfast", "Lunch", "Dinner" }
+                    var mainMealCalories = new[] { "Lunch", "Dinner" }
                         .Select(mealType => baselineFoods
                             .Where(item => item.MealType == mealType)
                             .Sum(item => item.Food.Calories * item.Quantity))
@@ -1447,7 +1479,7 @@ public class MealPlanService : IMealPlanService
             var matchedIngredients = ingredients
                 .Where(ingredient => avoidedIngredients
                     .SelectMany(GetAllergenKeywords)
-                    .Any(allergen => ContainsFoodTerm(ingredient, allergen)))
+                    .Any(allergen => ContainsAllergenTerm(ingredient, allergen)))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
@@ -1840,7 +1872,6 @@ public class MealPlanService : IMealPlanService
 
             var mainMealTypes = new[]
             {
-                new[] { "breakfast", "bua sang" },
                 new[] { "lunch", "bua trua" },
                 new[] { "dinner", "bua toi" }
             };
@@ -1850,7 +1881,7 @@ public class MealPlanService : IMealPlanService
                     .Where(item => mainMealAliases.Contains(NormalizeForMatching(item.Item.MealType)))
                     .Sum(item => item.Food.Calories * item.Item.Quantity);
                 if (mainMealCalories <= supplementCalories)
-                    return "Tổng kcal của bữa phụ và tráng miệng phải thấp hơn từng bữa sáng, bữa trưa và bữa tối.";
+                    return "Tổng kcal của bữa phụ và tráng miệng phải thấp hơn từng bữa trưa và bữa tối.";
             }
         }
 
@@ -1944,7 +1975,7 @@ public class MealPlanService : IMealPlanService
         return allergyNames
             .SelectMany(GetAllergenKeywords)
             .Distinct(StringComparer.Ordinal)
-            .Any(allergen => foodSignals.Any(signal => ContainsFoodTerm(signal, allergen)));
+            .Any(allergen => foodSignals.Any(signal => ContainsAllergenTerm(signal, allergen)));
     }
 
     private static List<string> GetFoodSignals(Food food)
@@ -1969,9 +2000,9 @@ public class MealPlanService : IMealPlanService
             ContainsFoodTerm(normalized, "hải sản") ||
             ContainsFoodTerm(normalized, "tôm") ||
             ContainsFoodTerm(normalized, "cua"))
-            return ["ca", "tom", "tep", "cua", "ghe", "oc", "so", "hau", "muc", "bach tuoc", "fish", "shrimp", "crab", "shellfish"];
-        if (ContainsFoodTerm(normalized, "fish") || ContainsFoodTerm(normalized, "cá"))
-            return ["ca", "fish", "salmon", "tuna"];
+            return ["cá", "tom", "tep", "cua", "ghe", "oc", "so", "hau", "muc", "bach tuoc", "fish", "shrimp", "crab", "shellfish"];
+        if (ContainsFoodTerm(normalized, "fish") || ContainsAllergenTerm(allergyName, "cá"))
+            return ["cá", "fish", "salmon", "tuna"];
         if (ContainsFoodTerm(normalized, "egg") || ContainsFoodTerm(normalized, "trứng"))
             return ["trung", "egg", "mayonnaise"];
         if (ContainsFoodTerm(normalized, "milk") ||
@@ -1993,6 +2024,18 @@ public class MealPlanService : IMealPlanService
             return ["me", "vung", "sesame"];
 
         return [allergyName];
+    }
+
+    private static bool ContainsAllergenTerm(string text, string term)
+    {
+        if (term != "cá")
+            return ContainsFoodTerm(text, term);
+
+        return text.Normalize(NormalizationForm.FormC)
+            .ToLowerInvariant()
+            .Split([' ', '\t', '\r', '\n', '-', '_', '/', ',', '.', '(', ')', '[', ']', ':', ';'],
+                StringSplitOptions.RemoveEmptyEntries)
+            .Any(word => word is "cá" or "ca");
     }
 
     private static bool ContainsFoodTerm(string text, string term)

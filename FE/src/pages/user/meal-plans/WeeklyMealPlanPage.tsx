@@ -196,6 +196,7 @@ export default function WeeklyMealPlanPage() {
   const activeRequestKeyRef = useRef(activeRequestKey);
   activeRequestKeyRef.current = activeRequestKey;
   const plansRequestId = useRef(0);
+  const scoreRequestId = useRef(0);
 
   const weekDates = useMemo(
     () => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
@@ -231,9 +232,11 @@ export default function WeeklyMealPlanPage() {
     : null;
 
   useEffect(() => {
+    scoreRequestId.current += 1;
     setMenuScore(null);
     setScoreError(null);
-  }, [selectedDate, selectedPlan]);
+    setScoreLoading(false);
+  }, [userId, selectedDate, selectedPlan, selectedDraftDetails]);
 
   useEffect(() => {
     if (!hasSelectedItems || !Number.isInteger(userId) || userId <= 0) return;
@@ -428,7 +431,7 @@ export default function WeeklyMealPlanPage() {
         );
       }
     }
-    const mainMealCalories = ['Breakfast', 'Lunch', 'Dinner'].map(
+    const mainMealCalories = ['Lunch', 'Dinner'].map(
       (mainMealType) => mealCalories.get(mainMealType) ?? 0,
     );
     const supplementCalories = ['Snack', 'Dessert'].map(
@@ -439,7 +442,7 @@ export default function WeeklyMealPlanPage() {
         items.some((item) => normalizeMealType(item.mealType) === ['Snack', 'Dessert'][index])
         && mainMealCalories.some((mainCalories) => mainCalories <= calories))
     ) {
-      toast.error('Bữa phụ và tráng miệng phải ít kcal hơn từng bữa sáng, bữa trưa và bữa tối.');
+      toast.error('Bữa phụ và tráng miệng phải ít kcal hơn từng bữa trưa và bữa tối.');
       return;
     }
 
@@ -763,21 +766,34 @@ export default function WeeklyMealPlanPage() {
   };
 
   const scoreSelectedPlan = async () => {
-    if (!Number.isInteger(userId) || userId <= 0 || !selectedPlan) return;
+    if (!Number.isInteger(userId) || userId <= 0 || !hasSelectedItems) return;
 
+    const requestId = ++scoreRequestId.current;
     setScoreLoading(true);
     setScoreError(null);
     setMenuScore(null);
     try {
-      const response = await mealPlanApi.getScoreForDate(userId, selectedDate);
+      const response = selectedPlan?.status === 'Active' && !selectedDraftDetails
+        ? await mealPlanApi.getScoreForDate(userId, selectedDate)
+        : await mealPlanApi.previewScore(userId, {
+            planDate: selectedDate,
+            items: selectedDetails.map((item) => ({
+              foodID: item.foodID,
+              mealType: normalizeMealType(item.mealType) ?? item.mealType as MealPlanItemPayload['mealType'],
+              quantity: item.quantity,
+            })),
+          });
+      if (requestId !== scoreRequestId.current) return;
       if (!response.data.success || !response.data.score) {
         throw new Error(response.data.message || 'Không thể chấm điểm thực đơn.');
       }
       setMenuScore(response.data.score);
     } catch (error) {
-      setScoreError(getErrorMessage(error, 'Không thể chấm điểm thực đơn.'));
+      if (requestId === scoreRequestId.current) {
+        setScoreError(getErrorMessage(error, 'Không thể chấm điểm thực đơn.'));
+      }
     } finally {
-      setScoreLoading(false);
+      if (requestId === scoreRequestId.current) setScoreLoading(false);
     }
   };
 
@@ -1121,9 +1137,9 @@ export default function WeeklyMealPlanPage() {
                     {menuScore.proteinPercentage.toFixed(1)}% / {menuScore.carbPercentage.toFixed(1)}% / {menuScore.fatPercentage.toFixed(1)}%
                   </strong></p>
                 </div>
-                <p className="weekly-score-note">
+                {/* <p className="weekly-score-note">
                   Chỉ cần một món có cảnh báo bệnh lý hoặc dị ứng, điểm an toàn giảm về 0 (giảm tối đa 35 điểm tổng). Nếu chưa thiết lập sở thích, điểm sở thích là 100. Tỷ lệ P/C/F mục tiêu là 20/50/30; cảnh báo sức khỏe chỉ mang tính tham khảo.
-                </p>
+                </p> */}
               </section>
             )}
             <div className="weekly-calendar-footer">
@@ -1131,8 +1147,8 @@ export default function WeeklyMealPlanPage() {
                 type="button"
                 className="weekly-plan-primary-button"
                 onClick={() => void scoreSelectedPlan()}
-                disabled={!selectedPlan || selectedPlan.status !== 'Active' || !(selectedPlan.details?.length) || actionLoading || loadingPlans || scoreLoading}
-                title={!selectedPlan || selectedPlan.status !== 'Active' ? 'Chỉ thực đơn đang sử dụng mới được chấm điểm' : 'Chấm điểm thực đơn của ngày đang chọn'}
+                disabled={!hasSelectedItems || actionLoading || loadingPlans || scoreLoading}
+                title={!hasSelectedItems ? 'Hãy chọn món ăn để chấm điểm' : 'Chấm điểm thực đơn của ngày đang chọn'}
               >
                 {scoreLoading ? 'Đang chấm điểm…' : 'Chấm điểm thực đơn'}
               </button>
